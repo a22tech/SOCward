@@ -294,10 +294,28 @@ export function useViewState<T>(name: string, first: T | (() => T)): [T, (v: T) 
   return [value, set, close];
 }
 
+// This shortcut belongs to one content link, never to a stored history entry.
+export function makeSectionReturn(){
+  let pending: {target:string; label:string} | undefined;
+  let active: string | undefined;
+  return {
+    follow(target:string, label:string){
+      pending=target.startsWith("#/") && pageOf(target)!=="soc" ? {target,label} : undefined;
+    },
+    arrive(hash:string){
+      active=pending?.target===hash ? pending.label : undefined;
+      pending=undefined;
+    },
+    label:()=>active
+  };
+}
+export const sectionReturn=makeSectionReturn();
+
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash));
   useEffect(() => {
     const on = (e: HashChangeEvent) => {
+      sectionReturn.arrive(window.location.hash);
       // A link's step doesn't say where it came from yet.
       if (!window.history.state && e.oldURL) window.history.replaceState({ from: new URL(e.oldURL).hash } satisfies Step, "");
       setRoute(parseRoute(window.location.hash));

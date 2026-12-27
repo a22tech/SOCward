@@ -1,3 +1,4 @@
+import {sectionReturn} from "./route";
 import {pages} from "./pages";
 import {Icon} from "./Icons";
 import {SecurityTools} from "./Investigation";
@@ -65,7 +66,14 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  const guests=snap?.guests??[];
  const disks=health.filter(h=>h.kind==="filesystem" && h.detail?.vmid!=null);
  const warnings=disks.filter(h=>age(h.read_at)<35 && (h.status==="warning"||h.status==="degraded"||(h.used_pct??0)>=80));
- return <div className="page"><PageBar stream={stream} current="soc"/><main className={"page-body soc"+(full?" op-wall":"")}>
+ return <div className="page"><PageBar stream={stream} current="soc"/><main className={"page-body soc"+(full?" op-wall":"")} onClick={e=>{
+  if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  const link=e.target instanceof Element?e.target.closest("a"):null;
+  if(link&&!link.target&&!link.hasAttribute("download")){
+    const dest=link.getAttribute("href")||"";
+    if(dest!==location.hash)sectionReturn.follow(dest,tab==="Overview"?"Command center":tab);
+  }
+ }}>
  <PageHeader title={full?"Home lab wallboard":"Command center"} sub="SOCward / Home lab">
  {full?<button onClick={()=>switchTab("Overview")}>Exit wallboard</button>:<a href="#/map">Network map</a>}<button onClick={load}>Refresh</button></PageHeader>
  {!full&&<nav className="op-tabs" aria-label="Operations">{tabs.map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}</nav>}
