@@ -227,7 +227,7 @@ func (d *Doc) Write(title string, now time.Time) ([]byte, error) {
 			p.W, p.H, res, firstPage+2*i+1))
 		obj(fmt.Sprintf("<< /Length %d /Filter /FlateDecode >>\nstream\n%s\nendstream", z.Len(), z.Bytes()))
 	}
-	info := obj(fmt.Sprintf("<< /Title %s /Producer (Rackward) /CreationDate (D:%s) >>",
+	info := obj(fmt.Sprintf("<< /Title %s /Producer (SOCward) /CreationDate (D:%s) >>",
 		pdfString(WinAnsi(title)), now.UTC().Format("20060102150405Z")))
 	xref := out.Len()
 	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(offsets))

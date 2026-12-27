@@ -1,6 +1,7 @@
 // Settings (decision 0044): every page of the app with a tick to pin it to the
 // sidebar, the page SOCward opens on, appearance, the port map export and the
 // account.
+import {useState,useEffect} from "react";
 import { api, type Session } from "./api";
 import { Icon } from "./Icons";
 import { fixedPage, groups, pages, type NavPage } from "./pages";
@@ -10,7 +11,7 @@ import { PageBar, PageHeader } from "./Shell";
 import { useTheme, type Theme } from "./theme";
 import { uiSizes, useUISize } from "./uiSize";
 import { useUI } from "./uiSettings";
-import { useAbout, versionLabel } from "./AboutPage";
+import { ChangelogTab, useAbout, versionLabel } from "./AboutPage";
 import { LabUpdate } from "./LabUpdate";
 import { ApiTokens } from "./ApiTokens";
 
@@ -21,6 +22,12 @@ const themes: { theme: Theme; label: string; icon: "auto" | "sun" | "moon" }[] =
 ];
 
 export function SettingsPage({ session, onLoggedOut }: { session: Session; onLoggedOut: () => void }) {
+  const [notes,setNotes]=useState(location.hash==="#/settings/changelog");
+  useEffect(()=>{
+    const sync=()=>setNotes(location.hash==="#/settings/changelog");
+    window.addEventListener("hashchange",sync);
+    return ()=>window.removeEventListener("hashchange",sync);
+  },[]);
   const ui = useUI();
   const [theme, pickTheme] = useTheme();
   const [size, pickSize] = useUISize();
@@ -32,6 +39,11 @@ export function SettingsPage({ session, onLoggedOut }: { session: Session; onLog
       <PageBar />
       <main className="page-body st">
         <PageHeader title="Settings" sub="Every page, what the sidebar shows, where SOCward opens, and exports." />
+        <nav className="sw-related" aria-label="Settings views">
+          <button aria-pressed={!notes} onClick={()=>{setNotes(false);history.replaceState(history.state,"","#/settings")}}>General</button>
+          <button aria-pressed={notes} onClick={()=>{setNotes(true);history.replaceState(history.state,"","#/settings/changelog")}}>Changelog</button>
+        </nav>
+        {notes?<ChangelogTab open={tab=>{location.hash="#/soc?tab="+encodeURIComponent(tab)}}/>:<>
         {session.mode==="password"&&<LabUpdate/>}
         {ui.error && (
           <p className="error" role="alert">
@@ -236,6 +248,7 @@ export function SettingsPage({ session, onLoggedOut }: { session: Session; onLog
             )}
           </section>
         </div>
+        </>}
       </main>
     </div>
   );

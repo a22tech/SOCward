@@ -42,7 +42,7 @@ export function VLANs({ip,devices,s}:{ip?:IPAMReport;s:Snapshot;devices:DeviceDT
  const all=ports(ip),ids=[...new Set([...(ip?.vlans??[]).map(x=>x.id),...(ip?.subnets??[]).map(n=>n.vlan),...all.flatMap(p=>[p.native,...(p.tagged??[])])].filter((x):x is number=>!!x))].sort((a,b)=>a-b);
  const id=Number(v)||ids[0],name=ip?.vlans?.find(x=>x.id===id)?.name;
  const members=devices.filter(d=>member(ip,d.id).split(", ").includes(String(id)));
- return <section className="card lab-book"><div className="lab-tools"><h3>VLAN explorer</h3><a href="#/ipam/vlans">Full port matrix</a></div>
+ return <section className="card lab-book"><div className="lab-tools"><h3>VLAN explorer</h3><a href="#/ipam/vlans">Full VLAN port matrix</a></div>
  {!id?<p>No VLAN membership reported.</p>:<>
  <div className="lab-tools">{ids.map(n=><button key={n} className={n===id?"primary":""} onClick={()=>set(String(n))}>VLAN {n}</button>)}</div>
  <b>{name}</b>{ip?.subnets?.filter(n=>n.vlan===id).map(n=><p key={n.cidr}>{n.name} · {n.cidr} · Gateway {n.gateway||"unknown"} · {n.used} in use</p>)}
@@ -61,10 +61,31 @@ export function Wireless({s,t}:{s:Snapshot;t?:Topology}){
  const [ssid,select]=useState("");
  const clients=(s.network??[]).flatMap(n=>(n.Clients??[]).map(c=>({...c,At:n.At})));
  const list=clients.filter(c=>!ssid||c.SSID===ssid);
- return <section className="card lab-book"><div className="lab-tools"><h3>Wi-Fi dashboard</h3><select value={ssid} aria-label="SSID" onChange={e=>select(e.target.value)}><option value="">All SSIDs</option>{[...new Set(clients.map(c=>c.SSID).filter(Boolean))].map(x=><option key={x}>{x}</option>)}</select></div>
- {list.map(c=><div className="lab-row" key={c.MAC+c.AP}><b>{c.IP||c.MAC} · {c.SSID}</b><span>{c.AP} · VLAN {c.VLAN||"?"} · {c.Band} {c.RSSI?c.RSSI+" dBm":""}</span><span>{Date.now()/1000-c.At>900?"Stale":c.In==null||c.Out==null?"Awaiting counters":"↓ "+c.In.toFixed(2)+" ↑ "+c.Out.toFixed(2)+" Mbps"}</span></div>)}
- {!ssid&&t?.wireless?.map(w=><div className="lab-row" key={w.device_id+w.ap_id}><a href={"#/device/"+w.device_id}>{w.device_name}</a><span>{w.ap_name} · {w.band} GHz · {w.signal_dbm} dBm</span><span>{w.quality} · {local(w.read_at)}</span></div>)}
- {!clients.length&&!t?.wireless?.length&&<p>No association data. Add a compatible controller in Integrations. Inferred switch clients remain on the map.</p>}</section>
+ const nodes=new Map((t?.nodes??[]).map(d=>[d.id,d]));
+ const aps=(t?.nodes??[]).filter(n=>n.kind==="ap");
+ const confirmed=new Set((t?.wireless??[]).map(w=>w.device_id));
+ const inferred=(t?.links??[]).flatMap(l=>{
+  if(l.source!=="fdb"||l.status!=="up")return [];
+  const left=nodes.get(l.a.device_id),right=nodes.get(l.b.device_id);
+  const [ap,host]=left?.kind==="ap"?[left,right]:[right,left];
+  if(ap?.kind!=="ap"||host?.kind!=="client"||!host.present||confirmed.has(host.id)||clients.some(c=>c.IP&&host.mgmt_ip===c.IP))return [];
+  return [{ap,host,link:l}];
+ });
+ return <>
+ <section className="card lab-book"><div className="lab-tools"><h3>Access points / {aps.length}</h3><a href="#/map">Map</a><a href="#/sources">Integrations</a></div>
+ {aps.map(ap=><div key={ap.id} className="lab-row"><a href={"#/device/"+ap.id}>{ap.name}</a><span>{ap.mgmt_ip||"IP not recorded"} / {ap.source}</span><span>{inferred.filter(x=>x.ap.id===ap.id).length} inferred</span></div>)}
+ {!aps.length&&<p>No access points in the current topology.</p>}
+ </section>
+ <section className="card lab-book"><div className="lab-tools"><h3>Controller associations</h3>
+ {!!clients.length&&<select value={ssid} aria-label="SSID" onChange={e=>select(e.target.value)}><option value="">All SSIDs</option>{[...new Set(clients.map(c=>c.SSID).filter(Boolean))].map(x=><option key={x}>{x}</option>)}</select>}</div>
+ {list.map(c=><div className="lab-row" key={c.MAC+c.AP}><b>{c.IP||c.MAC} / {c.SSID}</b><span>{c.AP} / VLAN {c.VLAN||"?"} / {c.Band} {c.RSSI?c.RSSI+" dBm":""}</span><span>{Date.now()/1000-c.At>900?"Stale":c.In==null||c.Out==null?"Awaiting counters":"In "+c.In.toFixed(2)+" / out "+c.Out.toFixed(2)+" Mbps"}</span></div>)}
+ {!ssid&&t?.wireless?.filter(w=>!clients.some(c=>c.IP&&c.IP===nodes.get(w.device_id)?.mgmt_ip)).map(w=><div className="lab-row" key={w.device_id+w.ap_id}><a href={"#/device/"+w.device_id}>{w.device_name}</a><span>{w.ap_name} / {w.band?w.band+" GHz / ":""}{w.signal_dbm} dBm</span><span>{w.quality} / {local(w.read_at)}</span></div>)}
+ {!clients.length&&!t?.wireless?.length&&<p>No controller sample. SSID, signal and radio traffic require controller data.</p>}</section>
+ <section className="card lab-book"><h3>Inferred clients / {inferred.length}</h3>
+ <p className="muted small">Learned behind an AP by the switch. These are possible wireless clients. SSID filters apply only to controller data.</p>
+ {inferred.map(({ap,host,link})=><div className="lab-row" key={link.id}><a href={"#/device/"+host.id}>{host.name}{host.mgmt_ip&&host.name!==host.mgmt_ip?" / "+host.mgmt_ip:""}</a>
+ <span>{ap.name} / {link.evidence?.find(x=>x.startsWith("Likely Wi-Fi"))||"MAC table"}</span><span>{local(link.last_seen)}</span></div>)}
+ {!inferred.length&&<p>{t?"No client links learned. Check the AP uplink and switch VLAN polling.":"Topology unavailable or loading."}</p>}</section></>
 }
 export function Asset({d,ip,s}:{d:DeviceDTO;ip?:IPAMReport;s:Snapshot}){
  const [services,set]=useState<ServiceDTO[]>(),[report,reportSet]=useState<ExposureReport>(),[racks,rackSet]=useState<Rack[]>();

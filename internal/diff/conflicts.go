@@ -54,6 +54,14 @@ func SharedAddresses(devices []Device, addrs []model.Address, counts func(*Devic
 	}
 	out := map[string][]string{}
 	for ip, ids := range holders {
+		// An AP placed by hand is inventory, not an independent observation.
+		// Leave its address visible in IPAM for review. Keep multiple live holders.
+		for id := range ids {
+			d := byID[id]
+			if d.Source == model.SourceManual && d.Kind == model.KindAP && len(d.MACs) == 0 && len(d.Sources) <= 1 {
+				delete(ids, id)
+			}
+		}
 		if len(ids) > 1 {
 			out[ip] = sortedKeys(ids)
 		}

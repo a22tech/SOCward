@@ -15,6 +15,14 @@ class TestTelemetry(unittest.TestCase):
         sensor['alerts'](lambda path:dict(alerts=[alert,alert],totalAlerts=2),101,items)
         self.assertEqual([x['Title'] for x in items],['Monitor / Threshold'])
 
+    def test_pool_status(self):
+        parse=sensor['thin_status']
+        self.assertEqual(parse('vg-data-tpool: 0 123456 thin-pool 42 1/100 8/32 - rw discard_passdown'),
+            [dict(Name='vg-data-tpool',Metadata=1.0,Data=25.0)])
+        for bad in ['', 'vg-data: 0 12 thin-pool Fail','vg-data: 0 12 thin-pool 1 0/0 1/10']:
+            with self.assertRaises(ValueError):
+                parse(bad)
+
     def test_version(self):
         for v in [b"rackward v1.20.0-socward.2 (built unknown)", b"SOCward v2.1", b"SOCward v3"]:
             self.assertTrue(sensor["supported"](v))

@@ -1,6 +1,7 @@
-import {ChangelogTab} from "./AboutPage";
+import {pages} from "./pages";
+import {Icon} from "./Icons";
 import {SecurityTools} from "./Investigation";
-const tabs=["Overview","Network","Wi-Fi","Devices","Dependencies","Topology","Documentation","Infrastructure","Security","Investigate","Integrations","Changelog","Wallboard"];
+const tabs=["Overview","Network","Wi-Fi","Devices","Dependencies","Topology","Documentation","Infrastructure","Security","Investigate","Integrations","Wallboard"];
 import {DNSControl} from "./DNSControl";
 import { useState, useCallback, useEffect } from "react";
 import { api, type HealthDTO } from "./api";
@@ -19,12 +20,30 @@ function Meter({value, label, warn=80, high=90}:{value?:number;label:string;warn
  return <div><div className="soc-label">{label}<strong style={{color:c}}>{value==null?"Unknown":value.toFixed(1)+"%"}</strong></div>
  <div className="soc-track"><div style={{background:c,width:Math.max(0,Math.min(100,value??0))+"%"}}/></div></div>;
 }
+const related:Record<string,string[]>={
+ Network:["map","ipam","domains","exposure","configs"],
+ "Wi-Fi":["map","floors","sources"],Devices:["assets","racks","health","services"],
+ Dependencies:["services","power","backups","recovery"],Topology:["map","racks","floors","labels"],
+ Documentation:["notes","configs","recovery","assets"],Infrastructure:["health","backups","power","services","updates"],
+ Security:["exposure","alerts","logs","configs"],Investigate:["alerts","logs","exposure","notes"],Integrations:["sources","start"]
+};
 export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  const [snap,setSnap]=useState<Snapshot>();
  const [health,setHealth]=useState<HealthDTO[]>([]);
  const [err,setErr]=useState("");
  const initialTab=new URLSearchParams(location.hash.split("?")[1]).get("tab")??"";
  const [tab,choose]=useState(tabs.includes(initialTab)?initialTab:location.hash.includes("device=")?"Devices":"Overview");
+ useEffect(()=>{
+  const sync=()=>{
+   if(!location.hash.startsWith("#/soc"))return;
+   const params=new URLSearchParams(location.hash.split("?")[1]);
+   const next=params.get("tab")||"";
+   choose(tabs.includes(next)?next:params.has("device")?"Devices":"Overview");
+   setFull(next==="Wallboard");
+  };
+  window.addEventListener("hashchange",sync);
+  return ()=>window.removeEventListener("hashchange",sync);
+ },[]);
  const [full,setFull]=useState(tab==="Wallboard");
  const switchTab=(v:string)=>{history.replaceState({...history.state},"","#/soc?tab="+encodeURIComponent(v));choose(v);setFull(v==="Wallboard");document.querySelector(".page-body.soc")?.scrollTo(0,0)};
  const load=useCallback(async()=>{
@@ -33,8 +52,8 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  if(res.status===401){onLoggedOut();return}
  if(!res.ok)throw Error("SOC requires a password session.");
  const data:Snapshot=await res.json();
- const h=await api.health();
- setHealth(h.items);setSnap(data);setErr("");
+ const h=await api.health().catch(()=>null);
+ setHealth(h?.items??[]);setSnap(data);setErr("");
  }catch(e){setErr(String(e))}
  },[onLoggedOut]);
  useEffect(()=>{void load();const timer=setInterval(load,30000);return ()=>clearInterval(timer)},[load]);
@@ -51,8 +70,11 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  {full?<button onClick={()=>switchTab("Overview")}>Exit wallboard</button>:<a href="#/map">Network map</a>}<button onClick={load}>Refresh</button></PageHeader>
  {!full&&<nav className="op-tabs" aria-label="Operations">{tabs.map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}</nav>}
  {err && <p role="alert" className="error">{err}</p>}
- {tab==="Changelog"&&<ChangelogTab open={switchTab}/>}
- {snap && !err && tab!=="Changelog" && <>
+ {!full&&related[tab]&&<nav aria-label="Related pages" className="sw-related">{related[tab]?.map(k=>{
+ const page=pages.find(x=>x.page===k);
+ return page&&<a key={k} href={"#/"+k}><Icon name={page.icon} size={15}/>{page.label}</a>
+ })}</nav>}
+ {snap && !err && <>
  {tab==="Security"&&<SecurityTools/>}
  {(tab==="Network"||tab==="Security")&&<section className="card"><h3>Block or unblock a domain</h3><DNSControl s={snap} initial=""/></section>}
  <Operations s={snap} tab={tab} health={health} open={switchTab}/>

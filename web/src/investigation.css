@@ -11,3 +11,7 @@
 .ioc-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .ioc-tools code{margin-right:auto;overflow-wrap:anywhere}
 .ioc-open{margin-top:5px;font-size:12px}
+
+.modal-back:has(> .modal .ioc){backdrop-filter:none!important;background:rgb(4 9 18 / 78%);animation:none;overflow:hidden;padding:4dvh 12px;overscroll-behavior:contain}
+.modal-back>.modal.card:has(.ioc){max-height:92dvh;overscroll-behavior:contain;animation:none;backdrop-filter:none!important;scrollbar-gutter:stable;contain:layout paint}
+.modal .ioc .card{backdrop-filter:none!important}

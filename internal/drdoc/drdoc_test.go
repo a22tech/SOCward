@@ -91,8 +91,8 @@ func TestBuild(t *testing.T) {
 		"- **Credentials:** Vault › pve root",                             // never a secret, a place
 		"- **Credentials:** *not recorded*",                               // the others
 		"- **If it goes down:** 7 devices and 2 services go down with it", // core: all but gw and the controller
-		"- **Config kept in Rackward:** SwitchOS backup",
-		"#### Runbook: Disk swap", "*Attached in Rackward:* manual.pdf",
+		"- **Config kept in SOCward:** SwitchOS backup",
+		"#### Runbook: Disk swap", "*Attached in SOCward:* manual.pdf",
 		"##### Note: web: Web app", // a service's note under its guest
 		"| HTTP :80 | web | http://10.0.1.1 |",
 		"- **No credentials location** (4): ups, gw, core, nas",

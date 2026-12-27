@@ -1,5 +1,11 @@
 # SOCward on Linux AMD64
 
+## SOCward v2.5
+
+Update the application in Settings. On a Proxmox host with a sensor already installed, verify the matching script from the release source, then run **python3 soc-sensor.py refresh-host** as root. No guest sensor refresh is required from v2.4. The fallback reads kernel counters for active thin pools using dmsetup status. Its pool names can differ from LVM names. Review service logs if both methods fail.
+
+A manually drawn AP can share its inventory address with an observed record. Review this under IP addresses, then open the AP and select Edit inventory. Confirm the AP address independently of its controller. Keep manual and observed records separate. Switch inference does not supply radio metrics.
+
 ## SOCward v2.4
 
 After updating the application, use the verified matching deploy/soc-sensor.py on Proxmox. Replace the placeholders with guest numbers. Existing installations only.
