@@ -61,3 +61,11 @@ func TestEmbeddedChangelog(t *testing.T) {
 		}
 	}
 }
+
+func TestShortVersions(t *testing.T) {
+	s := Parse("## v2.10 - 2026-12-27\n- b\n## v2.9\n- a\n## v2\n- baseline")
+	if len(s) != 3 || !IsRelease("v2.1") || !IsRelease("v3") || IsRelease("v2.1-dev") ||
+		len(Between(s, "v2.9", "v2.10")) != 1 || len(Between(s, "v1.20.0-socward.2", "v2.10")) != 2 {
+		t.Fatal(s)
+	}
+}
