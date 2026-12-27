@@ -16,6 +16,10 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 403, "Password session required")
 		return
 	}
+	if r.URL.Path == "/api/soc/dns" {
+		dnsChange(w, r, s.auth.user(r))
+		return
+	}
 	if r.URL.Path == "/api/soc/plan" {
 		serveLabPlan(w, r)
 		return
@@ -47,6 +51,7 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path != "/api/soc/status" {
 		socDetails(r.Context(), s.data, answer)
+		dnsStatus(answer)
 	} else {
 		delete(answer, "guests")
 		delete(answer, "wazuh")

@@ -17,6 +17,7 @@ type EvidencePoint struct {
 }
 
 type Incident struct {
+	Query, QueryType                           string
 	SID, Flow, SrcPort, DstPort, Proto, Action string
 	SNI, Subject, Issuer, TLS, Fingerprint     string
 	SrcASN, DstASN                             string
