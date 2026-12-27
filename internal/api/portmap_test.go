@@ -186,7 +186,7 @@ func TestPortMapEndpoint(t *testing.T) {
 	for format, kind := range map[string]string{"pdf": "application/pdf", "csv": "text/csv", "cables": "text/csv", "": "application/pdf"} {
 		resp, body := do(t, nil, "GET", srv.URL+"/api/portmap?format="+format, "")
 		if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), kind) || len(body) == 0 ||
-			!strings.Contains(resp.Header.Get("Content-Disposition"), "attachment; filename=\"rackward-port-map-") {
+			!strings.Contains(resp.Header.Get("Content-Disposition"), "attachment; filename=\"socward-port-map-") {
 			t.Errorf("%q: %d %v", format, resp.StatusCode, resp.Header)
 		}
 	}

@@ -728,7 +728,7 @@ func (s *server) portMap(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not write the port map")
 		return
 	}
-	name := "rackward-port-map"
+	name := "socward-port-map"
 	if n := fileName(m.Device); n != "" {
 		name += "-" + n
 	}
