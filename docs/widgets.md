@@ -49,7 +49,7 @@ what needs attention (decision 0101).
 | [Any JSON API](#customapi) |  | basic, info strip | – |  |
 | [Deluge](#deluge) | deluge | session | – | Leech ✓, Download ✓, Seed ✓, Upload ✓, Downloading |
 | [DeveLanCacheUI](#develancacheui) | develancacheui |  | – | Cache hits ✓, Cache misses ✓ |
-| [Synology DiskStation](#diskstation) | synology | session | source synology (some values from Rackward, no call) | Uptime ✓, Free ✓, CPU ✓, Memory ✓, Volumes |
+| [Synology DiskStation](#diskstation) | synology | session | source synology (some values from SOCward, no call) | Uptime ✓, Free ✓, CPU ✓, Memory ✓, Volumes |
 | [Dispatcharr](#dispatcharr) | dispatcharr | session | – | Channels ✓, Streams ✓, Active streams |
 | [Dockhand](#dockhand) | dockhand | session | – | Running ✓, Stopped, Paused, Updates, Total ✓, CPU ✓, Memory ✓, Images, Volumes, Stacks, Events today |
 | [Synology Download Station](#downloadstation) | synology | session | source synology | Leech ✓, Download ✓, Seed ✓, Upload ✓, Downloading |
@@ -135,11 +135,11 @@ what needs attention (decision 0101).
 | [Pi-hole](#pihole) | pihole | session | source pihole | Queries ✓, Blocked ✓, Blocked % ✓, Gravity ✓ |
 | [Plant-it](#plantit) | plant-it | header | – | Events ✓, Plants ✓, Photos ✓, Species ✓ |
 | [Plex](#plex) | plex | header | media plex | Streams ✓, Albums ✓, Movies ✓, TV shows ✓, Now playing |
-| [Portainer](#portainer) | portainer | header | source portainer (some values from Rackward, no call) | Running ✓, Stopped ✓, Total ✓, Applications, Services, Namespaces |
+| [Portainer](#portainer) | portainer | header | source portainer (some values from SOCward, no call) | Running ✓, Stopped ✓, Total ✓, Applications, Services, Namespaces |
 | [Prometheus](#prometheus) | prometheus | basic | – | Up ✓, Down ✓, Targets ✓ |
 | [Prometheus metric](#prometheusmetric) | prometheus | basic | – | Query 1 ✓, … |
 | [Prowlarr](#prowlarr) | prowlarr | header | media prowlarr | Grabs ✓, Queries ✓, Fail grabs ✓, Fail queries ✓ |
-| [Proxmox VE](#proxmox) | proxmox | header | source proxmox (some values from Rackward, no call) | VMs ✓, LXC ✓, CPU ✓, Memory ✓ |
+| [Proxmox VE](#proxmox) | proxmox | header | source proxmox (some values from SOCward, no call) | VMs ✓, LXC ✓, CPU ✓, Memory ✓ |
 | [Proxmox Backup Server](#proxmoxbackupserver) | proxmox-backup | header | source pbs | Datastore ✓, Failed tasks ✓, CPU ✓, Memory ✓ |
 | [Pterodactyl](#pterodactyl) | pterodactyl | bearer | – | Nodes ✓, Servers ✓ |
 | [Pulse](#pulse) | pulse | header | – | Nodes ✓, VMs ✓, LXCs ✓ |
@@ -177,12 +177,12 @@ what needs attention (decision 0101).
 | [Traefik](#traefik) | traefik | basic | source traefik | Routers ✓, Services ✓, Middleware ✓ |
 | [Transmission](#transmission) | transmission | session | – | Leech ✓, Download ✓, Seed ✓, Upload ✓, Downloading |
 | [Trilium](#trilium) | trilium | header | – | Version ✓, Notes ✓, Database ✓ |
-| [TrueNAS](#truenas) | truenas | session | source truenas (some values from Rackward, no call) | Load ✓, Uptime ✓, Alerts ✓, Pools |
+| [TrueNAS](#truenas) | truenas | session | source truenas (some values from SOCward, no call) | Load ✓, Uptime ✓, Alerts ✓, Pools |
 | [Tube Archivist](#tubearchivist) | tubearchivist | header | – | Queue ✓, Videos ✓, Channels ✓, Playlists ✓ |
 | [UniFi Network](#unifi) | unifi | session, info strip | source unifi | Uptime ✓, WAN ✓, LAN users ✓, WLAN users ✓, LAN devices, WLAN devices, LAN, WLAN |
 | [UniFi Drive](#unifi_drive) | unifi | session | source unifi_drive | Total ✓, Used ✓, Free ✓, Status ✓ |
 | [Unmanic](#unmanic) | unmanic |  | – | Active workers ✓, Total workers ✓, Queue length ✓ |
-| [Unraid](#unraid) | unraid | session | source unraid (some values from Rackward, no call) | Status ✓, CPU ✓, Memory ✓, Notifications ✓, Memory free, Memory used, Array used, Array free, Array used %, Pools |
+| [Unraid](#unraid) | unraid | session | source unraid (some values from SOCward, no call) | Status ✓, CPU ✓, Memory ✓, Notifications ✓, Memory free, Memory used, Array used, Array free, Array used %, Pools |
 | [Uptime Kuma](#uptimekuma) | uptime-kuma |  | – | Up ✓, Down ✓, Uptime ✓, Incident ✓ |
 | [UptimeRobot](#uptimerobot) |  | , internet | – | Up ✓, Down ✓, Status, Up for, Last down, Down for |
 | [UrBackup](#urbackup) | urbackup | session | – | OK ✓, Errors ✓, Not recent ✓, Used |
@@ -202,10 +202,10 @@ what needs attention (decision 0101).
 
 **You need:** AdGuard Home's address and a user's name and password. If it is a source already, pick *Use the AdGuard Home source*.
 
-1. AdGuard Home has no read-only users: use the account Rackward's source uses, or the admin account.
+1. AdGuard Home has no read-only users: use the account SOCward's source uses, or the admin account.
 2. The address is the web interface's (port 3000 or 80 by default).
 
-**Read-only:** Rackward only sends GET /control/stats; AdGuard Home's API changes settings with POST, which is refused before it leaves.
+**Read-only:** SOCward only sends GET /control/stats; AdGuard Home's API changes settings with POST, which is refused before it leaves.
 
 **When it fails:**
 
@@ -216,17 +216,17 @@ what needs attention (decision 0101).
 
 <a id="apcups"></a>Ported from Homepage's `src/widgets/apcups/widget.js, proxy.js, component.jsx`.
 
-**You need:** apcupsd running with its network information server (NISIP, port 3551) reachable from Rackward.
+**You need:** apcupsd running with its network information server (NISIP, port 3551) reachable from SOCward.
 
-1. In /etc/apcupsd/apcupsd.conf set NETSERVER on and NISIP to the address Rackward reaches (or 0.0.0.0), then restart apcupsd.
+1. In /etc/apcupsd/apcupsd.conf set NETSERVER on and NISIP to the address SOCward reaches (or 0.0.0.0), then restart apcupsd.
 2. Enter tcp://<host>:3551.
 
-**Read-only:** Rackward sends one NIS command, status, over its own TCP connection with a 10-second deadline. NIS has no command that changes the UPS.
+**Read-only:** SOCward sends one NIS command, status, over its own TCP connection with a 10-second deadline. NIS has no command that changes the UPS.
 
 **When it fails:**
 
 - Connection refused: NETSERVER is off or NISIP is 127.0.0.1.
-- Rackward's own NUT source reads UPSes through NUT; this widget is for apcupsd.
+- SOCward's own NUT source reads UPSes through NUT; this widget is for apcupsd.
 
 ## Arcane
 
@@ -237,7 +237,7 @@ what needs attention (decision 0101).
 1. In Arcane open Settings → API Keys, create one, and copy it.
 2. The local environment is 0; others show their ID in Environments.
 
-**Read-only:** Arcane's keys act as their user, so Rackward only ever sends GET requests with it (httpx refuses the rest).
+**Read-only:** Arcane's keys act as their user, so SOCward only ever sends GET requests with it (httpx refuses the rest).
 
 **When it fails:**
 
@@ -254,7 +254,7 @@ what needs attention (decision 0101).
 2. In argocd-rbac-cm give it read only: p, rackward, applications, get, */*, allow.
 3. argocd account generate-token --account rackward, and paste the token.
 
-**Read-only:** Rackward sends only GET requests to Argo CD (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Argo CD (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -270,7 +270,7 @@ what needs attention (decision 0101).
 
 1. Use an Atsumeru user that can read the library; an admin isn't needed.
 
-**Read-only:** Rackward sends only GET requests to Atsumeru (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Atsumeru (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -279,14 +279,14 @@ what needs attention (decision 0101).
 
 ## Needs attention
 
-<a id="attention"></a>Rackward's own.
+<a id="attention"></a>SOCward's own.
 
-**You need:** Nothing: it lists what Rackward found wrong, with or without alert rules.
+**You need:** Nothing: it lists what SOCward found wrong, with or without alert rules.
 
 1. Add it. It shows what is down, full, failing or stuck now, the most important first, and says so when all is well.
 2. Turn off Stalled downloads or App messages to leave those out of this card. The Media page and your alerts don't change.
 
-**Read-only:** No request is sent: it shows what Rackward already holds.
+**Read-only:** No request is sent: it shows what SOCward already holds.
 
 **When it fails:**
 
@@ -302,7 +302,7 @@ what needs attention (decision 0101).
 1. In Audiobookshelf open Settings → API Keys and make a key for a user who can see the libraries (or copy a user's API token).
 2. A user without upload, update or delete rights is enough.
 
-**Read-only:** Rackward sends only GET requests to Audiobookshelf (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Audiobookshelf (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -318,7 +318,7 @@ what needs attention (decision 0101).
 1. Make a user (rackward) and give it, through a role, only view permissions on users and events.
 2. Directory → Tokens and App passwords → Create: intent API, for that user; copy the key. Pick API version 1 for authentik before 2025.2.
 
-**Read-only:** A view-only user can't change anything; Rackward sends only GET requests.
+**Read-only:** A view-only user can't change anything; SOCward sends only GET requests.
 
 **When it fails:**
 
@@ -331,10 +331,10 @@ what needs attention (decision 0101).
 
 **You need:** autobrr's address and an API key.
 
-1. In autobrr open Settings → API keys and create a key named Rackward.
-2. autobrr keys can't be limited to reading: Rackward only ever sends GET with it.
+1. In autobrr open Settings → API keys and create a key named SOCward.
+2. autobrr keys can't be limited to reading: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to autobrr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to autobrr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -351,7 +351,7 @@ what needs attention (decision 0101).
 2. Scopes: Build → Read, and Code → Read for pull requests. Nothing else.
 3. The organisation and project are in the project's address (dev.azure.com/<organisation>/<project>).
 
-**Read-only:** The token's scopes are reads; Rackward sends only GET requests to dev.azure.com.
+**Read-only:** The token's scopes are reads; SOCward sends only GET requests to dev.azure.com.
 
 **When it fails:**
 
@@ -368,7 +368,7 @@ what needs attention (decision 0101).
 
 1. Use one of Backrest's users (Settings → Users); with authentication off, leave both empty.
 
-**Read-only:** Rackward sends one request, GetSummaryDashboard with an empty body: Backrest's API is Connect RPC, which reads with POST. Any other call (backup, prune, restore) is refused before it leaves.
+**Read-only:** SOCward sends one request, GetSummaryDashboard with an empty body: Backrest's API is Connect RPC, which reads with POST. Any other call (backup, prune, restore) is refused before it leaves.
 
 **When it fails:**
 
@@ -384,9 +384,9 @@ what needs attention (decision 0101).
 **You need:** Bazarr's address and its API key.
 
 1. In Bazarr open Settings → Application → General → Security (before 1.6: Settings → General) and copy the API key.
-2. Bazarr has one key and no read-only keys: Rackward only ever sends GET with it.
+2. Bazarr has one key and no read-only keys: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Bazarr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Bazarr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -402,7 +402,7 @@ what needs attention (decision 0101).
 1. In Beszel's PocketBase admin (/_/), make a user (rackward) with the readonly role, and give it access to the systems to show.
 2. Version 2 is Beszel 0.9 and newer, which log in as a PocketBase superuser or user; version 1 the older admins.
 
-**Read-only:** Rackward sends GET requests to Beszel, and one POST: its PocketBase login. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to Beszel, and one POST: its PocketBase login. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -420,7 +420,7 @@ what needs attention (decision 0101).
 1. Make a Booklore user without admin or upload rights, and type its name and password here.
 2. Reading and Finished count that user's own progress.
 
-**Read-only:** Rackward sends GET requests to Booklore, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to Booklore, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -438,7 +438,7 @@ what needs attention (decision 0101).
 1. An API key is best: make one in BookOrbit's settings and type it here.
 2. Otherwise type a user's name and password; Reading and Finished count that user's progress.
 
-**Read-only:** Rackward sends GET requests to BookOrbit, and one POST: the login, when there's no API key. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to BookOrbit, and one POST: the login, when there's no API key. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -453,11 +453,11 @@ what needs attention (decision 0101).
 
 **You need:** The Caddy source's read-only window (setup guide, Caddy), with one more path let through. If Caddy is a source already, pick *Use the Caddy source*.
 
-1. Caddy's admin API has no authentication and can rewrite the config: never point Rackward at :2019.
+1. Caddy's admin API has no authentication and can rewrite the config: never point SOCward at :2019.
 2. In the window's `@read` matcher add the path: `path /config /config/* /reverse_proxy/upstreams`.
 3. `systemctl reload caddy`; `curl -u rackward:… http://<caddy>:2020/reverse_proxy/upstreams` answers JSON.
 
-**Read-only:** The window passes GET only; anything else answers 403. Rackward sends only GET.
+**Read-only:** The window passes GET only; anything else answers 403. SOCward sends only GET.
 
 **When it fails:**
 
@@ -468,19 +468,19 @@ what needs attention (decision 0101).
 
 <a id="calendar"></a>Ported from Homepage's `src/widgets/calendar/widget.js, proxy.js, component.jsx, monthly.jsx, agenda.jsx, integrations/*.jsx`.
 
-**You need:** Sonarr, Radarr, Lidarr or Readarr that Rackward already reads (on the Media page, or as a widget on Home), and/or iCal addresses.
+**You need:** Sonarr, Radarr, Lidarr or Readarr that SOCward already reads (on the Media page, or as a widget on Home), and/or iCal addresses.
 
-1. Nothing to type for the *arr apps: the calendar uses every one Rackward reads, with the key it already holds. List names to show only some.
+1. Nothing to type for the *arr apps: the calendar uses every one SOCward reads, with the key it already holds. List names to show only some.
 2. For other calendars paste their iCal address (Google: Settings → the calendar → Secret address in iCal format; Nextcloud: the calendar's … → Copy subscription link).
 3. Pick Month or Agenda (or both) as the fields to show.
 
-**Read-only:** Rackward sends only GET requests: each *arr app's /calendar, and one GET per iCal address.
+**Read-only:** SOCward sends only GET requests: each *arr app's /calendar, and one GET per iCal address.
 
 **When it fails:**
 
 - No calendars: add an *arr app on the Media page or an iCal address.
 - Not read: one source failed (wrong key, address gone); the others still show.
-- Repeating events with rules Rackward doesn't read (BYSETPOS, BYWEEKNO) show their first date only.
+- Repeating events with rules SOCward doesn't read (BYSETPOS, BYWEEKNO) show their first date only.
 
 ## Calibre-Web
 
@@ -491,7 +491,7 @@ what needs attention (decision 0101).
 1. Admin → Edit Basic Configuration → Feature Configuration: tick *Enable OPDS feed* if it's off.
 2. Make a user without the Admin, Upload, Edit or Delete rights, and type its name and password here.
 
-**Read-only:** Rackward sends only GET requests to Calibre-Web's OPDS feed (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Calibre-Web's OPDS feed (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -505,9 +505,9 @@ what needs attention (decision 0101).
 **You need:** changedetection.io's address and its API key.
 
 1. In changedetection.io open Settings → API and copy the key.
-2. The key can change watches too; Rackward only reads the watch list with GET.
+2. The key can change watches too; SOCward only reads the watch list with GET.
 
-**Read-only:** Rackward sends only GET requests to changedetection.io (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to changedetection.io (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -522,7 +522,7 @@ what needs attention (decision 0101).
 
 1. Nothing to set up: Channels DVR answers its status to the local network.
 
-**Read-only:** Rackward sends only GET requests to Channels DVR (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Channels DVR (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -537,7 +537,7 @@ what needs attention (decision 0101).
 1. Setup → Users → Add user: make an automation user (rackward) with the Guest role, which can see but not change.
 2. Copy its automation secret. The address is the host, the site is the part of the path after it (http://host/<site>/).
 
-**Read-only:** The Guest role can only look. Rackward sends only GET requests to the REST API.
+**Read-only:** The Guest role can only look. SOCward sends only GET requests to the REST API.
 
 **When it fails:**
 
@@ -546,7 +546,7 @@ what needs attention (decision 0101).
 
 ## Clock
 
-<a id="clock"></a>Rackward's own.
+<a id="clock"></a>SOCward's own.
 
 **You need:** Nothing.
 
@@ -567,7 +567,7 @@ what needs attention (decision 0101).
 1. Cloudflare dashboard → My Profile → API Tokens → Create Token → Custom: Account → Cloudflare Tunnel → Read.
 2. Zero Trust → Networks → Tunnels: copy the tunnel's ID.
 
-**Read-only:** The token's only permission is Cloudflare Tunnel: Read. Rackward sends only GET.
+**Read-only:** The token's only permission is Cloudflare Tunnel: Read. SOCward sends only GET.
 
 **When it fails:**
 
@@ -585,7 +585,7 @@ what needs attention (decision 0101).
 1. Sign up on pro.coinmarketcap.com and copy the key from the dashboard.
 2. List the coins by symbol (BTC) or by slug (bitcoin), comma-separated.
 
-**Read-only:** CoinMarketCap's API only has reads; Rackward sends one GET per read to pro-api.coinmarketcap.com.
+**Read-only:** CoinMarketCap's API only has reads; SOCward sends one GET per read to pro-api.coinmarketcap.com.
 
 **When it fails:**
 
@@ -599,17 +599,17 @@ what needs attention (decision 0101).
 
 <a id="crowdsec"></a>Ported from Homepage's `src/widgets/crowdsec/widget.js, proxy.js, component.jsx`.
 
-**You need:** The CrowdSec Local API's address (port 8080) and a machine ID and password made for Rackward.
+**You need:** The CrowdSec Local API's address (port 8080) and a machine ID and password made for SOCward.
 
 1. On the CrowdSec host: cscli machines add rackward --password '<a long password>' -f /dev/null
 2. Use rackward as the machine ID. Don't reuse the agent's own machine: its login updates the machine's scenario list.
 
-**Read-only:** Rackward sends GET requests to CrowdSec, and one POST: the watcher login. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to CrowdSec, and one POST: the watcher login. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
 - The login was refused: wrong machine ID or password, or the machine isn't validated (cscli machines validate rackward).
-- HTTP 403: Rackward's address isn't allowed by the Local API's trusted IPs.
+- HTTP 403: SOCward's address isn't allowed by the Local API's trusted IPs.
 
 **Besides GET it sends only:** `POST /v1/watchers/login`
 
@@ -622,7 +622,7 @@ what needs attention (decision 0101).
 1. Open the address in a browser first: it must answer JSON.
 2. *Test* reads it; then *Add your own field*: a path into the answer (data.count), a label and a format.
 
-**Read-only:** Rackward sends only GET to that address. A path that looks like it holds a secret (key, token, password…) is refused.
+**Read-only:** SOCward sends only GET to that address. A path that looks like it holds a secret (key, token, password…) is refused.
 
 **When it fails:**
 
@@ -637,7 +637,7 @@ what needs attention (decision 0101).
 
 1. The Web UI password is the one you type in Deluge's browser login (Preferences → Interface).
 
-**Read-only:** Rackward sends two JSON-RPC calls only: auth.login and web.update_ui, which reads the torrent list. Any other method is refused before it leaves.
+**Read-only:** SOCward sends two JSON-RPC calls only: auth.login and web.update_ui, which reads the torrent list. Any other method is refused before it leaves.
 
 **When it fails:**
 
@@ -654,7 +654,7 @@ what needs attention (decision 0101).
 
 1. Use the backend's address (the API container), not the web front end's.
 
-**Read-only:** Rackward sends only GET requests to DeveLanCacheUI (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to DeveLanCacheUI (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -664,12 +664,12 @@ what needs attention (decision 0101).
 
 <a id="diskstation"></a>Ported from Homepage's `src/widgets/diskstation/widget.js, component.jsx; src/utils/proxy/handlers/synology.js`.
 
-**You need:** DSM's address (5001 for HTTPS) and a user's name and password. If the NAS is a source already, pick *Use the Synology source*: volumes then come from what Rackward holds.
+**You need:** DSM's address (5001 for HTTPS) and a user's name and password. If the NAS is a source already, pick *Use the Synology source*: volumes then come from what SOCward holds.
 
 1. Control Panel → User & Group → Create: rackward, in the users group only, with 2-step verification off.
 2. Applications: deny everything except DSM (needed to sign in to the API).
 
-**Read-only:** A plain user can't change the system. Rackward sends GET requests, and one POST: the login; it logs out after each read.
+**Read-only:** A plain user can't change the system. SOCward sends GET requests, and one POST: the login; it logs out after each read.
 
 **When it fails:**
 
@@ -684,9 +684,9 @@ what needs attention (decision 0101).
 
 **You need:** Dispatcharr's address and a user's name and password.
 
-1. Make a Dispatcharr user for Rackward, or use an existing one, and type its name and password here.
+1. Make a Dispatcharr user for SOCward, or use an existing one, and type its name and password here.
 
-**Read-only:** Rackward sends GET requests to Dispatcharr, and one POST: the login that returns a token. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to Dispatcharr, and one POST: the login that returns a token. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -703,7 +703,7 @@ what needs attention (decision 0101).
 
 1. In Dockhand open Settings → API tokens and create one for a user with the viewer role.
 
-**Read-only:** Rackward sends GET requests to Dockhand, and one POST: the login, when no token is set. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to Dockhand, and one POST: the login, when no token is set. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -718,10 +718,10 @@ what needs attention (decision 0101).
 
 **You need:** DSM's address and a DSM user that may use Download Station. If the Synology source is set up, pick *Use the source* and type nothing.
 
-1. Control Panel → User & Group: make a user for Rackward (or use the source's).
+1. Control Panel → User & Group: make a user for SOCward (or use the source's).
 2. Control Panel → Application Privileges → Download Station: allow that user.
 
-**Read-only:** Rackward sends GET requests to DSM, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list). Download Station is only asked for its task list.
+**Read-only:** SOCward sends GET requests to DSM, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list). Download Station is only asked for its task list.
 
 **When it fails:**
 
@@ -738,7 +738,7 @@ what needs attention (decision 0101).
 
 1. Use the password set in Settings → Access (or with --webservice-password).
 
-**Read-only:** Rackward sends GET requests to Duplicati, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to Duplicati, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -753,10 +753,10 @@ what needs attention (decision 0101).
 
 **You need:** Emby's address and an API key.
 
-1. In Emby open Settings → Advanced → API Keys and add a key named Rackward.
-2. Emby's API keys can't be limited: Rackward only ever sends GET with it.
+1. In Emby open Settings → Advanced → API Keys and add a key named SOCward.
+2. Emby's API keys can't be limited: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Emby (httpx refuses anything else before it leaves). Homepage's pause and play buttons aren't taken: they write.
+**Read-only:** SOCward sends only GET requests to Emby (httpx refuses anything else before it leaves). Homepage's pause and play buttons aren't taken: they write.
 
 **When it fails:**
 
@@ -770,9 +770,9 @@ what needs attention (decision 0101).
 **You need:** The ESPHome dashboard's address (port 6052), and its username and password if it has them.
 
 1. If the dashboard runs with --username and --password, enter those; otherwise leave both empty.
-2. Rackward reads /ping, the device list the dashboard itself shows.
+2. SOCward reads /ping, the device list the dashboard itself shows.
 
-**Read-only:** Rackward sends only GET /ping; it never compiles, uploads or changes a device.
+**Read-only:** SOCward sends only GET /ping; it never compiles, uploads or changes a device.
 
 **When it fails:**
 
@@ -785,9 +785,9 @@ what needs attention (decision 0101).
 
 **You need:** evcc's address (port 7070). evcc's API needs no key.
 
-1. Nothing to set up: Rackward reads /api/state, the numbers evcc's own page shows.
+1. Nothing to set up: SOCward reads /api/state, the numbers evcc's own page shows.
 
-**Read-only:** Rackward sends only GET /api/state; it never starts or stops charging.
+**Read-only:** SOCward sends only GET /api/state; it never starts or stops charging.
 
 **When it fails:**
 
@@ -800,14 +800,14 @@ what needs attention (decision 0101).
 
 **You need:** The feed's address.
 
-1. Paste the address of an RSS or Atom feed. Rackward reads it at most every 10 minutes, as Homepage does.
+1. Paste the address of an RSS or Atom feed. SOCward reads it at most every 10 minutes, as Homepage does.
 
-**Read-only:** Rackward sends one GET for the feed, without credentials.
+**Read-only:** SOCward sends one GET for the feed, without credentials.
 
 **When it fails:**
 
 - Not a feed: the address is a web page, not its feed.
-- Items open their own address; Rackward shows no images from the feed, so no other site is loaded by the page.
+- Items open their own address; SOCward shows no images from the feed, so no other site is loaded by the page.
 
 ## File Browser
 
@@ -815,10 +815,10 @@ what needs attention (decision 0101).
 
 **You need:** File Browser's address and a user name and password.
 
-1. In File Browser open Settings → User management → New, and make a user for Rackward.
+1. In File Browser open Settings → User management → New, and make a user for SOCward.
 2. Untick every permission (create, rename, modify, delete, share, download, execute): reading the usage needs none.
 
-**Read-only:** Rackward sends GET requests to File Browser, and one POST: POST /api/login. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to File Browser, and one POST: POST /api/login. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -836,13 +836,13 @@ what needs attention (decision 0101).
 1. Use FileFlows' web address (port 19200 by default).
 2. On a newer FileFlows turn on the Fenrus Dashboard Endpoint (off by default) and enter its token here.
 
-**Read-only:** Rackward only reads the status with GET; it never starts, stops or changes a flow.
+**Read-only:** SOCward only reads the status with GET; it never starts, stops or changes a flow.
 
 **When it fails:**
 
 - HTTP 404 or a page that isn't JSON on API 1: newer versions keep /api behind a subscription; use the token instead.
 - The endpoint is off: turn on the Fenrus Dashboard Endpoint in FileFlows.
-- The token is refused: copy it again. FileFlows blocks an address that keeps sending a wrong one, so Rackward waits 30 minutes before it tries the same one again.
+- The token is refused: copy it again. FileFlows blocks an address that keeps sending a wrong one, so SOCward waits 30 minutes before it tries the same one again.
 
 ## Firefly III
 
@@ -851,9 +851,9 @@ what needs attention (decision 0101).
 **You need:** Firefly III's address and a personal access token.
 
 1. In Firefly III open Options → Profile → OAuth → Create new token, and copy it.
-2. Firefly III tokens can't be limited to reads; Rackward only sends GET requests with it.
+2. Firefly III tokens can't be limited to reads; SOCward only sends GET requests with it.
 
-**Read-only:** Rackward sends only GET requests to Firefly III (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Firefly III (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -867,9 +867,9 @@ what needs attention (decision 0101).
 
 **You need:** Flood's address, and a Flood user's name and password (empty when Flood runs with auth none).
 
-1. Make a Flood user for Rackward, or use yours: Flood has no read-only users.
+1. Make a Flood user for SOCward, or use yours: Flood has no read-only users.
 
-**Read-only:** Rackward sends GET requests to Flood, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to Flood, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -887,7 +887,7 @@ what needs attention (decision 0101).
 1. As an admin open Settings → Authentication and tick Allow API access.
 2. In Profile → API management set an API password for the user (not the login password).
 
-**Read-only:** Rackward sends GET requests to FreshRSS, and one POST: the Google Reader API's ClientLogin. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to FreshRSS, and one POST: the Google Reader API's ClientLogin. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -904,7 +904,7 @@ what needs attention (decision 0101).
 
 1. On port 8971, add a user with the viewer role in Frigate's settings (Users) and enter it here.
 
-**Read-only:** Rackward sends GET requests to Frigate, and one POST: the login, on port 8971. Anything else is refused before it leaves (httpx's allow-list). A viewer can't change cameras or settings.
+**Read-only:** SOCward sends GET requests to Frigate, and one POST: the login, on port 8971. Anything else is refused before it leaves (httpx's allow-list). A viewer can't change cameras or settings.
 
 **When it fails:**
 
@@ -920,9 +920,9 @@ what needs attention (decision 0101).
 **You need:** The FRITZ!Box's address, with Home Network → Network → Network Settings → "Transmit status information over UPnP" on.
 
 1. Turn on status information over UPnP; it needs no password and only shows the WAN status.
-2. Enter the box's own address (http://10.0.0.1 style); Rackward uses port 49000 itself.
+2. Enter the box's own address (http://10.0.0.1 style); SOCward uses port 49000 itself.
 
-**Read-only:** Rackward sends only the fixed TR-064 Get… requests listed in the allow-list (status, link, traffic, addresses); any other SOAP body, like a reconnect, is refused before it leaves.
+**Read-only:** SOCward sends only the fixed TR-064 Get… requests listed in the allow-list (status, link, traffic, addresses); any other SOAP body, like a reconnect, is refused before it leaves.
 
 **When it fails:**
 
@@ -935,13 +935,13 @@ what needs attention (decision 0101).
 
 <a id="gamedig"></a>Ported from Homepage's `src/widgets/gamedig/widget.js, proxy.js, component.jsx`.
 
-**You need:** The game server's query address, reachable from Rackward.
+**You need:** The game server's query address, reachable from SOCward.
 
 1. Source and other A2S games: give the server's query port (often 27015; Valheim's is the game port + 1) and pick valve.
 2. Minecraft: give the game port (25565) and pick minecraft.
 3. Other GameDig protocols aren't spoken yet: the game must answer A2S or Minecraft's ping.
 
-**Read-only:** Rackward sends one status query (A2S_INFO, or Minecraft's status ping) with a 10-second deadline. Neither protocol can change the server.
+**Read-only:** SOCward sends one status query (A2S_INFO, or Minecraft's status ping) with a 10-second deadline. Neither protocol can change the server.
 
 **When it fails:**
 
@@ -954,9 +954,9 @@ what needs attention (decision 0101).
 
 **You need:** Gatus's address. Its status API is public, like its status page.
 
-1. Nothing to set up: Rackward reads /api/v1/endpoints/statuses.
+1. Nothing to set up: SOCward reads /api/v1/endpoints/statuses.
 
-**Read-only:** Rackward sends only GET requests to Gatus.
+**Read-only:** SOCward sends only GET requests to Gatus.
 
 **When it fails:**
 
@@ -973,7 +973,7 @@ what needs attention (decision 0101).
 2. Exchange it once: POST /api/v1/auth/anonymous with {"accessToken": "<security token>"}; paste the authToken it returns.
 3. The token expires after Ghostfolio's session lifetime (180 days by default); make a new one then.
 
-**Read-only:** Rackward sends only GET requests to Ghostfolio (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Ghostfolio (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -990,7 +990,7 @@ what needs attention (decision 0101).
 1. Open Settings → Applications → Generate new token.
 2. Under permissions pick Read for issue, notification, repository and user, and No access for the rest.
 
-**Read-only:** The token's scopes are read only; Rackward also sends only GET requests with it.
+**Read-only:** The token's scopes are read only; SOCward also sends only GET requests with it.
 
 **When it fails:**
 
@@ -1007,7 +1007,7 @@ what needs attention (decision 0101).
 2. Tick read_api only, and copy the token.
 3. Your user ID is on your profile page (or GET /api/v4/user).
 
-**Read-only:** Rackward sends only GET requests to GitLab (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to GitLab (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1024,7 +1024,7 @@ what needs attention (decision 0101).
 1. Run glances -w (or the glances/glances container). With --password, enter glances (or the --username set) and the password.
 2. For the network, disk, file system, sensor and GPU blocks, set which one to show: the names are on Glances' own page.
 
-**Read-only:** Rackward sends only GET requests to Glances' REST API.
+**Read-only:** SOCward sends only GET requests to Glances' REST API.
 
 **When it fails:**
 
@@ -1041,7 +1041,7 @@ what needs attention (decision 0101).
 1. Gluetun's control server is on by default. Newer Gluetun versions ask for a key: make a role in its auth config with only GET routes and an apikey, and enter it.
 2. Pick API version 2 for Gluetun 3.40 or newer (the forwarded port moved to /v1/portforward).
 
-**Read-only:** Rackward sends only GET requests; the control server's PUT routes (VPN on/off, settings) are never called.
+**Read-only:** SOCward sends only GET requests; the control server's PUT routes (VPN on/off, settings) are never called.
 
 **When it fails:**
 
@@ -1054,10 +1054,10 @@ what needs attention (decision 0101).
 
 **You need:** Gotify's address and a client token.
 
-1. In Gotify open Clients → Create client, name it Rackward, and copy its token.
-2. Gotify has no read-only tokens: a client token could delete messages, so Rackward only sends GET with it.
+1. In Gotify open Clients → Create client, name it SOCward, and copy its token.
+2. Gotify has no read-only tokens: a client token could delete messages, so SOCward only sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Gotify (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Gotify (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1074,7 +1074,7 @@ what needs attention (decision 0101).
 1. Grafana's stats are only for server admins; use an admin account, or leave Dashboards, Data sources and Alert rules unticked and use a Viewer for Firing.
 2. Pick API version 1 only for Grafana before 9 (legacy alerting).
 
-**Read-only:** Rackward sends only GET requests to Grafana (httpx refuses the rest before it leaves).
+**Read-only:** SOCward sends only GET requests to Grafana (httpx refuses the rest before it leaves).
 
 **When it fails:**
 
@@ -1089,7 +1089,7 @@ what needs attention (decision 0101).
 
 1. Nothing to set up: an HDHomeRun answers its lineup and tuner status on the local network.
 
-**Read-only:** Rackward sends only GET requests to the HDHomeRun (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to the HDHomeRun (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1105,7 +1105,7 @@ what needs attention (decision 0101).
 1. On the Headscale host: headscale apikeys create --expiration 999d, and copy the key.
 2. headscale nodes list shows each node's ID.
 
-**Read-only:** Headscale's API keys can't be limited, so Rackward only ever sends GET /api/v1/node/<id> with it.
+**Read-only:** Headscale's API keys can't be limited, so SOCward only ever sends GET /api/v1/node/<id> with it.
 
 **When it fails:**
 
@@ -1121,7 +1121,7 @@ what needs attention (decision 0101).
 1. Open the project → Settings → API Access → Create read-only API key, and copy it.
 2. For one check's status, also copy that check's UUID from its page.
 
-**Read-only:** A read-only key can only list checks; Rackward sends only GET requests.
+**Read-only:** A read-only key can only list checks; SOCward sends only GET requests.
 
 **When it fails:**
 
@@ -1137,7 +1137,7 @@ what needs attention (decision 0101).
 1. Best: make a non-admin user (rackward) in Settings → People, sign in as it, and in its profile → Security create a long-lived access token.
 2. Set the blocks: an entity (its state and unit), or a template.
 
-**Read-only:** Rackward reads entity states with GET /api/states/<entity> and renders templates with POST /api/template, the one POST it allows. It never calls /api/services, so nothing is switched or changed; templates can only read.
+**Read-only:** SOCward reads entity states with GET /api/states/<entity> and renders templates with POST /api/template, the one POST it allows. It never calls /api/services, so nothing is switched or changed; templates can only read.
 
 **When it fails:**
 
@@ -1157,7 +1157,7 @@ what needs attention (decision 0101).
 
 1. Use an account of the group whose numbers you want (Homebox has no read-only role: a separate account is safest).
 
-**Read-only:** Rackward sends GET requests to Homebox, and one POST: POST /api/v1/users/login. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to Homebox, and one POST: POST /api/v1/users/login. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -1173,7 +1173,7 @@ what needs attention (decision 0101).
 
 1. In the Homebridge UI open User Accounts and add a user (rackward) that isn't an administrator.
 
-**Read-only:** Rackward sends GET requests to Homebridge, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list). A non-admin user can't restart Homebridge or change plugins.
+**Read-only:** SOCward sends GET requests to Homebridge, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list). A non-admin user can't restart Homebridge or change plugins.
 
 **When it fails:**
 
@@ -1188,15 +1188,15 @@ what needs attention (decision 0101).
 
 **You need:** The address of a page that lets itself be framed.
 
-1. Paste the page's address. Rackward adds that page's origin, and only it, to its own frame policy.
-2. Many apps forbid framing (X-Frame-Options or frame-ancestors); allow Rackward's address there, or the frame stays empty.
+1. Paste the page's address. SOCward adds that page's origin, and only it, to its own frame policy.
+2. Many apps forbid framing (X-Frame-Options or frame-ancestors); allow SOCward's address there, or the frame stays empty.
 
-**Read-only:** Rackward makes no request: your browser loads the page, in a sandboxed frame.
+**Read-only:** SOCward makes no request: your browser loads the page, in a sandboxed frame.
 
 **When it fails:**
 
 - The frame is empty: the page forbids being framed (check the browser console).
-- Mixed content: an http:// page doesn't load in Rackward served over https://.
+- Mixed content: an http:// page doesn't load in SOCward served over https://.
 
 ## Immich
 
@@ -1207,7 +1207,7 @@ what needs attention (decision 0101).
 1. Signed in as an admin, open Account settings → API keys → New API key.
 2. Give it only the server.statistics permission (Immich 1.135 and later let you pick), and copy it.
 
-**Read-only:** Rackward sends only GET requests to Immich (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Immich (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1224,7 +1224,7 @@ what needs attention (decision 0101).
 1. Copy the API key from the top of Jackett's dashboard.
 2. If Jackett asks for an admin password in the browser, type it here as well: the indexer list needs it.
 
-**Read-only:** Rackward sends GET requests to Jackett, and one POST: the admin password form, when there is a password. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to Jackett, and one POST: the admin password form, when there is a password. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -1242,7 +1242,7 @@ what needs attention (decision 0101).
 1. In JDownloader open Settings → MyJDownloader, sign in and note the device name.
 2. Type the same e-mail, password and device name here.
 
-**Read-only:** Rackward signs in and lists devices with GET requests, then sends one POST: queryPackages, which reads the download list. Any other device call (adding or removing links) is refused before it leaves.
+**Read-only:** SOCward signs in and lists devices with GET requests, then sends one POST: queryPackages, which reads the download list. Any other device call (adding or removing links) is refused before it leaves.
 
 **When it fails:**
 
@@ -1259,10 +1259,10 @@ what needs attention (decision 0101).
 
 **You need:** Jellyfin's address and an API key.
 
-1. In Jellyfin open Dashboard → API Keys (Advanced) and add a key named Rackward.
-2. Jellyfin's API keys can't be limited: Rackward only ever sends GET with it.
+1. In Jellyfin open Dashboard → API Keys (Advanced) and add a key named SOCward.
+2. Jellyfin's API keys can't be limited: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Jellyfin (httpx refuses anything else before it leaves). Homepage's pause and play buttons aren't taken: they write.
+**Read-only:** SOCward sends only GET requests to Jellyfin (httpx refuses anything else before it leaves). Homepage's pause and play buttons aren't taken: they write.
 
 **When it fails:**
 
@@ -1275,9 +1275,9 @@ what needs attention (decision 0101).
 
 **You need:** Jellystat's address and an API key.
 
-1. In Jellystat open Settings → API Keys and add a key named Rackward.
+1. In Jellystat open Settings → API Keys and add a key named SOCward.
 
-**Read-only:** Rackward sends only GET requests to Jellystat (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Jellystat (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1292,7 +1292,7 @@ what needs attention (decision 0101).
 
 1. In Karakeep open User settings → API keys → New key, and copy it.
 
-**Read-only:** Rackward sends only GET requests to Karakeep (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Karakeep (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1308,7 +1308,7 @@ what needs attention (decision 0101).
 1. In Kavita open your user settings → 3rd Party Clients and copy the API key.
 2. The server statistics need an admin user's key.
 
-**Read-only:** Rackward sends GET requests to Kavita, and one POST: the login that turns the key into a token. Anything else is refused before it leaves (httpx's allow-list).
+**Read-only:** SOCward sends GET requests to Kavita, and one POST: the login that turns the key into a token. Anything else is refused before it leaves (httpx's allow-list).
 
 **When it fails:**
 
@@ -1327,7 +1327,7 @@ what needs attention (decision 0101).
 2. Otherwise make a user without the admin role and type its name and password here.
 3. Komga 1.20 and later: choose API 2.
 
-**Read-only:** Rackward sends GET requests to Komga; with API 2 also POST series/list and books/list with an empty search ({}), which only read. Any other request is refused before it leaves.
+**Read-only:** SOCward sends GET requests to Komga; with API 2 also POST series/list and books/list with an empty search ({}), which only read. Any other request is refused before it leaves.
 
 **When it fails:**
 
@@ -1345,7 +1345,7 @@ what needs attention (decision 0101).
 1. Make a service user (rackward) without admin rights and give it Read on the servers and stacks to count.
 2. Settings → API Keys → New for that user; copy the key and the secret.
 
-**Read-only:** Rackward sends three fixed requests to Komodo's /read endpoint (container, stack and server summaries); /write and /execute are never called, and any other body is refused before it leaves.
+**Read-only:** SOCward sends three fixed requests to Komodo's /read endpoint (container, stack and server summaries); /write and /execute are never called, and any other body is refused before it leaves.
 
 **When it fails:**
 
@@ -1363,7 +1363,7 @@ what needs attention (decision 0101).
 1. Use the --server-username and --server-password the server was started with.
 2. With several sources, set the host and path of the one to show; otherwise the first is shown.
 
-**Read-only:** Rackward sends only GET /api/v1/sources; it never starts a snapshot.
+**Read-only:** SOCward sends only GET /api/v1/sources; it never starts a snapshot.
 
 **When it fails:**
 
@@ -1377,9 +1377,9 @@ what needs attention (decision 0101).
 **You need:** Lidarr's address and its API key. If the app is on the Media page already, pick *Use the media app* and type nothing.
 
 1. In the app open Settings → General → Security and copy the API key.
-2. The *arr apps have one key per app and no read-only keys: Rackward only ever sends GET with it.
+2. The *arr apps have one key per app and no read-only keys: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Lidarr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Lidarr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1394,7 +1394,7 @@ what needs attention (decision 0101).
 
 1. In Linkwarden open Settings → Access tokens → New token, and copy it.
 
-**Read-only:** Rackward sends only GET requests to Linkwarden (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Linkwarden (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1410,7 +1410,7 @@ what needs attention (decision 0101).
 1. Use a LubeLogger user that can see the vehicles (a viewer is enough).
 2. Leave them empty if LubeLogger runs without authentication.
 
-**Read-only:** Rackward sends only GET /api/vehicle/info.
+**Read-only:** SOCward sends only GET /api/vehicle/info.
 
 **When it fails:**
 
@@ -1423,14 +1423,14 @@ what needs attention (decision 0101).
 
 **You need:** mailcow's address and its read-only API key.
 
-1. In mailcow open System → Configuration → Access → API, expand Read-Only Access, tick Activate API and allow Rackward's address.
+1. In mailcow open System → Configuration → Access → API, expand Read-Only Access, tick Activate API and allow SOCward's address.
 2. Copy the read-only key (not the read-write one).
 
-**Read-only:** mailcow's read-only key can't change anything; Rackward sends only GET requests.
+**Read-only:** mailcow's read-only key can't change anything; SOCward sends only GET requests.
 
 **When it fails:**
 
-- HTTP 401 or 403: the key is wrong, or Rackward's address isn't in the allowed list.
+- HTTP 401 or 403: the key is wrong, or SOCward's address isn't in the allowed list.
 - "No domains found": the key works but mailcow has no domains yet.
 
 ## Maintainerr
@@ -1441,7 +1441,7 @@ what needs attention (decision 0101).
 
 1. Nothing to set up: Maintainerr answers its storage metrics without a key.
 
-**Read-only:** Rackward sends only GET requests to Maintainerr (httpx refuses anything else before it leaves), so no rule runs.
+**Read-only:** SOCward sends only GET requests to Maintainerr (httpx refuses anything else before it leaves), so no rule runs.
 
 **When it fails:**
 
@@ -1454,9 +1454,9 @@ what needs attention (decision 0101).
 
 **You need:** The instance's address. Its statistics are public.
 
-1. Nothing to set up: Rackward reads /api/v1/instance.
+1. Nothing to set up: SOCward reads /api/v1/instance.
 
-**Read-only:** Rackward sends only GET requests, without credentials.
+**Read-only:** SOCward sends only GET requests, without credentials.
 
 **When it fails:**
 
@@ -1471,7 +1471,7 @@ what needs attention (decision 0101).
 
 1. In Mealie open your profile → Manage your API tokens → Generate, and copy it.
 
-**Read-only:** Rackward sends only GET requests to Mealie (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Mealie (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1486,9 +1486,9 @@ what needs attention (decision 0101).
 **You need:** Medusa's address and its API key.
 
 1. In Medusa open Settings → General → Interface and copy (or generate) the API key.
-2. Medusa has one key: Rackward only asks it for shows.stats and future.
+2. Medusa has one key: SOCward only asks it for shows.stats and future.
 
-**Read-only:** Rackward sends only GET requests to Medusa, and only the shows.stats and future commands (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Medusa, and only the shows.stats and future commands (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1505,7 +1505,7 @@ what needs attention (decision 0101).
 2. `/user add name=rackward group=rackward-read password=…`
 3. `/ip service enable www-ssl` (or www on a trusted network).
 
-**Read-only:** The group has read but not write or policy. Rackward sends only GET.
+**Read-only:** The group has read but not write or policy. SOCward sends only GET.
 
 **When it fails:**
 
@@ -1516,11 +1516,11 @@ what needs attention (decision 0101).
 
 <a id="minecraft"></a>Ported from Homepage's `src/widgets/minecraft/widget.js, proxy.js, component.jsx`.
 
-**You need:** The Minecraft server's address and port, reachable from Rackward (Java edition).
+**You need:** The Minecraft server's address and port, reachable from SOCward (Java edition).
 
 1. Enter tcp://<host>:25565 (or the port the server listens on). Nothing to set up on the server.
 
-**Read-only:** Rackward sends the status ping the game's server list sends, with a 10-second deadline. It can't change the server.
+**Read-only:** SOCward sends the status ping the game's server list sends, with a 10-second deadline. It can't change the server.
 
 **When it fails:**
 
@@ -1535,7 +1535,7 @@ what needs attention (decision 0101).
 
 1. In Miniflux open Settings → API keys → Create a new API key, and copy it.
 
-**Read-only:** Rackward sends only GET requests to Miniflux (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Miniflux (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1546,12 +1546,12 @@ what needs attention (decision 0101).
 
 <a id="mjpeg"></a>Ported from Homepage's `src/widgets/mjpeg/widget.js, component.jsx`.
 
-**You need:** The camera's MJPEG address, reachable from Rackward, and its user name and password if it asks for one.
+**You need:** The camera's MJPEG address, reachable from SOCward, and its user name and password if it asks for one.
 
 1. Find the camera's MJPEG (or snapshot) address in its manual or web page, e.g. /video.mjpg or /cgi-bin/mjpg/video.cgi.
 2. Use a camera user that can only view.
 
-**Read-only:** Rackward sends only GET requests to the camera. The page gets the stream through Rackward, so the camera stays on the LAN; at most 4 streams run at once, each for 30 minutes before the page opens it again, and a stream stops when the page closes.
+**Read-only:** SOCward sends only GET requests to the camera. The page gets the stream through SOCward, so the camera stays on the LAN; at most 4 streams run at once, each for 30 minutes before the page opens it again, and a stream stops when the page closes.
 
 **When it fails:**
 
@@ -1564,13 +1564,13 @@ what needs attention (decision 0101).
 
 **You need:** Moonraker's address (the one Mainsail or Fluidd talks to, port 7125 or the web UI's).
 
-1. Moonraker trusts the addresses in [authorization] trusted_clients; add Rackward's there, or make an API key in Mainsail (Settings → Interface → API key) and enter it.
+1. Moonraker trusts the addresses in [authorization] trusted_clients; add SOCward's there, or make an API key in Mainsail (Settings → Interface → API key) and enter it.
 
-**Read-only:** Rackward sends only GET /printer/objects/query; it never sends G-code, starts or stops a print.
+**Read-only:** SOCward sends only GET /printer/objects/query; it never sends G-code, starts or stops a print.
 
 **When it fails:**
 
-- HTTP 401 or 403: Rackward's address isn't trusted and no key was given.
+- HTTP 401 or 403: SOCward's address isn't trusted and no key was given.
 - Printer "Shutdown": Klipper is in shutdown; restart it from Mainsail or Fluidd.
 
 ## Mylar3
@@ -1580,9 +1580,9 @@ what needs attention (decision 0101).
 **You need:** Mylar3's address and its API key.
 
 1. In Mylar3 open Settings → Web Interface, tick *Enable API* and generate the API key.
-2. Use the full API key, not the download key: Rackward only reads with it.
+2. Use the full API key, not the download key: SOCward only reads with it.
 
-**Read-only:** Rackward sends only GET requests to Mylar3, and only its list commands (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Mylar3, and only its list commands (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1595,9 +1595,9 @@ what needs attention (decision 0101).
 
 **You need:** MySpeed's address (port 5216) and its password, if it has one.
 
-1. Nothing to set up: Rackward reads the latest result MySpeed already has.
+1. Nothing to set up: SOCward reads the latest result MySpeed already has.
 
-**Read-only:** Rackward only reads past results with GET /api/speedtests; it never starts a test.
+**Read-only:** SOCward only reads past results with GET /api/speedtests; it never starts a test.
 
 **When it fails:**
 
@@ -1611,10 +1611,10 @@ what needs attention (decision 0101).
 **You need:** Navidrome's address, and a user's name and password.
 
 1. Make a Navidrome user that isn't an admin and type its name and password here.
-2. Rackward sends a salted token (Subsonic's md5(password + salt)), never the password itself.
+2. SOCward sends a salted token (Subsonic's md5(password + salt)), never the password itself.
 3. If Navidrome is on the Media page already, pick Use the media app and type nothing.
 
-**Read-only:** Rackward sends only GET requests to Navidrome's Subsonic API, and only getNowPlaying (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Navidrome's Subsonic API, and only getNowPlaying (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1630,7 +1630,7 @@ what needs attention (decision 0101).
 1. In NetAlertX open Settings → System and copy the API token (API_TOKEN).
 2. Pick version 1 only for old Pi.Alert-era releases that still have /php/server/devices.php.
 
-**Read-only:** Rackward sends only GET requests for the device totals.
+**Read-only:** SOCward sends only GET requests for the device totals.
 
 **When it fails:**
 
@@ -1645,7 +1645,7 @@ what needs attention (decision 0101).
 
 1. In the dashboard open Team → Service users, add one with the User role (not Admin), then create a token for it.
 
-**Read-only:** A User-role service user can't change the network; Rackward sends only GET /api/peers and /api/users.
+**Read-only:** A User-role service user can't change the network; SOCward sends only GET /api/peers and /api/users.
 
 **When it fails:**
 
@@ -1660,7 +1660,7 @@ what needs attention (decision 0101).
 
 1. Nothing to set up: the agent's /api/v1/info answers without a key on the LAN.
 
-**Read-only:** Rackward sends only GET /api/v1/info.
+**Read-only:** SOCward sends only GET /api/v1/info.
 
 **When it fails:**
 
@@ -1676,7 +1676,7 @@ what needs attention (decision 0101).
 2. Or set one: occ config:app:set serverinfo token --value <a long random token>.
 3. Without a token: an admin's user name and an app password (Personal settings → Security).
 
-**Read-only:** The serverinfo token only reads the system report; Rackward sends only GET requests.
+**Read-only:** The serverinfo token only reads the system report; SOCward sends only GET requests.
 
 **When it fails:**
 
@@ -1693,7 +1693,7 @@ what needs attention (decision 0101).
 1. On my.nextdns.io open Account, scroll to API and copy the key.
 2. The profile ID is the short code in the profile's address.
 
-**Read-only:** NextDNS API keys can change a profile, so Rackward only ever sends GET …/analytics/status with it, to api.nextdns.io and nowhere else.
+**Read-only:** NextDNS API keys can change a profile, so SOCward only ever sends GET …/analytics/status with it, to api.nextdns.io and nowhere else.
 
 **When it fails:**
 
@@ -1705,13 +1705,13 @@ what needs attention (decision 0101).
 
 ## Note
 
-<a id="note"></a>Rackward's own.
+<a id="note"></a>SOCward's own.
 
 **You need:** Nothing.
 
-1. Type what should be on the card. For longer notes with history, use Rackward's Notes page.
+1. Type what should be on the card. For longer notes with history, use SOCward's Notes page.
 
-**Read-only:** No request is sent. Everyone who can open Rackward can read it: don't keep passwords in it.
+**Read-only:** No request is sent. Everyone who can open SOCward can read it: don't keep passwords in it.
 
 **When it fails:**
 
@@ -1726,7 +1726,7 @@ what needs attention (decision 0101).
 1. Users → Add User: rackward@…, not an administrator.
 2. Permissions: Item Visibility *All Items*, Proxy Hosts *View Only*, everything else *Hidden*.
 
-**Read-only:** A View Only user can't change a host. Rackward sends GET requests, and one POST: the login (the token is kept).
+**Read-only:** A View Only user can't change a host. SOCward sends GET requests, and one POST: the login (the token is kept).
 
 **When it fails:**
 
@@ -1744,7 +1744,7 @@ what needs attention (decision 0101).
 1. Make a read-only user: ntfy user add rackward, then ntfy access rackward <topic> read-only.
 2. Then ntfy token add rackward, and paste the token (or give the user name and password).
 
-**Read-only:** Rackward polls the topic with GET (poll=1, the last message only); a read-only user can't publish.
+**Read-only:** SOCward polls the topic with GET (poll=1, the last message only); a read-only user can't publish.
 
 **When it fails:**
 
@@ -1760,7 +1760,7 @@ what needs attention (decision 0101).
 1. In NZBGet open Settings → Security and set *RestrictedUsername* and *RestrictedPassword*.
 2. The restricted user can read the status and queue but not change settings. Type it here.
 
-**Read-only:** Rackward sends two JSON-RPC calls only: status and listgroups. Any other method is refused before it leaves.
+**Read-only:** SOCward sends two JSON-RPC calls only: status and listgroups. Any other method is refused before it leaves.
 
 **When it fails:**
 
@@ -1778,7 +1778,7 @@ what needs attention (decision 0101).
 1. Settings → Access Control: add a user (rackward) with only the Status permission.
 2. Sign in as it, Settings → Application Keys → Generate, and copy the key.
 
-**Read-only:** A user with only Status can't print or move anything; Rackward sends only GET /api/printer and /api/job.
+**Read-only:** A user with only Status can't print or move anything; SOCward sends only GET /api/printer and /api/job.
 
 **When it fails:**
 
@@ -1794,7 +1794,7 @@ what needs attention (decision 0101).
 1. In the controller open Settings → Admin → Add: a local user with the Viewer role on the site to show.
 2. Set the site's name as the controller shows it (Default unless renamed).
 
-**Read-only:** Rackward sends GET requests to the Omada controller, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list). A Viewer can't change the network.
+**Read-only:** SOCward sends GET requests to the Omada controller, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list). A Viewer can't change the network.
 
 **When it fails:**
 
@@ -1811,9 +1811,9 @@ what needs attention (decision 0101).
 **You need:** Ombi's address and its API key.
 
 1. In Ombi open Settings → Ombi → Ombi Configuration and copy the API key.
-2. Ombi has one key and no read-only keys: Rackward only ever sends GET with it.
+2. Ombi has one key and no read-only keys: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Ombi (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Ombi (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1826,9 +1826,9 @@ what needs attention (decision 0101).
 
 **You need:** OpenDTU's address. Its live data needs no password.
 
-1. Nothing to set up: Rackward reads /api/livedata/status, what OpenDTU's live view shows.
+1. Nothing to set up: SOCward reads /api/livedata/status, what OpenDTU's live view shows.
 
-**Read-only:** Rackward sends only GET /api/livedata/status; it never changes a power limit.
+**Read-only:** SOCward sends only GET /api/livedata/status; it never changes a power limit.
 
 **When it fails:**
 
@@ -1844,7 +1844,7 @@ what needs attention (decision 0101).
 1. Use a user that can sign in to the web UI (OMV's RPC needs an admin for these reads).
 2. Pick what to show: services, SMART status, or the downloader plugin's list.
 
-**Read-only:** Rackward sends only these RPC calls: session.login, services.getStatus, smart.getListBg with exec.getOutput (reading the SMART job's output), and downloader.getDownloadList. Any other method is refused before it leaves.
+**Read-only:** SOCward sends only these RPC calls: session.login, services.getStatus, smart.getListBg with exec.getOutput (reading the SMART job's output), and downloader.getDownloadList. Any other method is refused before it leaves.
 
 **When it fails:**
 
@@ -1862,7 +1862,7 @@ what needs attention (decision 0101).
 1. Search for the place by name, or type its coordinates (decimal degrees) from any map.
 2. The page's own location isn't used: the server reads the weather, so it needs coordinates.
 
-**Read-only:** Open-Meteo is only read: Rackward sends one GET for the weather, at most every 5 minutes, and one to Open-Meteo when you search for a place.
+**Read-only:** Open-Meteo is only read: SOCward sends one GET for the weather, at most every 5 minutes, and one to Open-Meteo when you search for a place.
 
 **When it fails:**
 
@@ -1880,7 +1880,7 @@ what needs attention (decision 0101).
 1. Search for the place by name, or type its coordinates (decimal degrees) from any map.
 2. The page's own location isn't used: the server reads the weather, so it needs coordinates.
 
-**Read-only:** Weather (OpenWeatherMap) is only read: Rackward sends one GET for the weather, at most every 5 minutes, and one to Open-Meteo when you search for a place.
+**Read-only:** Weather (OpenWeatherMap) is only read: SOCward sends one GET for the weather, at most every 5 minutes, and one to Open-Meteo when you search for a place.
 
 **When it fails:**
 
@@ -1899,7 +1899,7 @@ what needs attention (decision 0101).
 1. The source's ACL file already allows `system info`; for the interface fields add `"network.device": [ "status" ]` to its ubus read list.
 2. `/etc/init.d/rpcd restart`.
 
-**Read-only:** The rackward login's ACL has read rights only. Rackward checks every ubus call against its own list (session login, system info, network.device status) before sending it.
+**Read-only:** The rackward login's ACL has read rights only. SOCward checks every ubus call against its own list (session login, system info, network.device status) before sending it.
 
 **When it fails:**
 
@@ -1917,7 +1917,7 @@ what needs attention (decision 0101).
 1. System → Access → Groups → Add: rackward-read with only the privileges *Diagnostics: Activity* and *Status: Traffic Graph* (plus the source's own, if it borrows that user).
 2. System → Access → Users → Add: rackward in that group; then its API keys → +: download the key file.
 
-**Read-only:** The group's privileges are reads. Rackward sends only GET.
+**Read-only:** The group's privileges are reads. SOCward sends only GET.
 
 **When it fails:**
 
@@ -1931,9 +1931,9 @@ what needs attention (decision 0101).
 **You need:** Overseerr's address and its API key. If the app is on the Media page already, pick *Use the media app* and type nothing.
 
 1. In Overseerr open Settings → General and copy the API Key.
-2. Overseerr has one key with full access: Rackward only ever sends GET with it.
+2. Overseerr has one key with full access: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Overseerr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Overseerr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -1942,13 +1942,13 @@ what needs attention (decision 0101).
 
 ## Network overview
 
-<a id="overview"></a>Rackward's own.
+<a id="overview"></a>SOCward's own.
 
-**You need:** Nothing: it counts what Rackward holds.
+**You need:** Nothing: it counts what SOCward holds.
 
 1. Add it and pick the figures to show.
 
-**Read-only:** No request is sent: it shows what Rackward already holds.
+**Read-only:** No request is sent: it shows what SOCward already holds.
 
 **When it fails:**
 
@@ -1964,7 +1964,7 @@ what needs attention (decision 0101).
 1. Turn on the integration API (flags.enable_integration_api) if it's off.
 2. Organization → API Keys → Generate: tick only List Sites and List Resources, and copy the key.
 
-**Read-only:** The key can only list; Rackward sends only GET requests.
+**Read-only:** The key can only list; SOCward sends only GET requests.
 
 **When it fails:**
 
@@ -1980,7 +1980,7 @@ what needs attention (decision 0101).
 1. In Paperless open your profile (top right) → API Auth Token, generate one and copy it.
 2. For a token that only reads, make a user with view permissions only and use its token.
 
-**Read-only:** Rackward sends only GET /api/statistics/.
+**Read-only:** SOCward sends only GET /api/statistics/.
 
 **When it fails:**
 
@@ -1991,11 +1991,11 @@ what needs attention (decision 0101).
 
 <a id="peanut"></a>Ported from Homepage's `src/widgets/peanut/widget.js, component.jsx`.
 
-**You need:** PeaNUT's address and the UPS's name in NUT. Rackward's own NUT source reads the UPS directly; this widget is for PeaNUT.
+**You need:** PeaNUT's address and the UPS's name in NUT. SOCward's own NUT source reads the UPS directly; this widget is for PeaNUT.
 
 1. Use the UPS name PeaNUT lists. If PeaNUT has a login (WEB_USERNAME / WEB_PASSWORD), enter it.
 
-**Read-only:** Rackward sends only GET /api/v1/devices/<ups>; PeaNUT's commands are never called.
+**Read-only:** SOCward sends only GET /api/v1/devices/<ups>; PeaNUT's commands are never called.
 
 **When it fails:**
 
@@ -2012,7 +2012,7 @@ what needs attention (decision 0101).
 2. System → REST API → Keys → Add for a user in that group; copy the key.
 3. Type the WAN's hardware name (Interfaces → Assignments).
 
-**Read-only:** The user's privileges are reads. Rackward sends only GET.
+**Read-only:** The user's privileges are reads. SOCward sends only GET.
 
 **When it fails:**
 
@@ -2026,9 +2026,9 @@ what needs attention (decision 0101).
 **You need:** PhotoPrism's address and an app password (or a user name and password).
 
 1. In PhotoPrism open Settings → Account → Apps and devices → Add, scope "config" or "*" with read access, and copy the password.
-2. With an app password Rackward signs in with no login at all.
+2. With an app password SOCward signs in with no login at all.
 
-**Read-only:** With an app password Rackward sends only GET /api/v1/config. With a user name it also signs in once with POST /api/v1/session, and keeps that session between reads.
+**Read-only:** With an app password SOCward sends only GET /api/v1/config. With a user name it also signs in once with POST /api/v1/session, and keeps that session between reads.
 
 **When it fails:**
 
@@ -2046,12 +2046,12 @@ what needs attention (decision 0101).
 1. Pi-hole v6: Settings → Web interface / API → Expert → Configure app password; copy it.
 2. Pi-hole v5: Settings → API → Show API token.
 
-**Read-only:** Rackward logs in (one POST to /api/auth, the session is kept) and reads the summary with GET. Pi-hole's app password could change settings, but nothing else is ever sent.
+**Read-only:** SOCward logs in (one POST to /api/auth, the session is kept) and reads the summary with GET. Pi-hole's app password could change settings, but nothing else is ever sent.
 
 **When it fails:**
 
 - HTTP 401 at /api/auth: wrong app password.
-- Pi-hole runs out of API seats: other tools that log in every read use them up; Rackward keeps one session.
+- Pi-hole runs out of API seats: other tools that log in every read use them up; SOCward keeps one session.
 
 **Besides GET it sends only:** `POST /api/auth`
 
@@ -2063,7 +2063,7 @@ what needs attention (decision 0101).
 
 1. In the Plant-it app open Settings → API keys → New, and copy the key.
 
-**Read-only:** Rackward sends only GET requests to Plant-it (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Plant-it (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2080,7 +2080,7 @@ what needs attention (decision 0101).
 1. Sign in to Plex Web, open any item's ⋯ → Get Info → View XML, and copy the X-Plex-Token from the address.
 2. A managed user's token sees only that user's libraries; the owner's sees everything. Either works.
 
-**Read-only:** Rackward sends only GET requests to Plex (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Plex (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2092,13 +2092,13 @@ what needs attention (decision 0101).
 
 <a id="portainer"></a>Ported from Homepage's `src/widgets/portainer/widget.js, component.jsx`.
 
-**You need:** Portainer's address and an access token. If Portainer is a source already, pick *Use the Portainer source*: container counts then come from what Rackward holds.
+**You need:** Portainer's address and an access token. If Portainer is a source already, pick *Use the Portainer source*: container counts then come from what SOCward holds.
 
 1. Portainer CE has no read-only role: make a standard user (rackward) and give it access to the environment.
 2. Sign in as that user: My account → Access tokens → Add access token. Copy it.
 3. Kubernetes environments: tick Applications, Services or Namespaces instead of the container counts.
 
-**Read-only:** Rackward only sends GET with the token; starting or removing containers is refused before it leaves.
+**Read-only:** SOCward only sends GET with the token; starting or removing containers is refused before it leaves.
 
 **When it fails:**
 
@@ -2113,7 +2113,7 @@ what needs attention (decision 0101).
 
 1. Nothing to set up on a plain Prometheus; with web.config.file basic auth, enter a user from it.
 
-**Read-only:** Rackward sends only GET /api/v1/targets; the admin API (delete series, snapshots) is never called.
+**Read-only:** SOCward sends only GET /api/v1/targets; the admin API (delete series, snapshots) is never called.
 
 **When it fails:**
 
@@ -2128,7 +2128,7 @@ what needs attention (decision 0101).
 1. Try a query in Prometheus's Graph page first; a query that returns one series (or a scalar) works best.
 2. Pick the format the value is in: bytes for node_memory_*, percent for a ratio × 100 (set Scale to 100), temperature for °C.
 
-**Read-only:** Rackward sends only GET /api/v1/query (instant queries); PromQL can't change anything.
+**Read-only:** SOCward sends only GET /api/v1/query (instant queries); PromQL can't change anything.
 
 **When it fails:**
 
@@ -2144,9 +2144,9 @@ what needs attention (decision 0101).
 **You need:** Prowlarr's address and its API key. If the app is on the Media page already, pick *Use the media app* and type nothing.
 
 1. In the app open Settings → General → Security and copy the API key.
-2. The *arr apps have one key per app and no read-only keys: Rackward only ever sends GET with it.
+2. The *arr apps have one key per app and no read-only keys: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Prowlarr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Prowlarr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2157,13 +2157,13 @@ what needs attention (decision 0101).
 
 <a id="proxmox"></a>Ported from Homepage's `src/widgets/proxmox/widget.js, component.jsx`.
 
-**You need:** Proxmox's address (port 8006) and an API token. If Proxmox is a source already, pick *Use the Proxmox source*: guests then come from what Rackward holds, and CPU and memory take one read.
+**You need:** Proxmox's address (port 8006) and an API token. If Proxmox is a source already, pick *Use the Proxmox source*: guests then come from what SOCward holds, and CPU and memory take one read.
 
 1. Datacenter → Permissions → Users: add rackward@pve.
 2. Datacenter → Permissions → Add → User Permission: path /, role PVEAuditor, user rackward@pve.
 3. Datacenter → Permissions → API Tokens → Add: user rackward@pve, token ID rackward, Privilege Separation off. Copy the secret.
 
-**Read-only:** PVEAuditor can only read. Rackward sends only GET.
+**Read-only:** PVEAuditor can only read. SOCward sends only GET.
 
 **When it fails:**
 
@@ -2180,7 +2180,7 @@ what needs attention (decision 0101).
 2. Permissions → Add → User Permission: path /, role Audit, user rackward@pbs.
 3. API Token → Add: user rackward@pbs, token name rackward. Copy the secret; give the token the same Audit permission.
 
-**Read-only:** The Audit role can only read. Rackward sends only GET.
+**Read-only:** The Audit role can only read. SOCward sends only GET.
 
 **When it fails:**
 
@@ -2196,7 +2196,7 @@ what needs attention (decision 0101).
 1. In the panel open Admin → Application API → Create new.
 2. Set Nodes and Servers to Read and everything else to None, and copy the key.
 
-**Read-only:** The key's permissions say Read; Rackward also sends only GET requests with it.
+**Read-only:** The key's permissions say Read; SOCward also sends only GET requests with it.
 
 **When it fails:**
 
@@ -2212,7 +2212,7 @@ what needs attention (decision 0101).
 1. In Pulse open Settings → Security, create an API token, and copy it.
 2. Pick API version 2 for Pulse 5 and newer.
 
-**Read-only:** Rackward sends only GET requests to Pulse.
+**Read-only:** SOCward sends only GET requests to Pulse.
 
 **When it fails:**
 
@@ -2228,7 +2228,7 @@ what needs attention (decision 0101).
 1. pyLoad-ng: make an API key in the settings, or use a user with only the *status* permission.
 2. pyLoad 0.4: a user with only the *status* permission is enough.
 
-**Read-only:** Rackward sends GET requests to pyLoad-ng. With pyLoad 0.4 it sends two POSTs only: the login and statusServer, which reads the status. Anything else is refused before it leaves.
+**Read-only:** SOCward sends GET requests to pyLoad-ng. With pyLoad 0.4 it sends two POSTs only: the login and statusServer, which reads the status. Anything else is refused before it leaves.
 
 **When it fails:**
 
@@ -2241,16 +2241,16 @@ what needs attention (decision 0101).
 
 <a id="qbittorrent"></a>Ported from Homepage's `src/widgets/qbittorrent/widget.js, proxy.js, component.jsx`.
 
-**You need:** qBittorrent's Web UI address. A username and password only if the Web UI asks Rackward to log in; if qBittorrent is on the Media page already, pick *Use the media app*.
+**You need:** qBittorrent's Web UI address. A username and password only if the Web UI asks SOCward to log in; if qBittorrent is on the Media page already, pick *Use the media app*.
 
 1. Tools → Options → Web UI: note the port.
-2. Either tick *Bypass authentication for clients in whitelisted IP subnets* and add Rackward's address, or type the Web UI's username and password here.
+2. Either tick *Bypass authentication for clients in whitelisted IP subnets* and add SOCward's address, or type the Web UI's username and password here.
 
-**Read-only:** Rackward sends GET requests, and one POST: the login. Adding, pausing or deleting torrents is refused before it leaves.
+**Read-only:** SOCward sends GET requests, and one POST: the login. Adding, pausing or deleting torrents is refused before it leaves.
 
 **When it fails:**
 
-- HTTP 403: the Web UI wants a login; add the username and password, or whitelist Rackward's address.
+- HTTP 403: the Web UI wants a login; add the username and password, or whitelist SOCward's address.
 - qBittorrent refused the username or password: check them; too many failures ban the address for a while.
 
 **Besides GET it sends only:** `POST /api/v2/auth/login`
@@ -2264,7 +2264,7 @@ what needs attention (decision 0101).
 1. In Control Panel → Users, make a user (rackward) in the everyone group, without admin rights; 2-step verification must be off for it.
 2. Some readings (temperature, all volumes) are only shown to administrators; if blocks stay empty, the user needs more rights.
 
-**Read-only:** Rackward sends GET requests to the QNAP, and one POST: the login (authLogin.cgi). Anything else is refused before it leaves (httpx's allow-list). The session ID is never shown in errors.
+**Read-only:** SOCward sends GET requests to the QNAP, and one POST: the login (authLogin.cgi). Anything else is refused before it leaves (httpx's allow-list). The session ID is never shown in errors.
 
 **When it fails:**
 
@@ -2279,10 +2279,10 @@ what needs attention (decision 0101).
 
 **You need:** qui's address and an API key.
 
-1. In qui open Settings → API Keys and create a key named Rackward.
+1. In qui open Settings → API Keys and create a key named SOCward.
 2. For one qBittorrent instance only, type its ID (the number in the instance's address in qui).
 
-**Read-only:** Rackward sends only GET requests to qui (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to qui (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2296,9 +2296,9 @@ what needs attention (decision 0101).
 **You need:** Radarr's address and its API key. If the app is on the Media page already, pick *Use the media app* and type nothing.
 
 1. In the app open Settings → General → Security and copy the API key.
-2. The *arr apps have one key per app and no read-only keys: Rackward only ever sends GET with it.
+2. The *arr apps have one key per app and no read-only keys: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Radarr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Radarr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2312,9 +2312,9 @@ what needs attention (decision 0101).
 **You need:** Readarr's address and its API key. If the app is on the Media page already, pick *Use the media app* and type nothing.
 
 1. In the app open Settings → General → Security and copy the API key.
-2. The *arr apps have one key per app and no read-only keys: Rackward only ever sends GET with it.
+2. The *arr apps have one key per app and no read-only keys: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Readarr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Readarr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2325,17 +2325,17 @@ what needs attention (decision 0101).
 
 <a id="resources"></a>Ported from Homepage's `src/components/widgets/resources/*.jsx, src/pages/api/widgets/resources.js`.
 
-**You need:** Nothing: Rackward reads the machine it runs on.
+**You need:** Nothing: SOCward reads the machine it runs on.
 
 1. Pick the fields to show. CPU, memory and network rates are measured over half a second.
 2. For a disk, name its mount point as `df` shows it (Mounted on).
 
-**Read-only:** Rackward reads /proc and /sys on its own host and sends no request at all.
+**Read-only:** SOCward reads /proc and /sys on its own host and sends no request at all.
 
 **When it fails:**
 
 - No temperature: the host has no sensor Linux exposes (common in VMs and containers).
-- A disk says not found: the mount point isn't mounted where Rackward runs (in an LXC, mount it there).
+- A disk says not found: the mount point isn't mounted where SOCward runs (in an LXC, mount it there).
 
 ## RomM
 
@@ -2345,7 +2345,7 @@ what needs attention (decision 0101).
 
 1. In RomM make a user with the Viewer role and type its name and password here.
 
-**Read-only:** Rackward sends only GET requests to RomM (httpx refuses anything else before it leaves); a Viewer can't change anything anyway.
+**Read-only:** SOCward sends only GET requests to RomM (httpx refuses anything else before it leaves); a Viewer can't change anything anyway.
 
 **When it fails:**
 
@@ -2361,7 +2361,7 @@ what needs attention (decision 0101).
 1. ruTorrent's httprpc plugin must be on (it is in most installs).
 2. The username and password are the web server's (HTTP basic auth in front of ruTorrent), if any.
 
-**Read-only:** Rackward sends one request only: POST mode=list, the torrent list. Any other body (starting, stopping or removing) is refused before it leaves.
+**Read-only:** SOCward sends one request only: POST mode=list, the torrent list. Any other body (starting, stopping or removing) is refused before it leaves.
 
 **When it fails:**
 
@@ -2377,14 +2377,14 @@ what needs attention (decision 0101).
 **You need:** SABnzbd's address and its API key.
 
 1. In SABnzbd open Config → General → Security and copy the API Key (not the NZB Key).
-2. SABnzbd has one full API key: Rackward only ever asks it for the queue.
+2. SABnzbd has one full API key: SOCward only ever asks it for the queue.
 
-**Read-only:** Rackward sends only GET requests to SABnzbd, and only mode=queue (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to SABnzbd, and only mode=queue (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
 - SABnzbd sent no queue: the key is the NZB key or wrong; use the API Key.
-- HTTP 403: SABnzbd's host whitelist or *External internet access* refuses Rackward's address.
+- HTTP 403: SABnzbd's host whitelist or *External internet access* refuses SOCward's address.
 
 ## Scrutiny
 
@@ -2392,9 +2392,9 @@ what needs attention (decision 0101).
 
 **You need:** Scrutiny's web address (port 8080). Its API needs no key.
 
-1. Nothing to set up: Rackward reads the same summary as Scrutiny's dashboard, and its failure threshold.
+1. Nothing to set up: SOCward reads the same summary as Scrutiny's dashboard, and its failure threshold.
 
-**Read-only:** Rackward sends only GET /api/summary and /api/settings.
+**Read-only:** SOCward sends only GET /api/summary and /api/settings.
 
 **When it fails:**
 
@@ -2408,9 +2408,9 @@ what needs attention (decision 0101).
 **You need:** Seerr's address and its API key. If the app is on the Media page already, pick *Use the media app* and type nothing.
 
 1. In Seerr open Settings → General and copy the API Key.
-2. Seerr has one key with full access: Rackward only ever sends GET with it.
+2. Seerr has one key with full access: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Seerr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Seerr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2426,7 +2426,7 @@ what needs attention (decision 0101).
 1. In slskd.yml add a key under web → authentication → api_keys, e.g. `rackward: { key: <32+ random characters>, role: readonly }`, and restart slskd.
 2. Type that key here.
 
-**Read-only:** The key has slskd's readonly role, and Rackward sends only GET requests (httpx refuses anything else before it leaves).
+**Read-only:** The key has slskd's readonly role, and SOCward sends only GET requests (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2440,9 +2440,9 @@ what needs attention (decision 0101).
 **You need:** Sonarr's address and its API key. If the app is on the Media page already, pick *Use the media app* and type nothing.
 
 1. In the app open Settings → General → Security and copy the API key.
-2. The *arr apps have one key per app and no read-only keys: Rackward only ever sends GET with it.
+2. The *arr apps have one key per app and no read-only keys: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Sonarr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Sonarr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2457,7 +2457,7 @@ what needs attention (decision 0101).
 
 1. In SparkyFitness open Settings → API keys, make a key and copy it.
 
-**Read-only:** Rackward sends only GET requests to SparkyFitness (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to SparkyFitness (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2474,7 +2474,7 @@ what needs attention (decision 0101).
 1. In Speedtest Tracker open API Tokens → Create, tick only results:read, and copy the token.
 2. Pick API version 1 for the old 0.x releases (no token).
 
-**Read-only:** The token can only read results, and Rackward only reads the latest one: it never starts a test.
+**Read-only:** The token can only read results, and SOCward only reads the latest one: it never starts a test.
 
 **When it fails:**
 
@@ -2489,7 +2489,7 @@ what needs attention (decision 0101).
 
 1. Nothing to set up. To show only some spools, list their IDs.
 
-**Read-only:** Rackward sends only GET /api/v1/spool; it never uses up filament or edits a spool.
+**Read-only:** SOCward sends only GET /api/v1/spool; it never uses up filament or edits a spool.
 
 **When it fails:**
 
@@ -2503,9 +2503,9 @@ what needs attention (decision 0101).
 **You need:** Sportarr's address and its API key. If the app is on the Media page already, pick *Use the media app* and type nothing.
 
 1. In the app open Settings → General → Security and copy the API key.
-2. The *arr apps have one key per app and no read-only keys: Rackward only ever sends GET with it.
+2. The *arr apps have one key per app and no read-only keys: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Sportarr (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Sportarr (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2520,7 +2520,7 @@ what needs attention (decision 0101).
 
 1. In Stash open Settings → Security and generate the API key (only when a username is set).
 
-**Read-only:** Rackward sends one GraphQL query only (the library statistics); httpx refuses any request with a mutation before it leaves.
+**Read-only:** SOCward sends one GraphQL query only (the library statistics); httpx refuses any request with a mutation before it leaves.
 
 **When it fails:**
 
@@ -2538,7 +2538,7 @@ what needs attention (decision 0101).
 1. Sign up on finnhub.io and copy the key from the dashboard.
 2. List the tickers, comma-separated. Each read asks Finnhub once per ticker: the free plan allows 60 a minute.
 
-**Read-only:** Finnhub's API only has reads; Rackward sends GET requests to finnhub.io.
+**Read-only:** Finnhub's API only has reads; SOCward sends GET requests to finnhub.io.
 
 **When it fails:**
 
@@ -2556,7 +2556,7 @@ what needs attention (decision 0101).
 
 1. Nothing to set up: the status page is public.
 
-**Read-only:** Rackward sends only GET /status.
+**Read-only:** SOCward sends only GET /status.
 
 **When it fails:**
 
@@ -2570,7 +2570,7 @@ what needs attention (decision 0101).
 
 1. The username and password are Suwayomi's basic-auth ones (server.conf: basicAuthUsername), if set.
 
-**Read-only:** Rackward sends one GraphQL query only (chapter counts); httpx refuses any request with a mutation before it leaves.
+**Read-only:** SOCward sends one GraphQL query only (chapter counts); httpx refuses any request with a mutation before it leaves.
 
 **When it fails:**
 
@@ -2585,9 +2585,9 @@ what needs attention (decision 0101).
 
 **You need:** The SWAG dashboard mod's address (port 81 inside the LAN).
 
-1. Install the linuxserver/mods:swag-dashboard mod; Rackward reads its /?stats=true.
+1. Install the linuxserver/mods:swag-dashboard mod; SOCward reads its /?stats=true.
 
-**Read-only:** Rackward sends only GET /?stats=true.
+**Read-only:** SOCward sends only GET /?stats=true.
 
 **When it fails:**
 
@@ -2601,12 +2601,12 @@ what needs attention (decision 0101).
 
 1. In Syncthing open Actions → Settings → General and copy the API Key.
 
-**Read-only:** Syncthing's key can do anything the GUI can, so Rackward only sends GET requests with it (httpx refuses the rest before it leaves).
+**Read-only:** Syncthing's key can do anything the GUI can, so SOCward only sends GET requests with it (httpx refuses the rest before it leaves).
 
 **When it fails:**
 
-- HTTP 403: wrong key, or Rackward's address isn't allowed by the GUI's listen address.
-- Host check errors: add Rackward's host name to the GUI, or use the address Syncthing listens on.
+- HTTP 403: wrong key, or SOCward's address isn't allowed by the GUI's listen address.
+- Host check errors: add SOCward's host name to the GUI, or use the address Syncthing listens on.
 
 ## Tailscale
 
@@ -2617,7 +2617,7 @@ what needs attention (decision 0101).
 1. Admin console → Settings → Keys → Generate access token (it lasts up to 90 days); or an OAuth client with only devices:core:read.
 2. Machines → pick the device → copy its ID.
 
-**Read-only:** Rackward only sends GET /api/v2/device/<id> to api.tailscale.com. An OAuth client with devices:core:read can't change anything.
+**Read-only:** SOCward only sends GET /api/v2/device/<id> to api.tailscale.com. An OAuth client with devices:core:read can't change anything.
 
 **When it fails:**
 
@@ -2635,7 +2635,7 @@ what needs attention (decision 0101).
 
 1. In Tandoor open Settings → API, make a token with scope read only, and copy it.
 
-**Read-only:** A token with only the read scope can't change anything; Rackward also sends only GET requests.
+**Read-only:** A token with only the read scope can't change anything; SOCward also sends only GET requests.
 
 **When it fails:**
 
@@ -2649,9 +2649,9 @@ what needs attention (decision 0101).
 **You need:** Tautulli's address and its API key.
 
 1. In Tautulli open Settings → Web Interface, tick *Enable API* and copy the API key.
-2. Tautulli has one key: Rackward only ever asks it for the current activity.
+2. Tautulli has one key: SOCward only ever asks it for the current activity.
 
-**Read-only:** Rackward sends only GET requests to Tautulli, and only the get_activity command (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Tautulli, and only the get_activity command (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2666,7 +2666,7 @@ what needs attention (decision 0101).
 
 1. With authentication on, make an API key in Tdarr's settings and type it here.
 
-**Read-only:** Rackward sends one request only: the statistics read, with a fixed body. Any other database call is refused before it leaves.
+**Read-only:** SOCward sends one request only: the statistics read, with a fixed body. Any other database call is refused before it leaves.
 
 **When it fails:**
 
@@ -2684,7 +2684,7 @@ what needs attention (decision 0101).
 1. Administration → Users: make a user (rackward) in the Everyone group only, with View on Dashboard.
 2. Sign in as that user, then Administration → Sessions → Create Token; copy it.
 
-**Read-only:** The token's user has View permission only; Rackward sends only GET.
+**Read-only:** The token's user has View permission only; SOCward sends only GET.
 
 **When it fails:**
 
@@ -2693,15 +2693,15 @@ what needs attention (decision 0101).
 
 ## Tofa
 
-<a id="tofa"></a>Rackward's own.
+<a id="tofa"></a>SOCward's own.
 
 **You need:** Tofa's own address (not its relay address) and an API key.
 
-1. In Tofa open Admin → Settings → API and create an API key named Rackward.
+1. In Tofa open Admin → Settings → API and create an API key named SOCward.
 2. Set its Access to Read only (Tofa 0.13.2 or newer) and copy it: it is shown once.
 3. If Tofa is on the Media page already, pick Use the media app and type nothing.
 
-**Read-only:** The key itself is read-only, and Rackward sends only GET requests with it (httpx refuses anything else before it leaves).
+**Read-only:** The key itself is read-only, and SOCward sends only GET requests with it (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2717,7 +2717,7 @@ what needs attention (decision 0101).
 
 1. In Tracearr open Settings → API and create the public API key.
 
-**Read-only:** Tracearr's public API only reads, and Rackward sends only GET requests (httpx refuses anything else before it leaves).
+**Read-only:** Tracearr's public API only reads, and SOCward sends only GET requests (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2733,7 +2733,7 @@ what needs attention (decision 0101).
 1. Turn the API on (`api: {}`), and put it behind basic auth if it's reachable beyond the host.
 2. Type the basic-auth user and password here, or leave them empty.
 
-**Read-only:** Traefik's API is read-only: it has no endpoint that changes anything. Rackward sends only GET.
+**Read-only:** Traefik's API is read-only: it has no endpoint that changes anything. SOCward sends only GET.
 
 **When it fails:**
 
@@ -2746,15 +2746,15 @@ what needs attention (decision 0101).
 **You need:** Transmission's Web UI address (port 9091), and its username and password if it asks for them.
 
 1. The username and password are the RPC ones (settings.json: rpc-username, rpc-password).
-2. If rpc-whitelist is on, add Rackward's address to it.
+2. If rpc-whitelist is on, add SOCward's address to it.
 
-**Read-only:** Rackward sends one RPC call only: torrent-get, which reads the torrent list. Any other method (adding, starting or removing torrents) is refused before it leaves.
+**Read-only:** SOCward sends one RPC call only: torrent-get, which reads the torrent list. Any other method (adding, starting or removing torrents) is refused before it leaves.
 
 **When it fails:**
 
 - HTTP 401: the username or password is wrong.
-- HTTP 403: rpc-whitelist doesn't hold Rackward's address.
-- HTTP 404: Transmission's RPC isn't at /transmission/rpc (a changed rpc-url); Rackward reads only that path.
+- HTTP 403: rpc-whitelist doesn't hold SOCward's address.
+- HTTP 404: Transmission's RPC isn't at /transmission/rpc (a changed rpc-url); SOCward reads only that path.
 
 **Besides GET it sends only:** `POST /transmission/rpc torrent-get`
 
@@ -2765,9 +2765,9 @@ what needs attention (decision 0101).
 **You need:** Trilium (or TriliumNext) with ETAPI, and an ETAPI token.
 
 1. In Trilium open Options → ETAPI → Create new ETAPI token, and copy it.
-2. ETAPI tokens can write notes; Rackward only reads /etapi/metrics with GET.
+2. ETAPI tokens can write notes; SOCward only reads /etapi/metrics with GET.
 
-**Read-only:** Rackward sends only GET requests to Trilium (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Trilium (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2779,12 +2779,12 @@ what needs attention (decision 0101).
 
 <a id="truenas"></a>Ported from Homepage's `src/widgets/truenas/widget.js, proxy.js, component.jsx, pool.jsx`.
 
-**You need:** TrueNAS's HTTPS address and an API key. If TrueNAS is a source already, pick *Use the TrueNAS source*: pools then come from what Rackward holds.
+**You need:** TrueNAS's HTTPS address and an API key. If TrueNAS is a source already, pick *Use the TrueNAS source*: pools then come from what SOCward holds.
 
 1. Credentials → Users → Add: rackward, with the Read-only Admin role (Privileges).
 2. Credentials → API Keys (or the user's menu → API Keys) → Add, for user rackward. Copy the key.
 
-**Read-only:** Read-only Admin can only read; Rackward's client also refuses any JSON-RPC method that isn't a read.
+**Read-only:** Read-only Admin can only read; SOCward's client also refuses any JSON-RPC method that isn't a read.
 
 **When it fails:**
 
@@ -2798,9 +2798,9 @@ what needs attention (decision 0101).
 **You need:** Tube Archivist's address and its API token.
 
 1. In Tube Archivist open Settings → Application and copy the API token.
-2. The token is the admin's and can't be limited: Rackward only ever sends GET with it.
+2. The token is the admin's and can't be limited: SOCward only ever sends GET with it.
 
-**Read-only:** Rackward sends only GET requests to Tube Archivist (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Tube Archivist (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2816,7 +2816,7 @@ what needs attention (decision 0101).
 1. UniFi OS: Admins & Users → Create New Admin → Restrict to local access only, role View Only for Network, MFA off.
 2. Or Integrations → Create API Key, and type it instead of the username and password.
 
-**Read-only:** A View Only admin can't change anything. Rackward sends GET requests, and one POST: the login (the session is kept).
+**Read-only:** A View Only admin can't change anything. SOCward sends GET requests, and one POST: the login (the session is kept).
 
 **When it fails:**
 
@@ -2834,7 +2834,7 @@ what needs attention (decision 0101).
 
 1. In UniFi OS open Admins & Users → Add admin: a local-only account with View Only access to Drive.
 
-**Read-only:** Rackward sends GET requests to the UniFi console, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list). A View Only admin can't change shares or pools.
+**Read-only:** SOCward sends GET requests to the UniFi console, and one POST: the login. Anything else is refused before it leaves (httpx's allow-list). A View Only admin can't change shares or pools.
 
 **When it fails:**
 
@@ -2851,7 +2851,7 @@ what needs attention (decision 0101).
 
 1. Nothing to set up: Unmanic answers its worker and queue status without a key.
 
-**Read-only:** Rackward sends a GET for the workers and one POST with an empty filter ({}) that lists the pending tasks. Any other request is refused before it leaves.
+**Read-only:** SOCward sends a GET for the workers and one POST with an empty filter ({}) that lists the pending tasks. Any other request is refused before it leaves.
 
 **When it fails:**
 
@@ -2868,7 +2868,7 @@ what needs attention (decision 0101).
 1. Settings → Management Access → API Keys → Create: name rackward, role VIEWER.
 2. Copy the key; it is shown once.
 
-**Read-only:** The VIEWER role can only read. Rackward sends one GraphQL query (POST /graphql) and never a mutation.
+**Read-only:** The VIEWER role can only read. SOCward sends one GraphQL query (POST /graphql) and never a mutation.
 
 **When it fails:**
 
@@ -2885,7 +2885,7 @@ what needs attention (decision 0101).
 
 1. In Uptime Kuma open Status Pages → New Status Page, add the monitors, and save; the slug is in its address.
 
-**Read-only:** Rackward reads only the public status page's JSON (GET); no login and no key.
+**Read-only:** SOCward reads only the public status page's JSON (GET); no login and no key.
 
 **When it fails:**
 
@@ -2901,7 +2901,7 @@ what needs attention (decision 0101).
 1. In UptimeRobot open My Settings → API Settings and create the Read-Only API Key (or a Monitor-Specific key for one monitor's status).
 2. Up / Down count every monitor; Status, Up for and the last-down blocks need a monitor-specific key.
 
-**Read-only:** A read-only key can't change monitors. Rackward sends one POST, getMonitors with a fixed body, to api.uptimerobot.com only: UptimeRobot's v2 API reads with POST.
+**Read-only:** A read-only key can't change monitors. SOCward sends one POST, getMonitors with a fixed body, to api.uptimerobot.com only: UptimeRobot's v2 API reads with POST.
 
 **When it fails:**
 
@@ -2920,7 +2920,7 @@ what needs attention (decision 0101).
 
 1. In UrBackup open Settings → Users → Create user: a user with only the status and progress rights (not admin).
 
-**Read-only:** Rackward sends UrBackup's salt and login calls, then status and usage, each with only a session field; any other call is refused before it leaves (httpx's AllowForm).
+**Read-only:** SOCward sends UrBackup's salt and login calls, then status and usage, each with only a session field; any other call is refused before it leaves (httpx's AllowForm).
 
 **When it fails:**
 
@@ -2938,7 +2938,7 @@ what needs attention (decision 0101).
 1. In Vikunja open Settings → API tokens → Create a token.
 2. Tick only the read_all permissions of Projects and Tasks, and copy the token.
 
-**Read-only:** The token's permissions are reads only; Rackward also sends only GET requests.
+**Read-only:** The token's permissions are reads only; SOCward also sends only GET requests.
 
 **When it fails:**
 
@@ -2952,9 +2952,9 @@ what needs attention (decision 0101).
 **You need:** Wallos's address and your API key.
 
 1. In Wallos open Profile, and copy the API key.
-2. Wallos's API only has reads; Rackward sends the key as Wallos expects, in the address, and hides it from errors.
+2. Wallos's API only has reads; SOCward sends the key as Wallos expects, in the address, and hides it from errors.
 
-**Read-only:** Rackward sends only GET requests to Wallos (httpx refuses anything else before it leaves).
+**Read-only:** SOCward sends only GET requests to Wallos (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -2969,7 +2969,7 @@ what needs attention (decision 0101).
 
 1. Run Watchtower with --http-api-metrics and WATCHTOWER_HTTP_API_TOKEN set, and publish port 8080 on the LAN only.
 
-**Read-only:** Rackward sends only GET /v1/metrics. Watchtower's /v1/update (which updates containers) is never called: httpx refuses anything that isn't a GET.
+**Read-only:** SOCward sends only GET /v1/metrics. Watchtower's /v1/update (which updates containers) is never called: httpx refuses anything that isn't a GET.
 
 **When it fails:**
 
@@ -2985,7 +2985,7 @@ what needs attention (decision 0101).
 1. Search for the place by name, or type its coordinates (decimal degrees) from any map.
 2. The page's own location isn't used: the server reads the weather, so it needs coordinates.
 
-**Read-only:** Weather (WeatherAPI.com) is only read: Rackward sends one GET for the weather, at most every 5 minutes, and one to Open-Meteo when you search for a place.
+**Read-only:** Weather (WeatherAPI.com) is only read: SOCward sends one GET for the weather, at most every 5 minutes, and one to Open-Meteo when you search for a place.
 
 **When it fails:**
 
@@ -3004,7 +3004,7 @@ what needs attention (decision 0101).
 1. Version 15 and newer: enter the admin username and password.
 2. Older releases (API version 1): leave the username empty and enter the PASSWORD set for the container.
 
-**Read-only:** wg-easy has no read-only users, so Rackward only ever sends GET for the client list (httpx refuses the rest).
+**Read-only:** wg-easy has no read-only users, so SOCward only ever sends GET for the client list (httpx refuses the rest).
 
 **When it fails:**
 
@@ -3019,7 +3019,7 @@ what needs attention (decision 0101).
 
 1. With WUD_AUTH_BASIC_* set, enter one of those users; otherwise nothing.
 
-**Read-only:** Rackward sends only GET /api/containers; it never triggers an update.
+**Read-only:** SOCward sends only GET /api/containers; it never triggers an update.
 
 **When it fails:**
 
@@ -3034,7 +3034,7 @@ what needs attention (decision 0101).
 1. In xTeVe open Settings and tick *API*.
 2. With authentication on, the user needs API access (Users → API).
 
-**Read-only:** Rackward sends two API commands only: login and status. Any other command (like an M3U update) is refused before it leaves.
+**Read-only:** SOCward sends two API commands only: login and status. Any other command (like an M3U update) is refused before it leaves.
 
 **When it fails:**
 
@@ -3052,7 +3052,7 @@ what needs attention (decision 0101).
 1. In Your Spotify open Settings → Account and generate the public token.
 2. The public token can only read your statistics.
 
-**Read-only:** The public token only reads, and Rackward sends only GET requests (httpx refuses anything else before it leaves).
+**Read-only:** The public token only reads, and SOCward sends only GET requests (httpx refuses anything else before it leaves).
 
 **When it fails:**
 
@@ -3068,7 +3068,7 @@ what needs attention (decision 0101).
 1. Make a user (rackward) in a group with Read permission on the host groups to count, and the Guest role or a role without API write methods.
 2. Users → API tokens → Create API token for that user, and copy it.
 
-**Read-only:** Rackward sends one JSON-RPC method, trigger.get; any other method is refused before it leaves.
+**Read-only:** SOCward sends one JSON-RPC method, trigger.get; any other method is refused before it leaves.
 
 **When it fails:**
 

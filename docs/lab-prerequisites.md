@@ -1,6 +1,6 @@
 # Lab prerequisites — preparing a real lab for development (plan §13)
 
-This is for **developing and testing Rackward** against a real network: the M1 gate,
+This is for **developing and testing SOCward** against a real network: the M1 gate,
 recording fixtures, checking each milestone's "Done when". End users only need
 [`setup-guide.md`](setup-guide.md).
 
