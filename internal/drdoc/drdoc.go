@@ -1,5 +1,5 @@
 // Package drdoc builds the disaster-recovery document (M22, decision 0037)
-// from what Rackward knows: dependencies (boot order, blast radius), power
+// from what SOCward knows: dependencies (boot order, blast radius), power
 // feeds, racks, management controllers, configs and backups kept, and the
 // user's notes, runbooks and credentials locations. It never holds a secret:
 // credentials are listed by where they're kept. The document is Markdown;
@@ -44,7 +44,7 @@ type Source interface {
 // Options for Load.
 type Options struct {
 	Now          time.Time
-	Version      string        // Rackward's version, for the header
+	Version      string        // SOCward's version, for the header
 	BackupMaxAge time.Duration // health.backup_max_age (0 = 8 days)
 }
 
@@ -513,9 +513,9 @@ func (b *builder) write(doc *Doc, entries []*entry) {
 	if in.Version != "" {
 		ver = " " + esc(in.Version)
 	}
-	b.p("Generated %s by Rackward%s from what it knew at that moment. Credentials are listed by **where they're kept**: this document never holds a password.\n\n",
+	b.p("Generated %s by SOCward%s from what it knew at that moment. Credentials are listed by **where they're kept**: this document never holds a password.\n\n",
 		in.Now.Format("2006-01-02 15:04 MST"), ver)
-	b.p("> Keep a copy where it doesn't depend on the lab: printed, on a laptop, in your password manager. Rackward may be down when you need this.\n\n")
+	b.p("> Keep a copy where it doesn't depend on the lab: printed, on a laptop, in your password manager. SOCward may be down when you need this.\n\n")
 
 	b.p("## At a glance\n\n")
 	b.p("- %s, %s, %s\n", plural(len(entries), "device", "devices"), plural(guests, "guest", "guests"), plural(services, "service", "services"))
@@ -585,7 +585,7 @@ func minutes(s float64) string {
 // bootOrder is the numbered start-up list.
 func (b *builder) bootOrder(entries []*entry) {
 	b.p("## Boot order\n\n")
-	b.p("Suggested from the dependencies Rackward sees (power feeds, cabling towards the router, what runs on what). Change it in a runbook if your lab needs another order.\n\n")
+	b.p("Suggested from the dependencies SOCward sees (power feeds, cabling towards the router, what runs on what). Change it in a runbook if your lab needs another order.\n\n")
 	step := 0
 	for t := tierPower; t <= tierOther; t++ {
 		var names []string
@@ -699,7 +699,7 @@ func (b *builder) device(e *entry) {
 		b.gaps = append(b.gaps, Gap{Kind: "credentials", DeviceID: id, Name: b.name(id), Text: "No credentials location"})
 	}
 	for _, c := range b.configs[id] {
-		b.p("- **Config kept in Rackward:** %s, version of %s (Monitoring › Configs)\n", esc(c.Name), c.Since.In(b.in.Now.Location()).Format("2006-01-02"))
+		b.p("- **Config kept in SOCward:** %s, version of %s (Monitoring › Configs)\n", esc(c.Name), c.Since.In(b.in.Now.Location()).Format("2006-01-02"))
 	}
 	if it, ok := b.backups[id]; ok {
 		b.p("- **Backup:** %s\n", backupLine(it, b.in.Now))
@@ -846,7 +846,7 @@ func demote(body string, level int) string {
 }
 
 // plainLinks turns a note's [[links]] into the names they stand for: the
-// document is read without Rackward, where a link goes nowhere (M29).
+// document is read without SOCward, where a link goes nowhere (M29).
 func (b *builder) plainLinks(body string) string {
 	return notes.RewriteLinks(body, func(l notes.Link) string {
 		if l.Label != "" {
@@ -890,7 +890,7 @@ func (b *builder) note(n store.Note, level int) {
 		for _, a := range n.Attachments {
 			names = append(names, esc(a.Name))
 		}
-		b.p("*Attached in Rackward:* %s\n\n", strings.Join(names, ", "))
+		b.p("*Attached in SOCward:* %s\n\n", strings.Join(names, ", "))
 	}
 }
 
@@ -917,7 +917,7 @@ func (b *builder) servicesToCheck() {
 		return svcs[i].Name < svcs[j].Name
 	})
 	b.p("## Services to check\n\n")
-	b.p("Once everything is up, these should answer (Rackward checks them too).\n\n")
+	b.p("Once everything is up, these should answer (SOCward checks them too).\n\n")
 	b.p("| Service | On | Check |\n|---|---|---|\n")
 	for _, v := range svcs {
 		on := v.DeviceName
@@ -984,5 +984,5 @@ func (b *builder) missing() {
 	if n := by["backup"]; len(n) > 0 {
 		b.p("- **No recent backup** (%d): %s\n", len(n), strings.Join(n, ", "))
 	}
-	b.p("\nAdd them on each device's page in Rackward, then export this document again.\n")
+	b.p("\nAdd them on each device's page in SOCward, then export this document again.\n")
 }
