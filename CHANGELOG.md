@@ -1,5 +1,14 @@
 # SOCward changelog
 
+## v2.5 - 2026-12-27
+
+- Command center links monitoring summaries to Health, Backups, Configs and Alerts. Related pages follow each workspace. A distinct icon separates Command center from Exposure.
+- Shared page headers return to the previous section. The VLAN port matrix has its own title. Release history now lives under Settings / Changelog.
+- Wi-Fi separates switch-learned clients from controller associations. IP addresses flags manual AP overlaps for inventory review. A manual AP with no MAC or other sources is not a second live address observation. Edit manual inventory from its device page.
+- Reduce work behind alert investigations and remove background blur. ScanMalware joins the manual research tools. Indicators are not submitted automatically.
+- Use SOCward in new recovery documents, port map downloads and PDF metadata.
+- Refresh the Proxmox host sensor to read active thin pool counters through dmsetup if LVM reporting fails. Existing keys and endpoints are retained.
+
 ## v2.4 - 2026-12-27
 
 - Security shows Suricata engine rule counts when available and retains up to 100 sampled hits over 24 hours. Old discarded hits cannot be recovered.
