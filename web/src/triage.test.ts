@@ -19,3 +19,10 @@ it("limits lookups to hostname and public IPv4 candidates",()=>{
  expect(lookupKind("www.cloudflare.com")).toBe("domain");
  expect(lookupKind("1.1.1.1")).toBe("ip");
 });
+
+it("separates monitor alerts, rule findings and agents",()=>{
+ const sample={Time:new Date(t*1000).toISOString(),Host:"node",Title:"Test",Level:"high"};
+ const rows=signals({...data,index:{At:t,MonitorAlerts:[sample],Events:[sample]}},t);
+ expect(matches(rows,"","Wazuh alert")).toHaveLength(1);
+ expect(matches(rows,"","Wazuh finding")).toHaveLength(1);
+});

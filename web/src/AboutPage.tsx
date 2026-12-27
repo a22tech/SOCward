@@ -242,3 +242,13 @@ export function AboutPage(_props: { onLoggedOut: () => void }) {
     </div>
   );
 }
+
+export function ChangelogTab({open}:{open:(tab:string)=>void}){
+ const report=useAbout();
+ const [query,set]=useState("");
+ const sections=report?.changelog.filter(x=>("v"+x.version+" "+x.date+" "+x.body).toLowerCase().includes(query.trim().toLowerCase()));
+ return <section className="card op-panel"><h2>Changelog</h2>
+ <div className="lab-tools"><input type="search" aria-label="Filter release notes" placeholder="Version, date or feature" value={query} onChange={e=>set(e.target.value)}/>
+ <button onClick={()=>open("Documentation")}>Network timeline</button><a href="#/configs">Configuration history</a></div>
+ {sections?.length?<Sections sections={sections}/>:<p>{report?"No matching releases.":"Release notes unavailable or loading."}</p>}</section>
+}
