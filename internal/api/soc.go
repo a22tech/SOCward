@@ -16,6 +16,10 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 403, "Password session required")
 		return
 	}
+	if r.URL.Path == "/api/soc/plan" {
+		serveLabPlan(w, r)
+		return
+	}
 	_, err := os.Stat("/run/rackward-lab/socward-enabled")
 	if r.Method == "POST" {
 		if err != nil || r.Header.Get("X-Lab-Action") != "update" || r.Header.Get("Origin") == "" || r.Header.Get("Origin") != "https://"+r.Host && r.Header.Get("Origin") != "http://"+r.Host {
