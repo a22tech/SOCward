@@ -27,7 +27,7 @@ const page = (p: NavPage, label: string, icon: IconName, group: PageGroup, about
 });
 
 export const pages: PageInfo[] = [
-  page("soc", "Security center", "shield", "Overview", "Network traffic, security, guest resources and wallboard."),
+  page("soc", "Command center", "shield", "Overview", "Network traffic, security, guest resources and wallboard."),
   page("home", "Home", "home", "Overview", "Every web app in the lab, one click away."),
   page("map", "Map", "map", "Network", "The live topology: devices, cables, what's up."),
   page("racks", "Racks", "rack", "Network", "Your racks, what's mounted where, and the patching."),
@@ -63,7 +63,7 @@ export function pageInfo(p: string): PageInfo | undefined {
 
 /** What the sidebar shows until someone chooses (decision 0049). */
 export const defaultNav: NavPage[] = [
-  "soc", "home", "map", "racks", "exposure", "configs", "services", "backups", "power", "updates", "alerts", "logs", "media", "sources",
+  "soc", "home", "map", "racks", "exposure", "configs", "notes", "services", "backups", "power", "updates", "alerts", "logs", "media", "sources",
 ];
 
 /** Always at the bottom of the sidebar (with a login), so never one of its tabs. */

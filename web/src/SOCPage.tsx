@@ -21,7 +21,7 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  const [err,setErr]=useState("");
  const [tab,choose]=useState(location.hash.includes("device=")?"Devices":"Overview");
  const [full,setFull]=useState(false);
- const switchTab=(v:string)=>{choose(v);setFull(v==="Wallboard")};
+ const switchTab=(v:string)=>{choose(v);setFull(v==="Wallboard");document.querySelector(".page-body.soc")?.scrollTo(0,0)};
  const load=useCallback(async()=>{
  try{
  const res=await fetch("/api/soc",{cache:"no-store"});
@@ -42,9 +42,9 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  const disks=health.filter(h=>h.kind==="filesystem" && h.detail?.vmid!=null);
  const warnings=disks.filter(h=>age(h.read_at)<35 && (h.status==="warning"||h.status==="degraded"||(h.used_pct??0)>=80));
  return <div className="page"><PageBar stream={stream} current="soc"/><main className={"page-body soc"+(full?" op-wall":"")}>
- <PageHeader title={full?"Security wallboard":"Security center"} sub="SOCward / Home lab">
+ <PageHeader title={full?"Home lab wallboard":"Command center"} sub="SOCward / Home lab">
  {full?<button onClick={()=>switchTab("Overview")}>Exit wallboard</button>:<a href="#/map">Network map</a>}<button onClick={load}>Refresh</button></PageHeader>
- {!full&&<nav className="op-tabs" aria-label="Operations">{["Overview","Investigate","Security","Network","Infrastructure","Devices","Integrations","Wallboard"].map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}</nav>}
+ {!full&&<nav className="op-tabs" aria-label="Operations">{["Overview","Network","Wi-Fi","Devices","Topology","Documentation","Infrastructure","Security","Investigate","Integrations","Wallboard"].map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}</nav>}
  {err && <p role="alert" className="error">{err}</p>}
  {snap && !err && <>
  <Operations s={snap} tab={tab} health={health} open={switchTab}/>

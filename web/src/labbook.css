@@ -1,0 +1,26 @@
+.lab-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.lab-tools h2,.lab-tools h3{margin:0 auto 0 0}
+.lab-tools a,.lab-tools button,.lab-chip button{display:inline-flex;align-items:center;min-height:34px;padding:7px 12px;border:1px solid var(--line-strong);border-radius:8px;font-size:13px;font-weight:600;line-height:1.3;text-decoration:none}
+.lab-tools a:hover{background:var(--accent-soft);border-color:var(--accent)}
+.lab-book details,.lab-dialog details{padding:10px 0;border-top:1px solid var(--line)}
+.lab-book summary,.lab-dialog summary{cursor:pointer;font-weight:600}
+.lab-scroll{max-height:460px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px}
+.lab-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:0 12px}
+.lab-fields label,.lab-book form>label{display:grid;gap:6px;color:var(--ink-2);font-size:13px;margin:9px 0;min-width:0}
+.lab-fields input,.lab-fields select,.lab-book form textarea,.lab-book form>label input{display:block;width:100%;min-width:0;box-sizing:border-box;font:inherit;line-height:1.4;padding:9px;border-radius:8px;background:var(--panel-2);color:var(--ink);border:1px solid var(--line-strong)}
+.lab-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.lab-preview{width:100%;max-height:76vh;overflow:auto;border:1px solid var(--line-strong);background:#070b17;border-radius:14px}
+.lab-preview svg{display:block;max-width:none}
+.lab-preview:not(.actual) svg{width:100%;height:auto}
+dialog.lab-dialog.modal{margin:auto;box-sizing:border-box;width:min(680px,95vw);max-width:96vw;max-height:94dvh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line-strong);border-radius:18px;padding:18px 24px;box-shadow:0 24px 80px #0007}
+dialog.lab-dialog.wide{width:95vw}
+.lab-dialog::backdrop{background:#030611ba;backdrop-filter:blur(4px)}
+.lab-dialog p{font-size:14px;line-height:1.55}
+.plan-node{position:absolute;background:#15132a;color:#eeeaff;border:1.5px dashed #a49bff;border-radius:13px;width:216px;box-sizing:border-box;box-shadow:0 9px 24px #03041155;overflow:hidden;font:13px Arial,sans-serif}
+.plan-node .plan-grip{background:#262041;color:#b9b2ff;font:600 10px monospace;letter-spacing:1px;cursor:grab;touch-action:none;padding:9px 12px;user-select:none;text-transform:uppercase}
+.plan-node button{display:grid;text-align:left;width:100%;padding:10px 12px 14px;gap:6px;border:0;background:transparent;color:inherit;white-space:normal;overflow-wrap:anywhere}
+.plan-node button b{font-size:15px}.plan-node button span{font-size:12px;color:#c1bde4}
+.lab-chip{position:absolute;z-index:6;left:15px;bottom:115px;display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--panel);box-shadow:0 3px 12px #0002}
+.lab-chip button{background:var(--accent-soft);color:var(--sw-mark);font-size:12px}
+@media(max-width:680px){.lab-row{grid-template-columns:1fr;gap:4px}.lab-tools input{max-width:100%}.lab-tools h2,.lab-tools h3{flex-basis:100%}.lab-chip{bottom:100px}}

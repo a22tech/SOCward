@@ -1,3 +1,4 @@
+import {Planning,type Mode as PlanMode} from "./Planning";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
@@ -416,6 +417,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
   };
   const [query, setQuery] = useState("");
   const [qOpen, setQOpen] = useState(false);
+  const [planning,openPlanning]=useState<PlanMode>("");
   const [addOpen, setAddOpen] = useState(false);
   const [scan, setScan] = useState<"" | "queued" | "error">("");
   // Scan now runs several cycles in a row: it's over a few seconds after the last one ends.
@@ -2174,6 +2176,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
               <a className="icon-btn ghost map-share" href={href({ page: "showcase", what: "map" })} title="A picture of the map to share (Showcase)" aria-label="Picture of the map">
                 <Icon name="share" />
               </a>
+              <button className="ghost map-btn" title="Topology generator" onClick={()=>openPlanning("diagram")}>Blueprint</button>
               <PortMapMenu iconOnly inventory />
               <span className="tb-sep" />
               <div className="menu-wrap">
@@ -2189,6 +2192,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
                 </button>
                 {addOpen && (
                   <div className="menu" role="menu">
+                    <button role="menuitem" onClick={()=>{setAddOpen(false);openPlanning("add")}}><Icon name="plus"/><span>Planned device<small>Sketch a future asset and connection</small></span></button>
                     <button role="menuitem" onClick={() => setAdding("device")}>
                       <Icon name="device" />
                       <span>
@@ -2298,6 +2302,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
             maxZoom={MAX_ZOOM}
             proOptions={{ hideAttribution: true }}
           >
+            <Planning mode={planning} open={openPlanning} nodes={drawnNodes} t={topo}/>
             <Background gap={2 * GRID} size={1.4} />
             {(picking || chosen.length > 1) && (
               <Panel position="bottom-center" className="map-group floating">
