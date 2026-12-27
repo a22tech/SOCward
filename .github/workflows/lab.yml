@@ -1,0 +1,37 @@
+name: SOCward Linux amd64
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test update helper and telemetry
+        run: cd deploy && python3 -m unittest lab_test socward_test
+      - name: Test and build Linux amd64
+        run: docker buildx build --file Dockerfile.lab --output type=local,dest=./lab-out .
+      - name: Verify executable and package with notices and source
+        run: |
+          set -eu
+          git archive --prefix=socward/ -o lab-out/source.tar.gz HEAD
+          cp LICENSE THIRD_PARTY_NOTICES.txt LAB.md lab-out/
+          cd lab-out
+          sha256sum --check SHA256SUMS
+          ./rackward version
+          sha256sum rackward source.tar.gz LICENSE THIRD_PARTY_NOTICES.txt LAB.md > SHA256SUMS
+          tar -czf ../socward-linux-amd64.tar.gz rackward SHA256SUMS source.tar.gz LICENSE THIRD_PARTY_NOTICES.txt LAB.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: socward-linux-amd64
+          path: socward-linux-amd64.tar.gz
+          if-no-files-found: error
+          retention-days: 90
