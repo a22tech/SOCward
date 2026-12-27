@@ -17,3 +17,16 @@ class TestTelemetry(unittest.TestCase):
         self.assertEqual(sensor["summaries"](read),[dict(Time="2026-01-01T00:00:00Z",Host="node",Title="Example",Level="4")])
     def test_update_target(self):
         self.assertEqual((lab.REPO,lab.BRANCH),("a22tech/socward","main"))
+
+    def test_reverse_tls_and_dns(self):
+        import json,tempfile
+        base=dict(timestamp="2026-01-01T10:00:00+00:00",src_ip="10.0.0.2",dest_ip="192.0.2.3",src_port=4000,dest_port=443,flow_id=9007199254740993)
+        query=dict(base,event_type="dns",dns=dict(type="query",queries=[dict(rrname="example.org.",rrtype="A")]))
+        tls=dict(base,event_type="tls",tls=dict(sni="EXAMPLE.ORG",issuerdn="Issuer"))
+        alert=dict(base,event_type="alert",src_ip=base["dest_ip"],dest_ip=base["src_ip"],src_port=443,dest_port=4000,alert=dict(signature="Test",severity=2))
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"eve"
+            p.write_text("\n".join(map(json.dumps,[query,dict(query,src_ip="10.0.0.8"),dict(alert,flow_id=10),alert,tls,dict(tls,flow_id=12,src_ip="10.0.0.5")])))
+            a,b=sensor["recent_alerts"](p)
+            self.assertEqual((a["SNI"],a["Issuer"],a["TLSCount"],len(a["DNS"]),a["Flow"]),("example.org","Issuer",2,1,"9007199254740993"))
+            self.assertEqual(b["SNI"],"")

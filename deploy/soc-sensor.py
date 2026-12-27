@@ -26,21 +26,83 @@ def parse_stats(text):
             result[label]=int(match[1])
     return result
 
+def network_owner(ip):
+    # Optional, strictly local ASN database. No DNS or API calls.
+    try:
+        import ipaddress, maxminddb
+        if not ipaddress.ip_address(ip).is_global:
+            return ''
+        with maxminddb.open_database('/usr/share/GeoIP/GeoLite2-ASN.mmdb') as db:
+            row=db.get(ip) or {}
+            if row.get('autonomous_system_number'):
+                return ('AS%d %s'%(row['autonomous_system_number'],row.get('autonomous_system_organization','')))[:120]
+    except (ImportError, OSError, ValueError, TypeError, RuntimeError):
+        pass
+    return ''
+
 def recent_alerts(path):
-    events=[]
+    from datetime import datetime
+    def stamp(r):
+        return datetime.fromisoformat(r['timestamp']).timestamp()
+    def name(v):
+        return v.lower().rstrip('.')[:253] if isinstance(v,str) else ''
+    def flow(r):
+        # Same flow and endpoints, including reverse-direction certificate alerts.
+        pair=sorted(((r['src_ip'],r.get('src_port',0)),(r['dest_ip'],r.get('dest_port',0))))
+        return (str(r['flow_id']),r.get('proto',''),*pair)
+    alerts,connections,queries=[],{},[]
     with path.open('rb') as f:
         f.seek(max(0,path.stat().st_size-2097152))
         for line in reversed(f.read(2097152).splitlines()):
             try:
-                row=json.loads(line)
-                if row.get('event_type')!='alert':
-                    continue
-                a=row['alert']
-                events.append(dict(Time=str(row['timestamp'])[:40],Src=str(row['src_ip'])[:48],Dst=str(row['dest_ip'])[:48],Category=str(a.get('category',''))[:72],Signature=str(a['signature'])[:140],Severity=int(a['severity'])))
-                if len(events)==20:
-                    break
-            except (ValueError,TypeError,KeyError,AttributeError):
+                r=json.loads(line)
+                kind=r.get('event_type')
+                if kind=='alert' and len(alerts)<20:
+                    a=r['alert']
+                    alerts.append((r,dict(Time=str(r['timestamp'])[:40],Src=str(r['src_ip'])[:48],
+                      Dst=str(r['dest_ip'])[:48],Category=str(a.get('category',''))[:72],
+                      Signature=str(a['signature'])[:140],Severity=int(a['severity']),
+                      SID=str(a.get('signature_id',''))[:16],Flow=str(r.get('flow_id',''))[:24],
+                      SrcPort=str(r.get('src_port',''))[:6],DstPort=str(r.get('dest_port',''))[:6],
+                      Proto=str(r.get('proto',''))[:12],Action=str(a.get('action',''))[:24])))
+                elif kind=='tls' and r.get('flow_id') and isinstance(r.get('tls'),dict):
+                    connections[flow(r)]=(r,stamp(r))
+                elif kind=='dns':
+                    dns=r['dns']
+                    if dns.get('type') in ('query','request'):
+                        for q in (dns.get('queries') or [dns])[:10]:
+                            queries.append((name(q.get('rrname')),r['src_ip'],stamp(r),r['timestamp'],str(q.get('rrtype',''))[:12]))
+            except (ValueError,TypeError,KeyError,AttributeError,OverflowError,OSError):
                 continue
+    events=[]
+    owners={}
+    for r,e in alerts:
+        for field in ('Src','Dst'):
+            ip=e[field]
+            if ip not in owners:
+                owners[ip]=network_owner(ip)
+            if owners[ip]:
+                e[field+'ASN']=owners[ip]
+        try:
+            when=stamp(r)
+            other=connections.get(flow(r)) if r.get('flow_id') else None
+            tls=dict(other[0]['tls']) if other and abs(other[1]-when)<86400 else {}
+            if isinstance(r.get('tls'),dict):
+                tls.update(r['tls'])
+            domain=name(tls.get('sni'))
+            e.update(SNI=domain,Subject=str(tls.get('subject',''))[:160],Issuer=str(tls.get('issuerdn') or tls.get('issuer') or '')[:160],
+                     TLS=str(tls.get('version',''))[:24],Fingerprint=str(tls.get('fingerprint',''))[:96])
+            if domain:
+                hits=sorted((ts,row['src_ip'],row['timestamp']) for row,ts in connections.values()
+                            if name(row['tls'].get('sni'))==domain and abs(ts-when)<86400)
+                e['TLSCount']=len(hits)
+                e['History']=[dict(Time=t,Client=ip) for _,ip,t in hits[-6:]]
+                e['Clients']=sorted({ip for _,ip,_ in hits})[:12]
+                e['DNS']=[dict(Time=t,Client=ip,Type=qt) for d,ip,ts,t,qt in queries
+                          if d==domain and ip in (e['Src'],e['Dst']) and 0<=when-ts<=300][:4]
+        except (ValueError,TypeError,KeyError,AttributeError,OverflowError,OSError):
+            pass
+        events.append(e)
     return events
 
 def log_sizes(root):
@@ -229,6 +291,9 @@ def collect():
     except Exception as e:
         data={'Error':type(e).__name__}
     data['At']=int(time.time())
+    if kind=='ids':
+        while data.get('Incidents') and len(json.dumps(data).encode())>64000:
+            data['Incidents'].pop()
     nonce=os.urandom(12)
     packet=nonce+AESGCM((CONF/'key').read_bytes()).encrypt(nonce,json.dumps(data).encode(),kind.encode())
     req=urllib.request.Request(url+'/lab-sample/'+kind,data=packet,headers={'Content-Type':'application/octet-stream'})
@@ -314,7 +379,27 @@ def pve(ct,url,ids_vm,index_vm):
     print('On first install only, run sudo /usr/local/sbin/rackward-metrics setup on the indexer VM.')
 
 if __name__=='__main__':
-    if sys.argv[1]=='host':
+    if sys.argv[1]=='refresh-ids':
+        # Replace only the installed sensor code. Preserve its key and receiver.
+        vm=sys.argv[2]
+        check_code="""from pathlib import Path
+if Path('/etc/rackward-metrics/target').read_text().splitlines()[0]!='ids': raise RuntimeError('Expected IDS')
+if not Path('/var/log/suricata').is_dir() or not APP.is_file(): raise RuntimeError('Missing IDS sensor')
+save(APP.with_suffix('.previous'),APP.read_bytes(),0o700)
+save(APP,source,0o755)
+try:
+    run('systemctl','start','rackward-metrics.service')
+except Exception:
+    save(APP,APP.with_suffix('.previous').read_bytes(),0o755)
+    raise
+"""
+        source=Path(__file__).read_bytes()
+        code=source.split(b"\nif __name__==",1)[0]+b"\nsource="+repr(source).encode()+b"\n"+check_code.encode()
+        result=json.loads(run('qm','guest','exec',vm,'--timeout','80','--pass-stdin','1','--','/usr/bin/python3','-I','-',data=code))
+        if result.get('exitcode')!=0:
+            raise SystemExit('IDS refresh failed. Check the guest agent and rackward-metrics logs.')
+        print('IDS sensor updated on VM',vm)
+    elif sys.argv[1]=='host':
         install_host(*sys.argv[2:])
     elif sys.argv[1]=='pve':
         pve(*sys.argv[2:])

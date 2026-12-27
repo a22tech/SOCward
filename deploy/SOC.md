@@ -50,3 +50,13 @@ Optional settings go in /etc/rackward/lab.json on the SOCward guest. Keep the fi
     {"Probe":"","IdleMinutes":10,"SnapshotDays":7,"IgnoreAgents":[],"Expected":{"guest>management":"none","primary>security":"limited"}}
 
 Use your own zone names. The expected values none, limited and open describe explicit forwarding and accept rules. The comparison omits custom chains, rule ordering and defaults. It cannot verify effective reachability. Leave Probe empty to disable ping or supply one approved IP and ensure the service can run ping. Backup status does not establish restore success.
+
+## Alert investigation
+
+Update SOCward first. On the Proxmox host, use the matching deploy/soc-sensor.py from the verified source archive. For an existing IDS sensor run **python3 soc-sensor.py refresh-ids VM_ID**, replacing VM_ID with the Suricata guest number. This requires the QEMU guest agent. The guest saves the previous script alongside the new one and retains its receiver, key and timer. It attempts to restore the previous script on service failure. Check rackward-metrics.service in the guest if delivery fails.
+
+The sensor reads the latest 2 MiB of eve.json. It sends at most 20 alerts and drops older ones to stay within the encrypted payload budget. For TLS enrichment, enable EVE extended TLS logging. Separate TLS records must match the flow ID, protocol and endpoints in either direction. A certificate subject alone does not establish a requested hostname. DNS queries must match the SNI and an endpoint in the five minutes before the alert. Encrypted DNS, missing logs and rotation can leave gaps.
+
+Flow counts cover matching TLS records in the sample within a day of the alert. At most six observations, twelve client addresses and four DNS queries are shown. Client addresses use the source of each TLS record. The current inventory maps IPs to names. Wazuh summaries within 15 minutes on either side match endpoint IPs, device names or hostnames. Check timestamps and leases before attributing activity. Optional local ASN lookup requires the Python maxminddb module and /usr/share/GeoIP/GeoLite2-ASN.mmdb on the IDS guest.
+
+Review sensitive fields before sharing screenshots. SOCward never submits alerts for scanning. Confirming a lookup opens the chosen provider with just the selected hostname or IPv4 address. A syntactically valid domain can still be private. ANY.RUN and Browserling open their home pages. A manual submission there may visit a target or publish information.
