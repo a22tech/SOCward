@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Topology, type DeviceDTO, type IPAMReport, type BackupsReport, type ConfigsReport, type HealthDTO, type Impact } from "./api";
 import { LabBook } from "./LabBook";
-import { Asset,Launch,VLANs,Wireless,Hub } from "./LabViews";
+import { Asset,Launch,VLANs,Wireless,Hub,Dependencies } from "./LabViews";
 import { Triage, Integrations } from "./Triage";
 import { local } from "./SOCInsights";
 import type { Snapshot } from "./SOCPage";
 
 type Port={Name:string;Label:string;Speed:number;In:number|null;Out:number|null;Watts:number|null;Up:boolean};
 type Station={MAC:string;AP:string;SSID:string;IP:string;Band:string;RSSI:number;Since:number;VLAN:number;In:number|null;Out:number|null};
-type Net={Name:string;Host:string;At:number;Ports?:Port[];Clients?:Station[];Capacity?:number;Used?:number;Zones?:string[];Rules?:{From:string;To:string;Scope:string;Limited:boolean}[];Warning?:string};
+type Net={Name:string;Host:string;At:number;Ports?:Port[];Clients?:Station[];Capacity?:number;Used?:number;Zones?:string[];ZoneVLAN?:Record<string,number[]>;Rules?:{From:string;To:string;Scope:string;Limited:boolean}[];Warning?:string};
 type Incident={Time:string;Src:string;Dst:string;Severity:number;Category:string;Signature:string};
 type ExtraSensor={At:number;Events?:{Time:string;Host:string;Title:string;Level:string}[];Incidents?:Incident[];Vulns?:Record<string,Record<string,number>>;Logs?:Record<string,number>;LastEvent?:number;Error?:string;Volumes?:{Name:string;Data:number;Metadata:number}[];Snapshots?:{Guest:string;Name:string;Created:number}[]};
 export type Extra={lastTraffic?:number;network?:Net[];policy?:Record<string,string>;drift?:{At:number;Text:string}[];probe?:string;ignore?:string[];snapshotDays:number;idleMinutes:number;ids?:ExtraSensor;index?:ExtraSensor;pve?:ExtraSensor};
@@ -94,11 +94,12 @@ export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapsh
  const wan=nets.filter(n=>fresh(n,900)).flatMap(n=>n.Ports??[]).find(p=>p.Name==="wan");
  if(tab==="Topology"||tab==="Documentation")return <LabBook section={tab}/>;
  if(tab==="Integrations")return <><Hub/><Integrations s={s}/></>;
+ if(tab==="Dependencies")return <Dependencies devices={dev}/>;
  if(tab==="Wi-Fi")return <Wireless s={s} t={topo}/>;
  if(tab==="Investigate")return <Triage s={s} devices={dev} compact={false} open={open}/>;
  if(tab==="Devices")return <DeviceView s={s} devices={dev} t={topo} ip={ip}/>;
  if(tab==="Network")return <>
- <VLANs ip={ip} devices={dev}/>
+ <VLANs ip={ip} devices={dev} s={s}/>
  <div className="lab-tools"><h2>Firewall visualizer</h2><a href="#/exposure">Exposure</a><a href="#/configs">Configuration history</a></div>
  {!nets.some(n=>n.Zones?.length)&&<p>No zone policy reported. Connect OpenWrt to populate the matrix.</p>}
  {nets.filter(n=>n.Zones?.length).map(n=><Matrix key={n.Name} n={n} s={s}/>)}

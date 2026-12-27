@@ -21,7 +21,7 @@ export function layout(l:Lab,plans:Planned[],clients=true){
  const visible=[...l.topo.nodes].sort((a,b)=>rank(a.kind)-rank(b.kind));
  for(const d of visible){
   if(!clients&&d.kind==="client"&&!plans.some(p=>p.Parent===d.id)&&!l.devices.some(g=>g.parent_id===d.id))continue;
-  boxes.set(d.id,{...base,id:d.id,name:d.name||d.id,ip:d.mgmt_ip||"",kind:d.kind,state:d.no_data?"stale":d.status,vlan:member(l.ip,d.id),detail:d.model_name||d.model||""});
+  boxes.set(d.id,{...base,id:d.id,name:d.name||d.id,ip:d.mgmt_ip||"",kind:d.kind,state:d.no_data?"stale":d.status||"unknown",vlan:member(l.ip,d.id),detail:d.model_name||d.model||""});
  }
  for(const e of l.topo.links??[]){
   link(e.a.device_id,e.b.device_id,e.a.interface||e.b.interface);
@@ -37,7 +37,7 @@ export function layout(l:Lab,plans:Planned[],clients=true){
    seen.add(edge.id);child.parent=node.id;child.via=edge.label;queue.push(child);
   }
  }
- for(const g of l.devices)if(g.parent_id&&g.guest_kind&&!boxes.has(g.id))boxes.set(g.id,{...base,id:g.id,name:g.name,kind:g.guest_kind,state:g.status,ip:g.mgmt_ip||"",vlan:member(l.ip,g.id),parent:g.parent_id,via:g.guest_id||"Guest"});
+ for(const g of l.devices)if(g.parent_id&&g.guest_kind&&!boxes.has(g.id))boxes.set(g.id,{...base,id:g.id,name:g.name,kind:g.guest_kind,state:g.status||"unknown",ip:g.mgmt_ip||"",vlan:member(l.ip,g.id),parent:g.parent_id,via:g.guest_id||"Guest"});
  for(const p of plans)boxes.set(p.ID,{...base,id:p.ID,name:p.Name,kind:p.Kind,ip:p.IP,state:"planned",parent:p.Parent,via:p.Port,vlan:p.VLAN,detail:p.Details,planned:true});
  const children=new Map<string,Box[]>();
  for(const b of boxes.values()){

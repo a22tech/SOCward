@@ -24,3 +24,10 @@ dialog.lab-dialog.wide{width:95vw}
 .lab-chip{position:absolute;z-index:6;left:15px;bottom:115px;display:flex;gap:4px;padding:4px;border-radius:10px;background:var(--panel);box-shadow:0 3px 12px #0002}
 .lab-chip button{background:var(--accent-soft);color:var(--sw-mark);font-size:12px}
 @media(max-width:680px){.lab-row{grid-template-columns:1fr;gap:4px}.lab-tools input{max-width:100%}.lab-tools h2,.lab-tools h3{flex-basis:100%}.lab-chip{bottom:100px}}
+
+.lab-deps{display:grid;grid-template-columns:minmax(90px,1fr) 2fr;align-items:center;gap:40px;padding:24px 6%;background:radial-gradient(var(--line-strong) 1px,transparent 1px) 0 0/18px 18px;overflow-wrap:anywhere}
+.lab-deps strong,.lab-deps button,.lab-deps span{padding:14px;border:1px solid var(--line-strong);border-radius:11px;background:var(--panel);display:block;text-align:left;position:relative;white-space:normal;overflow-wrap:anywhere}
+.lab-deps strong{background:var(--accent-soft);color:var(--sw-mark);border-color:var(--sw-mark)}
+.lab-deps>div{display:grid;gap:14px;border-left:2px solid #857adc;padding-left:22px}
+.lab-deps>div>*:before,.lab-deps strong:after{content:"";position:absolute;top:50%;height:2px;background:#857adc;right:100%;width:24px}
+.lab-deps strong:after{left:100%;width:42px}

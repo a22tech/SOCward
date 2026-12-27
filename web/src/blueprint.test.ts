@@ -28,5 +28,6 @@ it("renders an exportable diagram with escaped labels and a dashed planned card"
  expect(html).toContain("Future &lt;host&gt;");
  expect(html).toContain("stroke-dasharray");
  expect(html).toContain("PLANNED");
+ expect(html).toContain("UNKNOWN");
  expect(html).toContain("VLAN &amp; IP plan");
 });

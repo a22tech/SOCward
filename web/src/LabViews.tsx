@@ -1,5 +1,5 @@
 import {useEffect,useState} from "react";
-import {api,type DeviceDTO,type ExposureReport,type IPAMReport,type ServiceDTO,type SourceInfo,type SourceKind,type Topology,type Rack} from "./api";
+import {api,type DeviceDTO,type Impact,type ExposureReport,type IPAMReport,type ServiceDTO,type SourceInfo,type SourceKind,type Topology,type Rack} from "./api";
 import type {Snapshot} from "./SOCPage";
 import {local} from "./SOCInsights";
 import {member,ports} from "./blueprint";
@@ -37,7 +37,7 @@ export function Launch({open,devices}:{open:(k:string)=>void;devices:DeviceDTO[]
  return <section className="card lab-book"><div className="lab-tools"><h3>Home lab</h3><small>{devices.filter(d=>d.present).length} present · {devices.filter(d=>d.status==="down").length} down</small></div>
  <div className="lab-tools"><a href="#/map">Live map</a><button onClick={()=>open("Topology")}>Blueprint</button><button onClick={()=>open("Documentation")}>Lab journal</button><a href="#/racks">Digital rack</a><a href="#/services">Services</a><a href="#/home">Applications</a><a href="#/backups">Backups</a><a href="#/exposure">Exposure</a><button onClick={()=>open("Integrations")}>Integration hub</button></div><Tools/></section>
 }
-export function VLANs({ip,devices}:{ip?:IPAMReport;devices:DeviceDTO[]}){
+export function VLANs({ip,devices,s}:{ip?:IPAMReport;s:Snapshot;devices:DeviceDTO[]}){
  const [v,set]=useState("");
  const all=ports(ip),ids=[...new Set([...(ip?.vlans??[]).map(x=>x.id),...(ip?.subnets??[]).map(n=>n.vlan),...all.flatMap(p=>[p.native,...(p.tagged??[])])].filter((x):x is number=>!!x))].sort((a,b)=>a-b);
  const id=Number(v)||ids[0],name=ip?.vlans?.find(x=>x.id===id)?.name;
@@ -48,6 +48,13 @@ export function VLANs({ip,devices}:{ip?:IPAMReport;devices:DeviceDTO[]}){
  <b>{name}</b>{ip?.subnets?.filter(n=>n.vlan===id).map(n=><p key={n.cidr}>{n.name} · {n.cidr} · Gateway {n.gateway||"unknown"} · {n.used} in use</p>)}
  <div className="lab-split"><div><h4>Known members · {members.length}</h4>{members.map(d=><p key={d.id}><a href={"#/device/"+d.id}>{d.name}</a> {d.mgmt_ip}</p>)}</div>
  <div><h4>Paths</h4>{all.filter(p=>p.native===id||p.all||p.tagged?.includes(id)).map(p=><p key={p.swid+p.name}>{p.sw} · {p.name} · {p.native===id?"Native":"Tagged"} → {p.peer_name||p.label||"Unknown peer"}</p>)}</div></div>
+ {(s.network??[]).flatMap(n=>Object.entries(n.ZoneVLAN??{}).filter(([,vlans])=>vlans.includes(id)).map(([zone])=>{
+ const rules=(n.Rules??[]).filter(r=>[r.From,r.To].some(v=>v===zone||v==="*"));
+ return <div key={n.Name+zone}><h4>{n.Name} · {zone} · Explicit permissions</h4>
+ {rules.map((r,i)=><details key={i}><summary>{r.From} → {r.To} · {r.Limited?"Conditional":"Broad allow"}</summary><code>{r.Scope}</code></details>)}
+ {!rules.length&&<p>No explicit forwarding grants reported for this zone.</p>}</div>
+ }))}
+ {!s.network?.some(n=>Object.values(n.ZoneVLAN??{}).some(v=>v.includes(id)))&&<p>Zone association unknown. Review the firewall matrix.</p>}
  <small>Port membership indicates transport. Check explicit inter-zone rules below for routing policy.</small></>}</section>
 }
 export function Wireless({s,t}:{s:Snapshot;t?:Topology}){
@@ -72,4 +79,22 @@ export function Asset({d,ip,s}:{d:DeviceDTO;ip?:IPAMReport;s:Snapshot}){
  <h4>Exposure · {routes?.length??"unavailable"}</h4>{routes?.map(x=><p key={x.key}>{x.label} · {x.protocol} {x.ext_port} → {x.target_ip} {x.target_port} · {x.level}</p>)}
  <h4>Firewall references · {rules.length}</h4>{rules.map((r,i)=><p key={i}>{r.From} → {r.To} · {r.Scope}</p>)}<small>Explicit IP matches only. Subnets, zone policy and rule order also affect access.</small>
  <Tools/></section>
+}
+
+export function Dependencies({devices}:{devices:DeviceDTO[]}){
+ const [services,update]=useState<ServiceDTO[]>([]),[subject,select]=useState(""),[status,set]=useState<Impact>(),[err,fail]=useState("");
+ const key=subject||(devices.length?"device:"+devices[0]!.id:"");
+ useEffect(()=>{void api.services("24h").then(s=>update(s.services??[])).catch(()=>fail("Services unavailable"))},[]);
+ useEffect(()=>{let active=true;set(undefined);if(key){fail("");void api.impact(key).then(d=>{if(active)set(d)}).catch(()=>{if(active)fail("Dependency data unavailable for this selection.")})}return()=>{active=false}},[key]);
+ return <section className="card lab-book"><div className="lab-tools"><h3>Dependency map</h3>
+ <select aria-label="Device or service" value={key} onChange={e=>select(e.target.value)}>
+ <optgroup label="Devices">{devices.map(d=><option key={d.id} value={"device:"+d.id}>{d.name}</option>)}</optgroup>
+ <optgroup label="Services">{services.map(s=><option key={s.id} value={"service:"+s.id}>{s.device_name} · {s.name}</option>)}</optgroup></select></div>
+ <p>Potential impact of an outage based on observed links, hosting and service relationships.</p>
+ {err&&<p role="alert">{err}</p>}{status&&<div className="lab-deps"><strong>{status.name||key}</strong>
+ <div>{[...(status.devices??[]),...(status.degraded??[])].map(d=><button key={d.id} onClick={()=>select("device:"+d.id)}>{d.via&&d.via+" → "}{d.name} · {d.reason.replaceAll("_"," ")} {d.still?.length?" · alternate path":""}</button>)}
+ {(status.services??[]).map(s=><button key={s.id} onClick={()=>select("service:"+s.id)}>{s.device_name} · {s.name}</button>)}
+ {(status.apps??[]).map(a=><span key={a}>{a}</span>)}
+ {(status.domains??[]).map(a=><span key={a.host}>{a.host}</span>)}
+ {![status.devices,status.degraded,status.apps,status.domains,status.services].some(xs=>xs?.length)&&<span>No downstream dependencies reported</span>}</div></div>}</section>
 }
