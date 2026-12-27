@@ -80,3 +80,19 @@ func TestCountableIP(t *testing.T) {
 }
 
 func parseAddr(s string) (netip.Addr, error) { return netip.ParseAddr(s) }
+
+func TestManualAPAddressEvidence(t *testing.T) {
+	const ip = "192.168.10.77"
+	devices := []Device{
+		{Device: model.Device{ID: "map", Source: model.SourceManual, Kind: model.KindAP, MgmtIP: ip}},
+		{Device: model.Device{ID: "one", Source: "dhcp", Kind: model.KindClient, MgmtIP: ip}},
+		{Device: model.Device{ID: "two", Source: "arp", Kind: model.KindClient, MgmtIP: ip}},
+	}
+	include := func(*Device) bool { return true }
+	if len(SharedAddresses(devices[:2], nil, include)) != 0 {
+		t.Fatal("manual inventory counted as a second observation")
+	}
+	if len(SharedAddresses(devices, nil, include)[ip]) != 2 {
+		t.Fatal("real conflict lost")
+	}
+}
