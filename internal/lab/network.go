@@ -35,6 +35,7 @@ type Network struct {
 	Capacity, Used *float64
 	Config         map[string]string
 	Zones          []string
+	ZoneVLAN       map[string][]int
 	Rules          []Rule
 	Warning        string
 }
