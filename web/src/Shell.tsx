@@ -5,10 +5,10 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { api, type Session } from "./api";
 import { Icon, Logo } from "./Icons";
-import { href, type Route } from "./route";
+import { href, sectionReturn, type Route } from "./route";
 import { progressOf, useSetupState } from "./setup";
 import { useAbout, versionLabel } from "./AboutPage";
-import { pages, type NavPage } from "./pages";
+import type { NavPage } from "./pages";
 import { SideTabs } from "./SideTabs";
 import { StartPageButton } from "./StartPageButton";
 import { TopBanner } from "./UpdateNotice";
@@ -228,16 +228,11 @@ export function PageHeader({ title, sub, className = "", children }: {
   children?: ReactNode;
 }) {
   const current = useContext(PageContext);
-  const from:unknown=window.history.state?.from;
-  const previous=typeof from==="string" && (from===""||from.startsWith("#/")) && history.length>1 ? from : null;
-  const origin=previous?.slice(2).split(/[/?]/)[0];
-  const query=new URLSearchParams(previous?.split("?")[1]);
-  const label=origin==="soc" ? query.get("tab")||(query.has("device")?"Devices":"Command center")
-    : pages.find(p=>p.page===origin)?.label||({settings:"Settings",device:"Device",about:"About"} as Record<string,string>)[origin||""];
+  const label=sectionReturn.label();
   return (
     <header className={`dev-head ${className}`}>
       <div className="dev-head-text">
-        {previous!==null&&previous!==location.hash&&origin!==current&&<button type="button" className="sw-return" onClick={()=>history.back()}>&larr; Back{label?" to "+label:""}</button>}
+        {label&&current!=="soc"&&<button type="button" className="sw-return" onClick={()=>history.back()}><span aria-hidden="true">&larr;</span> Back to {label}</button>}
         <h1>{title}</h1>
         {sub && <div className="muted dev-head-sub">{sub}</div>}
       </div>

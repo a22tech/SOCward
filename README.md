@@ -1,6 +1,6 @@
 <p align="center"><img src="web/public/socward.svg" width="82" alt="SOCward shield"></p>
 
-# SOCward v2.5
+# SOCward v2.6
 
 Try **Command center / Security / Run simulation** to explore synthetic TLS, DNS and host evidence without contacting third parties. Search release history under **Settings / Changelog**. [Refresh both guest sensors](deploy/SOC.md) after upgrading.
 

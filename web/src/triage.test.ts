@@ -26,3 +26,22 @@ it("separates monitor alerts, rule findings and agents",()=>{
  expect(matches(rows,"","Wazuh alert")).toHaveLength(1);
  expect(matches(rows,"","Wazuh finding")).toHaveLength(1);
 });
+
+import {makeSectionReturn} from "./route";
+it("limits return navigation to a single Command center content link",()=>{
+ const nav=makeSectionReturn();
+ nav.follow("#/configs","Network");
+ nav.arrive("#/configs");
+ expect(nav.label()).toBe("Network");
+ nav.arrive("#/settings");
+ expect(nav.label()).toBeUndefined();
+ nav.arrive("#/configs");
+ expect(nav.label()).toBeUndefined();
+ nav.follow("#/ipam/vlans","Network");
+ nav.arrive("#/ipam/vlans");
+ expect(nav.label()).toBe("Network");
+ nav.arrive("#/soc?tab=Network");
+ expect(nav.label()).toBeUndefined();
+ nav.arrive("#/floors");
+ expect(nav.label()).toBeUndefined();
+});

@@ -1,5 +1,11 @@
 # SOCward changelog
 
+## v2.6 - 2026-12-28
+
+- Keep the sidebar stable when opening unpinned pages. Pin them under Settings / General.
+- Show a compact, single-step return link only when following a link in Command center content. Sidebar visits and older history entries no longer create return prompts.
+- Match the General and Changelog controls to the purple theme.
+
 ## v2.5 - 2026-12-27
 
 - Command center links monitoring summaries to Health, Backups, Configs and Alerts. Related pages follow each workspace. A distinct icon separates Command center from Exposure.

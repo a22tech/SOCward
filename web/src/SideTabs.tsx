@@ -29,9 +29,7 @@ export function SideTabs({ current, slim, arranging, setup }: {
 
   const listed = (p: PageInfo) => p.page !== fixedPage && !(setup && p.page === "start");
   const tabs = ui.pinned.map((p) => pageInfo(p)!).filter(listed);
-  // The page being looked at shows too when it isn't pinned, so the sidebar always says where you are.
-  const open = pageInfo(current);
-  const extra = open && listed(open) && !ui.pinned.includes(open.page) ? open : undefined;
+
 
   const step = (p: NavPage, by: -1 | 1) => {
     const next = tabs[tabs.findIndex((t) => t.page === p) + by];
@@ -96,14 +94,14 @@ export function SideTabs({ current, slim, arranging, setup }: {
     window.addEventListener("keydown", key, true);
   };
 
-  const row = (p: PageInfo, kind: "tab" | "extra" | "setup") => {
+  const row = (p: PageInfo, kind: "tab" | "setup") => {
     const movable = kind === "tab";
     const at = movable ? tabs.findIndex((t) => t.page === p.page) : -1;
     const mark = drop && drop.target === p.page && drop.page !== p.page ? (drop.after ? "drop-after" : "drop-before") : "";
     return (
       <div
         key={p.page}
-        className={`side-row ${kind === "extra" ? "side-temp" : ""} ${movable && arranging ? "arranging" : ""} ${
+        className={`side-row ${movable && arranging ? "arranging" : ""} ${
           drop?.page === p.page ? "dragging" : ""
         } ${mark}`}
         data-tab={movable ? p.page : undefined}
@@ -145,16 +143,7 @@ export function SideTabs({ current, slim, arranging, setup }: {
             </button>
           </span>
         )}
-        {kind === "extra" && (
-          <button
-            className="side-pin side-label"
-            onClick={() => ui.setPinned(p.page, true)}
-            title={`Keep ${p.label} in the sidebar`}
-            aria-label={`Keep ${p.label} in the sidebar`}
-          >
-            <Icon name="pin" size={14} />
-          </button>
-        )}
+
       </div>
     );
   };
@@ -182,8 +171,8 @@ export function SideTabs({ current, slim, arranging, setup }: {
       )}
       {setup && row(pageInfo("start")!, "setup")}
       {/* One flat list: a row that moved under another heading is still the same row. */}
-      {layoutTabs(tabs, extra).flatMap(({ page, heading }, i) => {
-        const here = row(page, page === extra ? "extra" : "tab");
+      {layoutTabs(tabs).flatMap(({ page, heading }, i) => {
+        const here = row(page, "tab");
         if (!heading && !(i === 0 && setup)) return [here];
         return [
           <div className="side-break" key={`break-${heading ?? "setup"}`}>
