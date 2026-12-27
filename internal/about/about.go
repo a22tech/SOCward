@@ -1,4 +1,4 @@
-// Package about is Rackward's own version story (M19, decision 0034): the
+// Package about is SOCward's own version story (M19, decision 0034): the
 // changelog's releases, and what's new between two versions.
 package about
 
@@ -16,7 +16,7 @@ type Section struct {
 	Body    string `json:"body"`           // Markdown, without the heading
 }
 
-var reHeading = regexp.MustCompile(`^##\s+(?:\[?v?(\d+\.\d+\.\d+[^\]\s]*)\]?(?:\s*[—–-]+\s*(\d{4}-\d{2}-\d{2}))?|\[?Unreleased\]?)\s*$`)
+var reHeading = regexp.MustCompile(`^##\s+(?:\[?v?(\d+(?:\.\d+){0,2}(?:[-+][^\]\s]+)?)\]?(?:\s*[—–-]+\s*(\d{4}-\d{2}-\d{2}))?|\[?Unreleased\]?)\s*$`)
 
 // Parse splits a changelog into its release sections, newest first (the
 // file's order).
@@ -50,12 +50,23 @@ func Parse(md string) []Section {
 // IsRelease reports whether v is a release version ("v1.2.3", "1.2.3"),
 // not a development build ("dev", "v1.2.3-4-gabc", "abc1234-dirty").
 func IsRelease(v string) bool {
-	return regexp.MustCompile(`^v?\d+\.\d+\.\d+$`).MatchString(strings.TrimSpace(v))
+	return regexp.MustCompile(`^v?(?:\d+\.\d+\.\d+|(?:[2-9]|[1-9]\d+)(?:\.\d+)?|1)$`).MatchString(canonical(strings.TrimSpace(v)))
+}
+
+func canonical(v string) string {
+	switch strings.TrimPrefix(v, "v") {
+	case "1.20.0-socward.1":
+		return "1"
+	case "1.20.0-socward.2":
+		return "2"
+	}
+	return v
 }
 
 // Between returns the releases after from, up to and including to, newest
 // first: what's new after upgrading from → to.
 func Between(sections []Section, from, to string) []Section {
+	from, to = canonical(from), canonical(to)
 	var out []Section
 	for _, s := range sections {
 		if s.Version == "" {
@@ -71,7 +82,7 @@ func Between(sections []Section, from, to string) []Section {
 // Find returns the section for version v (nil if the changelog has none).
 func Find(sections []Section, v string) *Section {
 	for i := range sections {
-		if sections[i].Version != "" && updates.Compare(sections[i].Version, v) == 0 {
+		if sections[i].Version != "" && updates.Compare(sections[i].Version, canonical(v)) == 0 {
 			return &sections[i]
 		}
 	}

@@ -1,11 +1,11 @@
-# Integrations — reading Rackward from other tools
+# Integrations — reading SOCward from other tools
 
-Rackward can be read by a dashboard, a monitoring system or an automation without a browser session. It does this with
+SOCward can be read by a dashboard, a monitoring system or an automation without a browser session. It does this with
 **API tokens**: read-only keys you make in **Settings → API tokens**.
 
 ## What a token is
 
-- It starts with `rwt_`. It is shown **once**, when you make it; Rackward keeps only a fingerprint (a SHA-256), so a lost
+- It starts with `rwt_`. It is shown **once**, when you make it; SOCward keeps only a fingerprint (a SHA-256), so a lost
   token can't be looked up, only replaced.
 - It **only reads**. A request made with a token is refused (403) if it isn't a `GET`, and for every page that isn't on the
   token's list. Nothing a token can read holds a stored secret: not source credentials, alert target URLs or password
@@ -15,8 +15,8 @@ Rackward can be read by a dashboard, a monitoring system or an automation withou
   used. Making and revoking tokens is in the Logs under *Changes*.
 - Nothing exists until you make it. With `server.auth: none` nothing is asked for, so tokens aren't needed (and can't be
   made); use a login if the lab isn't only yours.
-- Behind a reverse proxy (`server.auth: proxy`) the dashboard has to reach Rackward without going through the proxy's login,
-  or the proxy has to let `Authorization: Bearer` requests through. Rackward checks the token itself.
+- Behind a reverse proxy (`server.auth: proxy`) the dashboard has to reach SOCward without going through the proxy's login,
+  or the proxy has to let `Authorization: Bearer` requests through. SOCward checks the token itself.
 
 ## The summary
 
@@ -46,7 +46,7 @@ Rackward can be read by a dashboard, a monitoring system or an automation withou
   count); **recovering** is the part whose cause has cleared.
 - **exposures.fix** is what the Exposure page marks red. **backups.failing** is a failed or too-old copy; **missing** is
   guests and datasets in no job.
-- **power.on_battery** is how many of the UPSes Rackward reads are running on their battery now.
+- **power.on_battery** is how many of the UPSes SOCward reads are running on their battery now.
 - **missing** names anything that couldn't be counted, so a `0` is never mistaken for "all good".
 - `v` stays `1` until a field is removed or renamed. New fields can appear at any time: ignore ones you don't know.
 
@@ -71,7 +71,7 @@ formula (starting with `=`, `+`, `-` or `@`) starts with an apostrophe. In the a
 In Homepage's `services.yaml`, with a token made for it:
 
 ```yaml
-- Rackward:
+- SOCward:
     icon: mdi-server-network
     href: http://rackward:8080
     widget:
@@ -105,7 +105,7 @@ Revoke the token and the widget stops on its next refresh.
 
 ## Prometheus
 
-`GET /metrics` is the lab as Prometheus gauges, in the text format (0.0.4), written by Rackward itself: no library, nothing
+`GET /metrics` is the lab as Prometheus gauges, in the text format (0.0.4), written by SOCward itself: no library, nothing
 to install. It needs a token that can read **Metrics** (Settings → API tokens), sent as `Authorization: Bearer`. A token
 that can only read **Read** gets 403 here, and a **Metrics** token can't read anything else.
 
@@ -124,13 +124,13 @@ scrape_configs:
 Put only the token in `rackward.token` (no newline needed, no `Bearer`). Settings → API tokens shows this job with your address.
 
 **Open scrape, for a LAN only.** If your Prometheus can't send a header, `metrics: { public: true }` in `config.yaml` (or
-`RACKWARD_METRICS_PUBLIC=true`) lets any client that can reach Rackward read `/metrics` with no token. It is off by default,
+`RACKWARD_METRICS_PUBLIC=true`) lets any client that can reach SOCward read `/metrics` with no token. It is off by default,
 `rackward check-config` warns when it is on, and it opens `/metrics` only: the rest of the API still needs a login or a token.
 What it shows is the names of your devices, services and links, never a stored secret.
 
 ### What it exposes
 
-Current state only, as Rackward knows it right now; history is Prometheus's job. One series per thing, so the count stays
+Current state only, as SOCward knows it right now; history is Prometheus's job. One series per thing, so the count stays
 small (the built-in demo lab is about 180 series). Where a state isn't known there is **no sample**, never a made-up 0.
 
 | Series | Labels | Value |
@@ -156,11 +156,11 @@ small (the built-in demo lab is about 180 series). Where a state isn't known the
 | `rackward_collector_up` | `collector`, `kind` | 1 the source's last read worked, 0 it failed |
 | `rackward_collector_duration_seconds`, `rackward_collector_last_run_timestamp_seconds` | same | its last read |
 | `rackward_cycle_last_timestamp_seconds` | | the newest source read finished |
-| `rackward_cycle_duration_seconds` | | the last collection cycle, since Rackward started |
-| `rackward_check_loop_duration_seconds`, `rackward_check_loop_last_round_timestamp_seconds` | | the last service check round, since Rackward started |
+| `rackward_cycle_duration_seconds` | | the last collection cycle, since SOCward started |
+| `rackward_check_loop_duration_seconds`, `rackward_check_loop_last_round_timestamp_seconds` | | the last service check round, since SOCward started |
 
 A stopped service reads `rackward_service_up 0` once its check has failed three times in a row (up to the interval plus two
-retries after it stops: under two minutes with the defaults), the same moment the Services page shows it down and Rackward
+retries after it stops: under two minutes with the defaults), the same moment the Services page shows it down and SOCward
 raises `service_down`. Until then it still reads 1, so a blip never flaps.
 
 Some alerts to start from:
@@ -204,25 +204,25 @@ rest:
     headers:
       Authorization: !secret rackward_bearer   # secrets.yaml: rackward_bearer: "Bearer rwt_…"
     sensor:
-      - name: Rackward devices down
+      - name: SOCward devices down
         unique_id: rackward_devices_down
         value_template: "{{ value_json.devices.down }}"
         state_class: measurement
-      - name: Rackward services down
+      - name: SOCward services down
         unique_id: rackward_services_down
         value_template: "{{ value_json.services.down }}"
         state_class: measurement
-      - name: Rackward alerts open
+      - name: SOCward alerts open
         unique_id: rackward_alerts_open
         value_template: "{{ value_json.alerts.open }}"
         state_class: measurement
     binary_sensor:
-      - name: Rackward lab healthy
+      - name: SOCward lab healthy
         unique_id: rackward_lab_healthy
         value_template: >-
           {{ value_json.devices.down == 0 and value_json.services.down == 0
              and value_json.alerts.open == 0 and value_json.scan.failed == 0 }}
-      - name: Rackward UPS on battery
+      - name: SOCward UPS on battery
         unique_id: rackward_ups_on_battery
         device_class: problem
         value_template: "{{ value_json.power.on_battery > 0 }}"
@@ -235,13 +235,13 @@ number in the summary works the same way (`value_json.certificates.expiring`, an
 
 ## AI assistants (MCP)
 
-Rackward has a read-only [MCP](https://modelcontextprotocol.io) server at `/mcp` (M31). An AI assistant connected to it
+SOCward has a read-only [MCP](https://modelcontextprotocol.io) server at `/mcp` (M31). An AI assistant connected to it
 can answer "what changed on the core switch this week", "what goes down if pve-01 dies" or "where is 10.0.1.23 plugged
-in" from the lab as Rackward sees it.
+in" from the lab as SOCward sees it.
 
 **What the assistant reads goes to its AI provider:** device names, addresses, MACs, cabling, alerts, notes and the
-recovery plan. Make an MCP token only if you're fine with that, and revoke it when you stop using it. Notes that Rackward
-flags as possibly holding a password or key are withheld (the assistant is told to read them in Rackward).
+recovery plan. Make an MCP token only if you're fine with that, and revoke it when you stop using it. Notes that SOCward
+flags as possibly holding a password or key are withheld (the assistant is told to read them in SOCward).
 
 - Make a token with the **MCP (AI assistants)** scope in **Settings → API tokens**. It opens `/mcp` and nothing else; a
   `read` or `metrics` token doesn't open `/mcp`.
@@ -300,6 +300,6 @@ All 14 are marked `readOnlyHint` and answer from the same data the pages show. L
 | `notes` | Notes and runbooks; one note's text |
 | `dr_document` | The disaster recovery document as Markdown, part by part |
 
-Read-only by construction: `internal/mcp` imports no other Rackward package, and its tools reach the lab only through a
+Read-only by construction: `internal/mcp` imports no other SOCward package, and its tools reach the lab only through a
 reader that GETs an allow-list of API routes in-process. A test scans every tool's answer for planted secrets, as for
 tokens.

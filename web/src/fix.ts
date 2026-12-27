@@ -1,5 +1,5 @@
-// "How to fix this" for anything Rackward warns about (decision 0097): the steps for that very thing, with its own
-// names, numbers and commands where they are known. Pure: what is known comes in as data. Rackward only shows the
+// "How to fix this" for anything SOCward warns about (decision 0097): the steps for that very thing, with its own
+// names, numbers and commands where they are known. Pure: what is known comes in as data. SOCward only shows the
 // commands; it never runs them. Nothing is guessed: where the cause can't be known, the steps say how to find it.
 import type { AlertDTO, DeviceDTO, HealthDTO, MediaDTO, MediaRequestDTO, ServiceDTO } from "./api";
 import { diskFix } from "./diskFix";
@@ -11,7 +11,7 @@ export interface FixStep {
   code?: string;
   /** Something that could go wrong if it is overlooked. */
   warn?: string;
-  /** Where in Rackward, or in the app, to do it. */
+  /** Where in SOCward, or in the app, to do it. */
   link?: { to: string; label: string };
 }
 
@@ -200,7 +200,7 @@ function deviceDown(d: DeviceDTO | undefined, gone: boolean, k: Known): FixStep[
   ];
   if (!d?.mgmt_ip) steps.splice(1, 1);
   if (d?.source === "unifi" && ["switch", "ap", "router"].includes(d.kind))
-    steps.push({ title: "If you removed it on purpose", text: "Remove it in UniFi too. It then leaves Rackward by itself after about 15 minutes, and this alert closes." });
+    steps.push({ title: "If you removed it on purpose", text: "Remove it in UniFi too. It then leaves SOCward by itself after about 15 minutes, and this alert closes." });
   else if (gone) steps.push({ title: "If you removed it on purpose", text: "Nothing is broken. The alert stays open until it is seen again." });
   return steps;
 }
@@ -221,7 +221,7 @@ function serviceDown(s: ServiceDTO | undefined, d: DeviceDTO | undefined, k: Kno
   } else if (d?.guest_kind === "container") {
     steps.push({ title: "Read its log and restart it", text: `Where ${d.name} runs:`, code: `docker logs --tail 50 ${quote(d.guest_id || d.name)}\ndocker restart ${quote(d.guest_id || d.name)}` });
   } else steps.push({ title: "Is it running?", text: `On ${d?.name ?? s?.device_name ?? "the machine it runs on"}, check that ${s?.name ?? "the service"} is started, and read its log.` });
-  if (s) steps.push({ title: "If it works for you", text: `Rackward checks ${s.check.target}${s.check.last_detail ? ` and got: ${tidy(s.check.last_detail)}` : ""}. If the address or port changed, change the check.`, link: { to: href({ page: "services", id: s.id }), label: "Open the check" } });
+  if (s) steps.push({ title: "If it works for you", text: `SOCward checks ${s.check.target}${s.check.last_detail ? ` and got: ${tidy(s.check.last_detail)}` : ""}. If the address or port changed, change the check.`, link: { to: href({ page: "services", id: s.id }), label: "Open the check" } });
   return steps;
 }
 
@@ -318,7 +318,7 @@ const NOTICES: Record<string, (a: AlertDTO, d: DeviceDTO | undefined) => FixStep
   config_changed: () => [{ title: "Was it you?", text: "Configs shows the exact lines that changed. If it wasn't meant, put the old values back on the device.", link: { to: href({ page: "configs" }), label: "Open Configs" } }],
   version_changed: () => [{ title: "Does it still work?", text: "An update was installed. If something broke since, read its release notes, or go back to the earlier version from a backup.", link: { to: href({ page: "updates" }), label: "Open Updates" } }],
   device_new: (_, d) => [{ title: "Do you know it?", text: "Give it a name if you do. If not, look at its maker and where it is connected, and change your Wi-Fi password if it shouldn't be there.", link: d ? { to: href({ page: "device", id: d.id }), label: `Open ${d.name}` } : undefined }],
-  ip_changed: (_, d) => [{ title: "Should it keep one address?", text: "If other things reach it by its address, make a DHCP reservation for it on your router. Then correct the address wherever the old one was entered, Rackward's sources included.", link: d ? { to: href({ page: "device", id: d.id }), label: `Open ${d.name}` } : undefined }],
+  ip_changed: (_, d) => [{ title: "Should it keep one address?", text: "If other things reach it by its address, make a DHCP reservation for it on your router. Then correct the address wherever the old one was entered, SOCward's sources included.", link: d ? { to: href({ page: "device", id: d.id }), label: `Open ${d.name}` } : undefined }],
   link_moved: (_, d) => [{ title: "Did you move the cable?", text: "Then nothing is wrong. If not, check that it is on the port you meant: another port can have another network or speed.", link: { to: href({ page: "map", device: d?.id }), label: "Open the map" } }],
 };
 

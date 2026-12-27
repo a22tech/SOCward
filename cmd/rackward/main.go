@@ -57,14 +57,14 @@ Commands:
   dr        Write the disaster-recovery document (Markdown, or -pdf) from the database
   alerts    Alerts: 'alerts list' (incidents), 'alerts test <target>'
   media     Read the media apps once and print what was read (JSON)
-  mcp       Relay an MCP client on stdio to a Rackward's read-only /mcp (-url, -token-file)
+  mcp       Relay an MCP client on stdio to SOCward's read-only /mcp (-url, -token-file)
   hash-password  Hash an admin password for server.admin_password_hash
   reset-login    Remove the account or password set in the app (forgot the password)
   check-config   Validate a config file the way serve reads it
   catalog   Faceplate catalog: 'catalog info', 'catalog update'
   rollback  Put back the version (and database) from before the last upgrade
   version   Print version information
-  licenses  Print Rackward's license and those of the software built into it
+  licenses  Print SOCward's license and those of the software built into it
 
 Run 'rackward <command> -h' for command flags.
 `
@@ -118,7 +118,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	case rollbackDBCommand:
 		return rollbackDatabase(ctx, args[1:], stdout, stderr)
 	case "version", "--version", "-v":
-		fmt.Fprintf(stdout, "rackward %s (built %s, database schema %d)\n", version, date, store.LatestSchema())
+		fmt.Fprintf(stdout, "SOCward %s (built %s, database schema %d)\n", version, date, store.LatestSchema())
 		return 0
 	case "licenses":
 		fmt.Fprint(stdout, rackward.License, "\n", rackward.ThirdPartyNotices)
@@ -249,11 +249,11 @@ func runServer(ctx context.Context, cfg *config.Config, lab *demo.Lab, log *slog
 		_ = safe.Loop(wctx, log, "log writer", func(ctx context.Context) error { logWriter.Run(ctx); return nil })
 	}()
 	defer func() {
-		logWriter.Record(systemEntry("rackward_stopped", "Rackward stopped"))
+		logWriter.Record(systemEntry("rackward_stopped", "SOCward stopped"))
 		wcancel()
 		<-writerDone
 	}()
-	logWriter.Record(systemEntry("rackward_started", "Rackward "+version+" started"))
+	logWriter.Record(systemEntry("rackward_started", "SOCward "+version+" started"))
 	// Every loop below runs in bg. However runServer returns, they are stopped
 	// and waited for, before the log's writer ends and the database closes.
 	bg := &background{ctx: ctx, log: log}

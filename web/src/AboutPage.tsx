@@ -4,10 +4,8 @@
 // panel shown once after an upgrade, and the shared about data the sidebar
 // reads its version line from.
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
-import { ActionsCard } from "./ActionsCard";
-import { api, HttpError, type AboutReport, type ChangelogSection } from "./api";
+import { api, type AboutReport, type ChangelogSection } from "./api";
 import { Modal } from "./ManualTools";
-import { href } from "./route";
 import { PageBar, PageHeader } from "./Shell";
 import { timeAgo } from "./time";
 import { UpdateSteps } from "./UpdateNotice";
@@ -39,7 +37,7 @@ export function useAbout(): AboutReport | null {
 
 /** "v1.2.0" for a release, the short build string otherwise. */
 export function versionLabel(v: string): string {
-  return /^v?\d+\.\d+\.\d+$/.test(v) ? (v.startsWith("v") ? v : `v${v}`) : v;
+  return /^v?\d+(?:\.\d+){0,2}$/.test(v) ? (v.startsWith("v") ? v : `v${v}`) : v;
 }
 
 // A small Markdown subset for the changelog: ### headings, - lists, `code`,
@@ -146,25 +144,8 @@ export function WhatsNew() {
   );
 }
 
-export function AboutPage({ onLoggedOut }: { onLoggedOut: () => void }) {
-  const shared = useAbout();
-  const [a, setA] = useState<AboutReport | null>(null);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => setA(shared), [shared]);
-  const save = (b: { rackward_releases?: boolean; release_alerts?: boolean }) => {
-    setBusy(true);
-    api
-      .updateSettings(b)
-      .then(() => new Promise((r) => setTimeout(r, b.rackward_releases ? 2500 : 0))) // the check runs right away
-      .then(refreshAbout)
-      .then((x) => (setA(x), setErr("")))
-      .catch((x) => {
-        if (x instanceof HttpError && x.status === 401) onLoggedOut();
-        else setErr(x instanceof HttpError ? x.message : "Could not save the setting.");
-      })
-      .finally(() => setBusy(false));
-  };
+export function AboutPage(_props: { onLoggedOut: () => void }) {
+  const a = useAbout();
   const unreleased = a?.changelog.find((s) => !s.version);
   const released = a?.changelog.filter((s) => s.version) ?? [];
 
@@ -176,7 +157,6 @@ export function AboutPage({ onLoggedOut }: { onLoggedOut: () => void }) {
           title="About SOCward"
           sub={a && versionLabel(a.version)}
         />
-        {err && <p className="error">{err}</p>}
         {a && (
           <>
             <section className="card ab-card">
@@ -216,64 +196,6 @@ export function AboutPage({ onLoggedOut }: { onLoggedOut: () => void }) {
               </div>
             </section>
 
-            <section className="card ab-card">
-              <h3>Upstream Rackward notices</h3><p>These are informational only. Installing upstream replaces SOCward.</p>
-              <label className="ab-switch">
-                <input type="checkbox" checked={a.rackward_releases} disabled={busy} onChange={(e) => save({ rackward_releases: e.target.checked })} />
-                <span>
-                  Tell me when a new Rackward is released
-                  <span className="muted small">
-                    {" "}
-                    — asks GitHub once a day. Nothing is sent but the request itself: not your version, not anything about your lab.
-                  </span>
-                </span>
-              </label>
-              <label className="ab-switch">
-                <input
-                  type="checkbox"
-                  checked={a.release_alerts}
-                  disabled={busy || !a.rackward_releases}
-                  onChange={(e) => save({ release_alerts: e.target.checked })}
-                />
-                <span>
-                  Also send a message to my alert targets
-                  <span className="muted small">
-                    {" "}
-                    — once per release.{" "}
-                    {a.alert_targets === 0 ? (
-                      <>
-                        No target yet: <a href={href({ page: "alerts" })}>add one on the Alerts page</a>.
-                      </>
-                    ) : (
-                      `${a.alert_targets} target${a.alert_targets === 1 ? "" : "s"}.`
-                    )}
-                  </span>
-                </span>
-              </label>
-              {a.rackward_releases && a.latest?.error && (
-                <p className="small bad">Couldn't check {timeAgo(a.latest.checked)}: {a.latest.error}</p>
-              )}
-              {a.rackward_releases && a.latest?.version && (
-                <p className={a.latest.newer ? "ab-newer" : "muted"}>
-                  {a.latest.newer ? (
-                    <>
-                      <strong>Upstream Rackward {versionLabel(a.latest.version)} is available</strong>
-                      {a.latest.published && <> (released {timeAgo(a.latest.published)})</>}.{" "}
-                    </>
-                  ) : (
-                    <>The newest release is {versionLabel(a.latest.version)}. </>
-                  )}
-                  {a.latest.url && (
-                    <a href={a.latest.url} target="_blank" rel="noreferrer">
-                      Release notes
-                    </a>
-                  )}
-                  <span className="muted small"> · checked {timeAgo(a.latest.checked)}</span>
-                </p>
-              )}
-              {a.rackward_releases && !a.latest && <p className="muted small">Checking…</p>}
-            </section>
-
             <section className="card ab-card ab-chat">
               <div className="ab-chat-text">
                 <h3>Project support</h3>
@@ -287,7 +209,6 @@ export function AboutPage({ onLoggedOut }: { onLoggedOut: () => void }) {
               </a>
             </section>
 
-            <ActionsCard subject="rackward" refresh={a.latest?.version} />
 
             <section className="card ab-card">
               <h3>Built with</h3><p>Derived from <a href="https://github.com/Bestbow35/rackward">Rackward</a>. <a href="https://github.com/a22tech/SOCward">SOCward source and AGPL license</a>.</p>

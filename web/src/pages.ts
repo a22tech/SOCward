@@ -1,6 +1,6 @@
 // Every page of the app that can be listed: the sidebar, the Settings page and
 // the start-page choice all read this. The server keeps the same two sets
-// (internal/api/settings.go): the pages Rackward can open on, and the ones
+// (internal/api/settings.go): the pages SOCward can open on, and the ones
 // that can be pinned.
 import type { IconName } from "./Icons";
 
@@ -18,7 +18,7 @@ export interface PageInfo {
   icon: IconName;
   group: PageGroup;
   about: string;
-  /** Rackward can open on it. */
+  /** SOCward can open on it. */
   start: boolean;
 }
 

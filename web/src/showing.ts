@@ -8,7 +8,7 @@
 export interface Showing {
   /** Real names: only for the owner's own picture, never for a link. */
   real: boolean;
-  /** What the server scrubs by, as its Rackward-Showcase header. */
+  /** What the server scrubs by, as its SOCward-Showcase header. */
   header: string;
   dark: boolean;
   sidebar: boolean;
@@ -72,7 +72,7 @@ function close(s: Showing) {
     busy++;
     try {
       const headers = new Headers(init?.headers);
-      if (!s.real) headers.set("Rackward-Showcase", s.header);
+      if (!s.real) headers.set("SOCward-Showcase", s.header);
       const res = await real(to + url.search, { ...init, headers });
       // Read here, so "not busy" means the page has its data.
       const body = await res.arrayBuffer();

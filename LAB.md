@@ -2,7 +2,9 @@
 
 Use this repository's main branch. The system service, executable and data paths still use rackward for compatibility. Avoid upstream update commands and legacy lab bootstrap scripts.
 
-## SOCward 2
+## SOCward v2.1
+
+From v2 (originally v1.20.0-socward.2), choose **Settings > Update from GitHub**. Keep the existing service and data paths. Use the current sensor script for future sensor installations. Running sensors require no changes for this update.
 
 Migrate directly from lab.6 to the latest successful SOCward main build. No intermediate release is needed. If already running SOCward 1 with its helper, use Settings → Update from GitHub. Sensor formats are unchanged from SOCward 1. See the [home lab guide](HOME-LAB.md) for private exports, planning and backups.
 

@@ -1,4 +1,4 @@
-# Contributing to Rackward
+# Contributing to SOCward
 
 Thanks for helping. This file covers the rules every change follows, how to build and test, and
 step by step how to add a collector for a new kind of device.
@@ -9,8 +9,7 @@ By contributing you agree that your contribution is licensed under the
 
 ## Ground rules
 
-These come from the [build plan](RACKWARD_BUILD_PLAN.md) (§1, §14). A pull request that breaks
-one won't be merged.
+See the [roadmap and version policy](ROADMAP.md). Keep changes compatible with installed services.
 
 - **Read-only integrations.** Collectors only read: they never start, stop or reconfigure
   anything, and the shared HTTP client refuses non-GET requests unless a collector allow-lists
@@ -31,8 +30,8 @@ one won't be merged.
   a particular network.
 - **Prefer the standard library.** Check [docs/dependencies.md](docs/dependencies.md) before adding
   a dependency, and add one only when it clearly saves work. After adding, updating or removing one,
-  run `make notices` and commit `THIRD_PARTY_NOTICES.txt` with it (CI checks).
-- A change that deviates from the plan gets a decision record in [docs/decisions/](docs/decisions/).
+  run `make notices` and commit `THIRD_PARTY_NOTICES.txt` with it.
+- A change that changes the architecture gets a decision record in [docs/decisions/](docs/decisions/).
 
 Each `internal/*` package has a `README.md` describing its contract. Read it before you change
 the package, and update it when the contract changes.
@@ -45,10 +44,10 @@ You need Go (the version in `go.mod`), Node 22 with npm, and
 ```sh
 make build                              # web UI + static binary ./rackward
 make test                               # go test ./...
-make test-race                          # what CI runs on a pull request (needs a C compiler)
+make test-race                          # race checks (needs a C compiler)
 make lint
 make notices                            # after a dependency change (needs web/node_modules)
-make vuln                               # known-vulnerability scan; CI also runs it weekly
+make vuln                               # known-vulnerability scan
 make demo                               # the fake lab on http://127.0.0.1:8080
 make dev                                # serve config.yaml; with `make web-dev` for UI hot reload on :5173
 ```

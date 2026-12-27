@@ -4,6 +4,12 @@ import lab
 sensor=runpy.run_path(str(Path(__file__).with_name("soc-sensor.py")))
 
 class TestTelemetry(unittest.TestCase):
+    def test_version(self):
+        for v in [b"rackward v1.20.0-socward.2 (built unknown)", b"SOCward v2.1", b"SOCward v3"]:
+            self.assertTrue(sensor["supported"](v))
+        self.assertFalse(sensor["supported"](b"rackward v1.20.0-lab.6"))
+        self.assertFalse(sensor["supported"](b"rackward v2.1"))
+
     def test_summary_fields(self):
         def read(path, query):
             self.assertNotIn("full_log", query["_source"])

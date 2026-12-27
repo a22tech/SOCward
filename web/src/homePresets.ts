@@ -25,7 +25,7 @@ export const PRESETS: Preset[] = [
   {
     name: "comfortable",
     label: "Comfortable",
-    about: "Rackward's usual cards, with every line and figure",
+    about: "SOCward's usual cards, with every line and figure",
     look: { card_size: "", show_address: true, show_device: true, show_guest: true, show_description: true, live: true, stats: true },
   },
   {

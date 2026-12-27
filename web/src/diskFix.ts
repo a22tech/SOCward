@@ -1,5 +1,5 @@
 // What to do about a guest's disk that is filling up (decision 0091): the commands for that very guest, worked out
-// from what Proxmox said about it. Rackward only shows them; it never runs them.
+// from what Proxmox said about it. SOCward only shows them; it never runs them.
 import type { HealthDTO } from "./api";
 import type { FixStep } from "./fix";
 
