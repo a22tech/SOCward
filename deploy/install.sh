@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Rackward installer (M9): a native binary under systemd (decision 0002).
+# SOCward installer (M9): a native binary under systemd (decision 0002).
 #
 # Run as root on a systemd Linux host or LXC (Debian, Ubuntu, …):
 #
-#   curl -fsSL https://github.com/Bestbow35/rackward/releases/latest/download/install.sh | bash
+#   See LAB.md for the matching GitHub Actions artifact.
 #   bash install.sh --binary ./rackward          # use a binary you built (make build)
 #   bash install.sh --help
 #
@@ -16,7 +16,7 @@
 # and the unit and keeps your config, secrets and data.
 set -euo pipefail
 
-REPO="${RACKWARD_REPO:-Bestbow35/rackward}"
+REPO="${RACKWARD_REPO:-a22tech/SOCward}"
 VERSION="${RACKWARD_VERSION:-latest}"
 BINARY="${RACKWARD_BINARY:-}"
 CONFIG_SRC=""
@@ -51,7 +51,7 @@ Usage: install.sh [options]
                     visit to the web page creates the admin account. Other users of this
                     host can see it while this runs: RACKWARD_PASSWORD they can't
   --no-start        install, but don't start the service
-  --allow-upgrades  let the app upgrade Rackward when someone asks for it there (also needs
+  --allow-upgrades  let the app upgrade SOCward when someone asks for it there (also needs
                     actions.upgrade in config.yaml): a root helper that installs newer
                     official releases only; kept on later runs
   --no-allow-upgrades  remove that helper
@@ -99,7 +99,7 @@ remove_upgrade_helper() {
 }
 
 if [ "$UNINSTALL" -eq 1 ]; then
-	say "Removing the Rackward service"
+	say "Removing the SOCward service"
 	systemctl disable --now rackward.service 2>/dev/null || true
 	remove_upgrade_helper
 	rm -f "$UNIT" "$BIN"
@@ -254,7 +254,7 @@ say "Installed $("$BIN" version)"
 ENVF="$ETC/rackward.env"
 if [ ! -f "$ENVF" ]; then
 	install -m 0640 -o root -g rackward /dev/null "$ENVF"
-	printf '# Rackward secrets (RACKWARD_* variables), read by the systemd unit.\n# Single-quote values that contain $.\n' >"$ENVF"
+	printf '# SOCward secrets (RACKWARD_* variables), read by the systemd unit.\n# Single-quote values that contain $.\n' >"$ENVF"
 fi
 if [ -n "$ENV_SRC" ]; then
 	[ -f "$ENV_SRC" ] || die "--env $ENV_SRC: no such file"
@@ -277,7 +277,7 @@ elif [ -n "$CONFIG_SRC" ]; then
 else
 	install -m 0640 -o root -g rackward /dev/null "$CFG"
 	cat >"$CFG" <<EOF
-# Rackward config, written by install.sh on $(date -u +%Y-%m-%d).
+# SOCward config, written by install.sh on $(date -u +%Y-%m-%d).
 # Add sources on the Sources page in the app (credentials are stored encrypted), or list them
 # here; the full reference is config.example.yaml in the repository. Secrets go in
 # /etc/rackward/rackward.env as RACKWARD_* variables, never in this file.
@@ -318,7 +318,7 @@ printf '%s\n' "$INFO" | sed 's/^/    /'
 # --- 4. the unit ---------------------------------------------------------------------
 # Kept identical to deploy/rackward.service (a test checks it).
 cat >"$UNIT" <<'UNIT_EOF'
-# Rackward — systemd unit (M9). Installed by deploy/install.sh as
+# SOCward — systemd unit (M9). Installed by deploy/install.sh as
 # /etc/systemd/system/rackward.service. Runs the native binary (decision 0002).
 #
 #   config   /etc/rackward/config.yaml   (root:rackward 0640)
@@ -328,8 +328,8 @@ cat >"$UNIT" <<'UNIT_EOF'
 # Local changes go in a drop-in (systemctl edit rackward), not in this file:
 # install.sh overwrites it on upgrade.
 [Unit]
-Description=Rackward homelab discovery, topology and alerts
-Documentation=https://github.com/Bestbow35/rackward
+Description=SOCward homelab discovery, topology and alerts
+Documentation=https://github.com/a22tech/SOCward
 Wants=network-online.target
 After=network-online.target
 
@@ -395,9 +395,9 @@ if [ "$ALLOW_UPGRADES" = 1 ]; then
 	install -d -m 0755 "$(dirname "$HELPER")"
 	install -m 0755 "$TMP/helper.sh" "$HELPER"
 	cat >"$UP_SERVICE" <<EOF
-# Written by install.sh --allow-upgrades: installs the newer release Rackward asked for.
+# Written by install.sh --allow-upgrades: installs the newer release SOCward asked for.
 [Unit]
-Description=Upgrade Rackward to the release asked for in the app
+Description=Upgrade SOCward to the release asked for in the app
 Wants=network-online.target
 After=network-online.target
 
@@ -408,9 +408,9 @@ ExecStart=$HELPER --run-upgrade-request
 TimeoutStartSec=15min
 EOF
 	cat >"$UP_PATH" <<EOF
-# Written by install.sh --allow-upgrades: watches for a request from Rackward.
+# Written by install.sh --allow-upgrades: watches for a request from SOCward.
 [Unit]
-Description=Watch for an upgrade asked for in Rackward
+Description=Watch for an upgrade asked for in SOCward
 
 [Path]
 PathExists=$DATA/upgrade.request
@@ -522,7 +522,7 @@ if [ "$IP" = 127.0.0.1 ]; then
 	[ -n "$IP" ] || IP="$(hostname)"
 fi
 echo
-say "Rackward is running: http://$IP:$PORT"
+say "SOCward is running: http://$IP:$PORT"
 if [ "$SETUP" -eq 1 ]; then
 	echo "    next: open that address and create your admin account (the first visitor does,"
 	echo "    so do it now). Forgot the password later? rackward reset-login, then open it again."

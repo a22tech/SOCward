@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Run the installer on PVE. Lab.6 includes selected event fields and local resource metrics."""
+"""Run the installer on PVE. SOCward includes selected event fields and local resource metrics."""
 import base64, getpass, json, os, re, ssl, subprocess, sys, tempfile, time
 from pathlib import Path
 import urllib.request, urllib.parse
@@ -50,6 +50,9 @@ def log_sizes(root):
     except OSError:
         return {}
 
+def supported(version):
+    return bool(re.match(rb'^(?:rackward v1\.20\.0-socward\.\d+|SOCward v\d+(?:\.\d+)?)(?:\s|$)', version))
+
 def host_sample():
     out={'Volumes':[],'Snapshots':[]}
     try:
@@ -79,7 +82,7 @@ def install_host(ct,url):
     if not ct.isdigit() or not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(:[0-9]+)?',url):
         raise SystemExit('Invalid target')
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    if b'socward.' not in run('pct','exec',ct,'--','/usr/local/bin/rackward','version'):
+    if not supported(run('pct','exec',ct,'--','/usr/local/bin/rackward','version')):
         raise SystemExit('Upgrade to SOCward first')
     if APP.exists() and (not (CONF/'target').exists() or (CONF/'target').read_text().splitlines()[0]!='pve'):
         raise SystemExit('Another sensor already exists here')
@@ -282,11 +285,11 @@ WantedBy=timers.target
 
 def pve(ct,url,ids_vm,index_vm):
     if not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(:[0-9]+)?',url):
-        raise SystemExit('Invalid Rackward address')
+        raise SystemExit('Invalid SOCward address')
     if not all(i.isdigit() for i in [ct,ids_vm,index_vm]) or len(set([ct,ids_vm,index_vm]))!=3:
         raise SystemExit('Use three different numeric IDs')
     version=run('pct','exec',ct,'--','/usr/local/bin/rackward','version')
-    if b'socward.' not in version:
+    if not supported(version):
         raise SystemExit('Upgrade to SOCward first')
     def guest(vm,cmd,data=None):
         args=['qm','guest','exec',vm,'--timeout','60']
