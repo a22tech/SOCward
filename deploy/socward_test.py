@@ -30,3 +30,14 @@ class TestTelemetry(unittest.TestCase):
             a,b=sensor["recent_alerts"](p)
             self.assertEqual((a["SNI"],a["Issuer"],a["TLSCount"],len(a["DNS"]),a["Flow"]),("example.org","Issuer",2,1,"9007199254740993"))
             self.assertEqual(b["SNI"],"")
+
+    def test_dns_alert_without_tls(self):
+        import json,tempfile
+        event=dict(timestamp="2026-01-01T10:00:00+00:00",src_ip="10.0.0.2",dest_ip="10.0.0.1",flow_id=42,
+                   event_type="alert",alert=dict(signature="DNS",severity=2),
+                   dns=dict(type="request",queries=[dict(rrname="Sample.example.org",rrtype="HTTPS")]))
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"eve"
+            p.write_text(json.dumps(event))
+            a=sensor["recent_alerts"](p)[0]
+            self.assertEqual((a["Query"],a["QueryType"],a["SNI"],a["TLSCount"]),("sample.example.org","HTTPS","",0))

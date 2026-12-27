@@ -90,16 +90,23 @@ def recent_alerts(path):
             if isinstance(r.get('tls'),dict):
                 tls.update(r['tls'])
             domain=name(tls.get('sni'))
+            dns=r.get('dns') or {}
+            if isinstance(dns,dict) and dns.get('type') in ('request','query'):
+                first=(dns.get('queries') or [dns])[0]
+                if isinstance(first,dict):
+                    e['Query']=name(first.get('rrname'))
+                    e['QueryType']=str(first.get('rrtype',''))[:12]
+            pivot=domain or e.get('Query')
             e.update(SNI=domain,Subject=str(tls.get('subject',''))[:160],Issuer=str(tls.get('issuerdn') or tls.get('issuer') or '')[:160],
                      TLS=str(tls.get('version',''))[:24],Fingerprint=str(tls.get('fingerprint',''))[:96])
-            if domain:
+            if pivot:
                 hits=sorted((ts,row['src_ip'],row['timestamp']) for row,ts in connections.values()
-                            if name(row['tls'].get('sni'))==domain and abs(ts-when)<86400)
+                            if name(row['tls'].get('sni'))==pivot and abs(ts-when)<86400)
                 e['TLSCount']=len(hits)
                 e['History']=[dict(Time=t,Client=ip) for _,ip,t in hits[-6:]]
                 e['Clients']=sorted({ip for _,ip,_ in hits})[:12]
                 e['DNS']=[dict(Time=t,Client=ip,Type=qt) for d,ip,ts,t,qt in queries
-                          if d==domain and ip in (e['Src'],e['Dst']) and 0<=when-ts<=300][:4]
+                          if d==pivot and ip in (e['Src'],e['Dst']) and 0<=when-ts<=300][:4]
         except (ValueError,TypeError,KeyError,AttributeError,OverflowError,OSError):
             pass
         events.append(e)

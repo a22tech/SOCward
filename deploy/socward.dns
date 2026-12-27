@@ -1,0 +1,51 @@
+#!/bin/sh
+# OpenWrt rpcd executable. Only this object's two methods belong in the write ACL.
+set -ef
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C
+umask 077
+reply() { printf '{"status":"%s"}\n' "$1"; exit 0; }
+case "$1" in
+ list) echo '{"block":{"domain":"String"},"unblock":{"domain":"String"}}'; exit 0;;
+ call) case "$2" in block|unblock) ;; *) exit 1;; esac;;
+ *) exit 1;;
+esac
+d=$(jsonfilter -e '@.domain') || exit 1
+case "$d" in ''|*[!a-z0-9.-]*|.*|*.|*..*|*.local|*.lan|*.internal|*.arpa|*.home) exit 1;; esac
+[ "${#d}" -le 253 ] || exit 1
+printf '%s\n' "$d" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$' || exit 1
+L=/tmp/socward-dns.lock
+mkdir "$L" || reply busy
+trap 'rm -f "$L/dhcp"; rmdir "$L" 2>/dev/null || true' EXIT
+[ -z "$(uci changes dhcp)" ] || reply pending
+[ "$(uci -q get 'dhcp.@dnsmasq[0]')" = dnsmasq ] || reply conflict
+if uci -q get 'dhcp.@dnsmasq[1]' >/dev/null; then reply conflict; fi
+base='dhcp.@dnsmasq[0]'
+u() { uci -P "$L" "$@"; }
+rules=$(u -q get "$base.address" || true)
+owned=$(u -q get "$base.socward_block" || true)
+rule="/$d/"
+case "$2" in
+ block)
+  case " $rules " in *" $rule "*) reply existing;; esac
+  case " $owned " in *" $d "*) reply conflict;; esac
+  [ "$(printf '%s' "$owned" | wc -w)" -lt 128 ] || reply limit
+  verb=add_list; undo=del_list; result=added;;
+ unblock)
+  case " $owned " in *" $d "*) ;; *) reply unmanaged;; esac
+  case " $rules " in *" $rule "*) ;; *) reply conflict;; esac
+  verb=del_list; undo=add_list; result=removed;;
+esac
+u "$verb" "$base.address=$rule"
+u "$verb" "$base.socward_block=$d"
+[ -z "$(uci changes dhcp)" ] || reply pending
+u commit dhcp
+if ! /etc/init.d/dnsmasq restart >/dev/null 2>&1; then
+ [ -z "$(uci changes dhcp)" ] || reply conflict
+ u "$undo" "$base.address=$rule"
+ u "$undo" "$base.socward_block=$d"
+ u commit dhcp
+ /etc/init.d/dnsmasq restart >/dev/null 2>&1 || reply conflict
+ reply reverted
+fi
+reply "$result"

@@ -1,5 +1,12 @@
 # SOCward changelog
 
+## v2.3 - 2026-12-27
+
+- DNS-only alerts show the actual question and record type separately from TLS observations. Refresh the Suricata sensor to collect these fields.
+- Opt in to restricted OpenWrt DNS block and unblock actions with typed confirmation and a local log. Manual rules stay outside SOCward ownership.
+- Review masked before and after changes from the timeline. Download the previous version or export filtered activity with timestamps.
+- Infrastructure shows database usage, assigned guest memory and 24-hour capacity statistics. No guest settings are changed.
+
 ## v2.2 - 2026-12-27
 
 - Open a Suricata alert from the overview, investigation queue, device view, security tab or wallboard. Search the queue by TLS server name.

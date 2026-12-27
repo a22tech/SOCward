@@ -6,7 +6,7 @@ export function signals(s:Snapshot,now:number) {
  const rows:Signal[]=[];
  const fresh=(at?:number)=>!!at && at<=now+60 && now-at<180;
  if(fresh(s.ids?.At)) for(const e of s.ids?.Incidents??[]){
-   rows.push({source:"Suricata",incident:e,title:e.Signature,detail:e.Src+" → "+e.Dst+" · "+e.Category+(e.SNI?" / "+e.SNI:""),
+   rows.push({source:"Suricata",incident:e,title:e.Signature,detail:e.Src+" → "+e.Dst+" · "+e.Category+(e.SNI?" / "+e.SNI:"")+(e.Query?" / DNS "+e.Query:""),
     at:Date.parse(e.Time.replace(/([+-]\d\d)(\d\d)$/,"$1:$2"))/1000,priority:e.Severity===1?1:e.Severity===2?2:3,entities:[e.Src,e.Dst]});
  }
  if(fresh(s.index?.At)) for(const f of s.index?.Events??[]){

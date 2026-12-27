@@ -1,3 +1,4 @@
+import {DNSControl} from "./DNSControl";
 import { useState, useCallback, useEffect } from "react";
 import { api, type HealthDTO } from "./api";
 import { PageBar, PageHeader } from "./Shell";
@@ -8,7 +9,7 @@ import { Overview, Activity, History, local, type Insights } from "./SOCInsights
 type Guest = { Name:string; VMID:number; Cluster:string; Node:string; Type:string; Status:string; CPU:number|null; Mem:number|null; MaxMem:number|null; At:string };
 type Agent = { id:string; name:string; status:string; lastKeepAlive?:string };
 import { Operations, type Extra } from "./Operations";
-export type Snapshot = Insights & Extra & { version:string; enabled:boolean; guests:Guest[]; wazuh?:{at:number;error?:string;agents:Agent[]}; update?:{at:number;message:string;busy:boolean} };
+export type Snapshot = Insights & Extra & {dbBytes?:number;dnsEnabled?:boolean;dnsAudit?:{At:string;Operation:string;Domain:string;User:string;Result:string}[]; version:string; enabled:boolean; guests:Guest[]; wazuh?:{at:number;error?:string;agents:Agent[]}; update?:{at:number;message:string;busy:boolean} };
 const age = (at:string) => Math.max(0, Math.floor((Date.now()-Date.parse(at))/60000));
 function Meter({value, label, warn=80, high=90}:{value?:number;label:string;warn?:number;high?:number}){
  const c=value==null?"#8192a8":value>=high?"#ef7180":value>=warn?"#efbd59":"#38bfaf";
@@ -47,6 +48,7 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  {!full&&<nav className="op-tabs" aria-label="Operations">{["Overview","Network","Wi-Fi","Devices","Dependencies","Topology","Documentation","Infrastructure","Security","Investigate","Integrations","Wallboard"].map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}</nav>}
  {err && <p role="alert" className="error">{err}</p>}
  {snap && !err && <>
+ {tab==="Network"&&<section className="card"><DNSControl s={snap} initial=""/></section>}
  <Operations s={snap} tab={tab} health={health} open={switchTab}/>
  {(tab==="Overview"||full)&&<>
  <div className="soc-grid">
@@ -55,7 +57,7 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  <Overview s={snap} guests={guests.map(g=>g.Status==="running"&&age(g.At)<15)} agents={agents.map(a=>a.status==="active")} disks={disks} manager={!status}/>
  </>}
 
- {(tab==="Infrastructure"||full)&&<><h2>Guest resources</h2>
+ {(tab==="Infrastructure"||full)&&<><h2>Guest resources</h2><Capacity s={snap}/>
  {!guests.length && <p>Waiting for a Proxmox inventory scan.</p>}
  <div className="soc-grid">{guests.map(g=>{
  const live=g.Status==="running"&&age(g.At)<15;
@@ -90,4 +92,27 @@ function Advice({s,id}:{s:Snapshot;id:string}){
  if(peak>=90||peak<20)hints.push(metric.toUpperCase()+" p95 "+peak.toFixed(1)+"% · "+(peak>=90?"Review capacity and sustained load":"Review allocation before downsizing"))
  }
  return <>{hints.map(x=><p key={x}>{x}</p>)}</>
+}
+
+function Capacity({s}:{s:Snapshot}){
+ const limit=Date.now()/1000;
+ const guests=s.guests.filter(g=>g.Status==="running"&&age(g.At)<15);
+ const known=guests.filter(g=>g.Mem!=null&&g.MaxMem!=null);
+ const gib=(n:number)=>(n/1073741824).toFixed(2)+" GiB";
+ return <section className="card"><h3>Capacity review &middot; 24 hours</h3>
+ <p>{known.length} of {guests.length} fresh running guests report RAM. {gib(known.reduce((n,g)=>n+(g.Mem??0),0))} used across {gib(known.reduce((n,g)=>n+(g.MaxMem??0),0))} assigned. Host overhead and free host RAM are excluded.</p>
+ <div className="lab-scroll"><table><thead><tr><th>Guest</th><th>Assigned</th><th>CPU p95</th><th>RAM p95</th><th>RAM peak</th><th>Review</th></tr></thead><tbody>
+ {guests.map(g=>{
+ const stats=(metric:string)=>{
+ const pts=(s.series?.[metric+"/"+g.Cluster+"/"+g.VMID]??[]).filter(p=>p.At>=limit-86400&&p.At<=limit+60);
+ if(pts.length<100||pts.at(-1)!.At-pts[0]!.At<72000||limit-pts.at(-1)!.At>900||pts.some((p,i)=>i>0&&p.At-pts[i-1]!.At>3600))return;
+ const v=pts.map(p=>p.Value).sort((a,b)=>a-b);
+ return {p:v[Math.ceil(v.length*.95)-1]!,max:v.at(-1)!}
+ };
+ const cpu=stats("cpu"),ram=stats("ram");
+ const pct=(n?:number)=>n===undefined?"Pending":n.toFixed(1)+"%";
+ return <tr key={g.Cluster+":"+g.VMID}><td>{g.Name} ({g.VMID})</td><td>{g.MaxMem?gib(g.MaxMem):"Unknown"}</td><td>{pct(cpu?.p)}</td><td>{pct(ram?.p)}</td><td>{pct(ram?.max)}</td><td>{!ram?"Collecting samples":ram.p>=90?"Check guest swap and memory pressure":cpu&&cpu.p<5&&ram.max<50?"Review allocation and dependencies":"Monitor trend"}</td></tr>
+ })}</tbody></table></div>
+ <p className="muted small">Requires 100 samples spanning 20 hours with no gap over one hour. Review backups and workloads before changing any VM.</p>
+ <p>Local SOCward database and SQLite side files: {s.dbBytes?(s.dbBytes/1048576).toFixed(1)+" MiB":"Unknown"}. This excludes backups and sensor logs.</p></section>
 }

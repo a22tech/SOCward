@@ -39,15 +39,54 @@ function Journal({data,reload}:{data:Data;reload:()=>void}){
  <label>What changed, why, verification and rollback<textarea required rows={4} maxLength={8000} value={body} onChange={e=>write(e.target.value)}/></label>
  <div className="lab-tools"><button className="primary" disabled={busy||!body.trim()||!title.trim()}>Save to Notes</button><small>Documentation only. Omit credentials.</small></div>{error&&<p role="alert">{error}</p>}</form>
 }
+type Revision={ts:string;source:string;name:string;text:string;url:string;key:string;before:string;after:string};
+function Compare({row}:{row:Revision}){
+ const [diff,set]=useState(""),[busy,wait]=useState(false);
+ async function load(){
+ wait(true);
+ try{
+ const d=await api.configDiff(row.key,row.after,row.before,2);
+ set([row.before+" -> "+row.after,...(d.rows??[]).flatMap(x=>x.kind==="same"?["  "+(x.right?.text||x.left?.text||"")]:x.kind==="skip"?["..."]:[...(x.left?["- "+x.left.text]:[]),...(x.right?["+ "+x.right.text]:[])])].join("\n"))
+ }catch{set("Version unavailable. Refresh and verify in Configs.")}finally{wait(false)}
+ }
+ return <details onToggle={e=>{if(e.currentTarget.open&&!diff&&!busy)void load()}}>
+ <summary>Inspect masked changes</summary><pre className="lab-scroll">{diff||"Loading..."}</pre>
+ <a href={configTextURL(row.key,row.before,true)} download>Download previous masked version</a>
+ <p>Review the diff, restore secrets separately and validate the live configuration before manually reverting.</p></details>
+}
 function Timeline({data}:{data:Data}){
  const [q,set]=useState(""),[type,filter]=useState("");
+ const [history,save]=useState<Revision[]>([]),[partial,flag]=useState(false);
+ useEffect(()=>{
+ let active=true;
+ const configs=data.lab.configs?.configs??[];
+ async function read(){
+ const items:Revision[]=[];
+ let incomplete=!data.lab.configs;
+ for(const c of configs){
+ if(!active)return;
+ if(c.versions<2)continue;
+ try{
+ const v=[...((await api.configVersions(c.key)).versions??[])].sort((a,b)=>b.id-a.id);
+ v.slice(0,-1).forEach((x,i)=>items.push({ts:x.at,source:"Revision",name:c.device_name||c.source,text:c.name+" +"+x.added+" / -"+x.removed+" "+x.hash.slice(0,10),url:"#/configs?key="+encodeURIComponent(c.key),key:c.key,before:v[i+1]!.hash,after:x.hash}))
+ }catch{incomplete=true}
+ }
+ if(active){save(items);flag(incomplete)}
+ }
+ void read();return()=>{active=false}
+ },[data]);
  const rows=[
+ ...history,
+ ...(data.lab.soc?.dnsAudit??[]).map(x=>({ts:x.At,source:"DNS",name:x.Operation+" "+x.Domain,text:x.User+" / "+x.Result,url:"#/configs"})),
  ...data.notes.map(n=>({ts:n.updated_at,source:"Notes",name:n.title,text:n.body||n.snippet||"",url:"#/notes/"+n.id})),
  ...data.lab.events.map(e=>({ts:e.ts,source:"Network",name:e.summary,text:e.kind,url:e.device_id?"#/device/"+e.device_id:"#/logs"})),
  ...(data.lab.soc?.drift??[]).map(d=>({ts:new Date(d.At*1000).toISOString(),source:"Configuration",name:d.Text,text:"Observed change",url:"#/configs"}))
  ].filter(x=>(!type||x.source===type)&&(x.name+" "+x.text+" "+x.ts).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>Date.parse(b.ts)-Date.parse(a.ts));
- return <section className="card"><div className="lab-tools"><h3>Network timeline</h3><input type="search" aria-label="Filter timeline" placeholder="Search IP, host, date…" value={q} onChange={e=>set(e.target.value)}/><select aria-label="Event type" onChange={e=>filter(e.target.value)}><option value="">All changes</option><option>Network</option><option>Notes</option><option>Configuration</option></select></div>
- <div className="lab-scroll">{rows.map((r,i)=><div className="lab-row" key={i}><small>{local(r.ts)} · {r.source}</small><a href={r.url}>{r.name}</a><span>{r.text.slice(0,200)}</span></div>)}{!rows.length&&<p>No matching records.</p>}</div></section>
+ return <section className="card"><div className="lab-tools"><h3>Network timeline</h3><input type="search" aria-label="Filter timeline" placeholder="Search IP, host, date…" value={q} onChange={e=>set(e.target.value)}/><select aria-label="Event type" onChange={e=>filter(e.target.value)}><option value="">All changes</option><option>Network</option><option>Notes</option><option>Configuration</option><option>Revision</option><option>DNS</option></select>
+ <button onClick={()=>download(new Blob([JSON.stringify(rows,null,2)],{type:"application/json"}),"SOCward-timeline.json")}>Export filtered records</button></div>
+ <p className="muted small">Stockholm time. Revisions show when the collector observed a change. DNS rows record action requests and results. Network events are limited to the latest 200. Exports include private notes and addresses.</p>
+ {partial&&<p>Some revision histories could not be loaded.</p>}
+ <div className="lab-scroll">{rows.map((r,i)=><div className="lab-row" key={i}><small>{local(r.ts)} · {r.source}</small><a href={r.url}>{r.name}</a><div>{r.text.slice(0,200)}{"before" in r&&<Compare row={r as Revision}/>}</div></div>)}{!rows.length&&<p>No matching records.</p>}</div></section>
 }
 function Configuration({config}:{config:ConfigInfo}){
  const [versions,set]=useState<ConfigVersion[]>(),[err,fail]=useState(false);
