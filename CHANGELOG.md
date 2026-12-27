@@ -1,5 +1,12 @@
 # SOCward changelog
 
+## v2.2 - 2026-12-27
+
+- Open a Suricata alert from the overview, investigation queue, device view, security tab or wallboard. Search the queue by TLS server name.
+- Inspect flow IDs, ports, TLS certificates, matching DNS questions, sampled connections, other clients and Wazuh findings near the alert.
+- Confirm individual lookups in VirusTotal, urlscan.io and RIPEstat. ANY.RUN and Browserling open without a target. Manual indicators stay separate from observed evidence.
+- Refresh the IDS sensor independently. Existing keys, Wazuh and Proxmox sensors stay in place.
+
 ## v2.1 - 2026-12-27
 
 - SOCward now uses short versions across builds, the CLI and release notes.
