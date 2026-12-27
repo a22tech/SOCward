@@ -1,0 +1,30 @@
+name: Initialize SOCward from Rackward lab.6
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-socward.yml']
+permissions: {}
+jobs:
+  import:
+    if: github.repository == 'a22tech/SOCward' && github.event.before == '545d3f09e0436b0c53803557ef7a536f632103c2'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Materialize reviewed source without upstream workflows
+        run: |
+          set -euo pipefail
+          echo "f8971f4525fbd9f297445441b8f173f50b02644d85a62b089dfcfc763ba34a72  socward-source.tar.gz" | sha256sum -c -
+          base=bf9cc3cd5635bc2a174ef059b47573b270712272
+          git fetch --no-tags --depth=1 https://github.com/a22tech/rackward.git "$base"
+          git checkout "$base" -- . ':!.github'
+          tar -xzf socward-source.tar.gz
+          git rm socward-source.tar.gz
+          git add -A -- . ':!.github'
+          git diff --cached --quiet -- .github
+          test -s LICENSE && test -s web/src/Triage.tsx && test -s internal/lab/network.go
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Launch SOCward security center from Rackward lab.6 (bf9cc3c)"
+          git push origin HEAD:main
