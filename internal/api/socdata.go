@@ -12,9 +12,19 @@ import (
 	"time"
 )
 
+type EvidencePoint struct {
+	Time, Client, Type string
+}
+
 type Incident struct {
-	Time, Src, Dst, Category, Signature string
-	Severity                            int
+	SID, Flow, SrcPort, DstPort, Proto, Action string
+	SNI, Subject, Issuer, TLS, Fingerprint     string
+	SrcASN, DstASN                             string
+	TLSCount                                   int
+	DNS, History                               []EvidencePoint
+	Clients                                    []string
+	Time, Src, Dst, Category, Signature        string
+	Severity                                   int
 }
 type Volume struct {
 	Name           string
