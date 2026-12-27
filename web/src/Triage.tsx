@@ -1,0 +1,49 @@
+import { useState } from "react";
+import type { DeviceDTO } from "./api";
+import type { Snapshot } from "./SOCPage";
+import {local} from "./SOCInsights";
+import {signals,matches} from "./triage";
+
+export function Triage({s,devices,compact,open}:{s:Snapshot;devices:DeviceDTO[];compact:boolean;open:(tab:string)=>void}){
+ const [q,query]=useState(""),[src,source]=useState("");
+ const now=Date.now()/1000, all=signals(s,now), rows=compact?all.slice(0,4):matches(all,q,src);
+ const integrations=[
+  ["Suricata",s.ids?.At,s.ids?.Error|| (s.ids?.Running===false?"Stopped":"")],
+  ["Wazuh indexer",s.index?.At,s.index?.Error],
+  ["Wazuh manager",s.wazuh?.at,s.wazuh?.error],
+  ["Proxmox host",s.pve?.At,s.pve?.Error],
+ ] as const;
+ return <>
+ {compact&&<div className="sw-strip">{integrations.map(([name,at,error])=>{
+ const state=!at?"No sample":now-at>=180?"Stale":error?"Review":"Reporting";
+ return <button key={name} onClick={()=>open("Integrations")}><span className={state==="Reporting"?"sw-ok":"sw-wait"}/> {name} <small>{state}</small></button>})}</div>}
+ <section className="card sw-queue">
+ <div className="soc-label"><div><small className="sw-kicker">TRIAGE / LAST 24 HOURS</small><h2>{compact?"Priority signals":"Investigation queue"}</h2></div>
+ {compact?<button onClick={()=>open("Investigate")}>View all ({all.length}) →</button>:<div className="sw-tools"><input type="search" aria-label="Search signals" value={q} placeholder="IP, host, rule or change" onChange={e=>query(e.target.value)}/><select aria-label="Source" value={src} onChange={e=>source(e.target.value)}><option value="">All sources</option>{["Suricata","Wazuh","Configuration","Activity"].map(v=><option key={v}>{v}</option>)}</select></div>}</div>
+ {!rows.length&&<p>No matching signals in the available samples. Check source coverage under Integrations.</p>}
+ {rows.map((r,i)=>{
+ const linked=devices.filter(d=>r.entities.some(x=>x&&(d.mgmt_ip===x||d.name.toLowerCase()===x.toLowerCase())));
+ return <article className="sw-row" key={i}>
+ <strong className={"sw-p sw-p"+r.priority}>P{r.priority}</strong>
+ <div><b>{r.title}</b><div className="sw-detail">{r.detail}</div>
+ {linked.map(d=><span className="sw-links" key={d.id}><a href={"#/device/"+d.id}>{d.name}</a> <a href={"#/map?device="+d.id}>Map ↗</a></span>)}
+ {r.source==="Configuration"&&<a href="#/configs">Compare configurations</a>}</div>
+ <div className="sw-origin">{r.source}<br/><small>{local(r.at)}</small></div>
+ </article>})}
+ {!compact&&<p className="muted small">Sampled signals, sorted by local priority and time. Asset links use current IP or name matches. Check the original source before taking action.</p>}
+ </section></>
+}
+
+export function Integrations({s}:{s:Snapshot}){
+ const items:[string,number|undefined,string|undefined,string][]=[
+ ["Wazuh manager",s.wazuh?.at,s.wazuh?.error,"Agent status · rackward-lab setup"],
+ ["Wazuh indexer",s.index?.At,s.index?.Error,s.index?.Events?"Recent finding summaries and totals":"Totals only or awaiting the new sensor"],
+ ["Suricata",s.ids?.At,s.ids?.Error|| (s.ids?.Running===false?"Service stopped":""),"EVE alert metadata and capture counters"],
+ ["Proxmox host",s.pve?.At,s.pve?.Error,"Optional thin pool and snapshot sensor"],
+ ...(s.network??[]).map((n):[string,number,string|undefined,string]=>[n.Name,n.At,n.Warning,n.Host+" · "+(n.Ports?.length??0)+" ports"])];
+ return <><section className="card"><div className="soc-label"><b>Data sources</b><a href="#/sources">Manage connections →</a></div>
+ <p>Connect routers, switches and hypervisors in Integrations. Configure security sensors on their hosts.</p>
+ <a href="https://github.com/a22tech/SOCward/blob/main/deploy/SOC.md" target="_blank" rel="noreferrer">Sensor installation guide ↗</a></section>
+ <div className="soc-grid">{items.map(([name,at,error,desc],i)=><section className="card" key={i}><strong>{name}</strong><p>{desc}</p>
+ <small>{!at?"Awaiting sample":(Date.now()/1000-at>=(i<4?180:900)?"Stale":"Last sample")+" · "+local(at)}</small>{error&&<p className="op-warn">{error}</p>}</section>)}</div></>
+}

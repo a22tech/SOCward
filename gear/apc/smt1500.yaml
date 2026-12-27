@@ -1,0 +1,22 @@
+brand: APC
+model: SMT1500
+name: Smart-UPS 1500
+category: power
+kind: ups
+rank: 96
+u: 0
+mount: desk
+watts: 1000
+va: 1440
+slots:
+  - {id: card, name: SmartSlot, type: smartslot}
+rear:
+  checked: true
+  groups:
+    - {type: usb-b}
+    - {type: console-rj45}
+    - {slot: card, break: true}
+    - {type: nema-5-15r, count: 8, rows: 4, break: true}
+    - {type: cord}
+source: https://www.coloradosos.gov/pubs/elections/VotingSystems/DVS-DemocracySuite517/documentation/APCSMT1500OpsManual.pdf
+seen: manual

@@ -1,0 +1,19 @@
+brand: IceWhale
+model: ZimaBlade
+category: boards
+kind: computer
+rank: 11
+u: 0
+mm: [107, 80, 23]
+mount: board
+slots:
+  - {id: pcie1, name: PCIe slot, type: pcie}
+front:
+  checked: true
+  groups:
+    - {type: mini-dp}
+    - {type: rj45, speed: 1G}
+    - {type: usb-a, speed: 5G}
+    - {type: usb-c, role: power, label: USB-C}
+source: https://www.mbreviews.com/?p=19633
+seen: photo

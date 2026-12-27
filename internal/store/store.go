@@ -1,0 +1,359 @@
+// Package store owns the SQLite database. It is the only package that writes it.
+package store
+
+import (
+	"context"
+	"database/sql"
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log/slog"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/pressly/goose/v3"
+	_ "modernc.org/sqlite" // pure-Go SQLite driver, registers "sqlite"
+)
+
+//go:embed migrations/*.sql
+var migrationFS embed.FS
+
+// Store wraps the database handle.
+type Store struct {
+	db     *sql.DB
+	schema int64 // the schema version after migrating
+}
+
+// extraMigrations are added to the embedded ones: only the upgradetest
+// build uses it (a migration that fails, to test the restore).
+var extraMigrations []*goose.Migration
+
+// Backup is what Open saves before it migrates an existing database (M19,
+// decision 0034): a copy at File, from schema From to To. `rackward
+// rollback` puts it back.
+type Backup struct {
+	File string    `json:"file"`
+	From int64     `json:"from_schema"`
+	To   int64     `json:"to_schema"`
+	At   time.Time `json:"at"`
+	By   string    `json:"by,omitempty"` // the Rackward version that migrated
+}
+
+// BackupFile is where Open copies the database before migrating it, and
+// BackupMeta the record of that copy.
+func BackupFile(path string) string { return path + ".pre-upgrade" }
+
+// BackupMeta is the JSON record next to the copy.
+func BackupMeta(path string) string { return path + ".pre-upgrade.json" }
+
+// AsideFile is where Restore keeps the database it replaces (decision 0131).
+func AsideFile(path string) string { return path + ".before-rollback" }
+
+// ErrNewerSchema: a newer Rackward has migrated the database (decision 0131).
+var ErrNewerSchema = errors.New("this database was last used by a newer version of Rackward")
+
+// Version is the running Rackward version, recorded with a pre-upgrade
+// copy. Set by main.
+var Version = "dev"
+
+// Open opens (creating if needed) the database at path and applies all pending
+// migrations. Parent directories are created with 0750.
+func Open(ctx context.Context, path string, log *slog.Logger) (*Store, error) {
+	if path == "" {
+		return nil, errors.New("store: empty database path")
+	}
+	if dir := filepath.Dir(path); dir != "." {
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			return nil, fmt.Errorf("store: create directory: %w", err)
+		}
+	}
+
+	db, err := sql.Open("sqlite", dsn(path))
+	if err != nil {
+		return nil, fmt.Errorf("store: open %s: %w", path, err)
+	}
+	// SQLite allows one writer at a time; a single connection avoids SQLITE_BUSY
+	// between our own goroutines. Revisit (separate read pool) if reads contend in M3+.
+	db.SetMaxOpenConns(1)
+
+	if err := db.PingContext(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("store: open %s: %w", path, err)
+	}
+
+	s := &Store{db: db}
+	backup, err := s.migrate(ctx, path, log)
+	if err != nil {
+		_ = db.Close()
+		if backup != "" {
+			// Put the database back as it was: the old binary can run on it.
+			if rerr := restore(backup, path); rerr != nil {
+				return nil, fmt.Errorf("%w; restoring the copy %s also failed: %w", err, backup, rerr)
+			}
+			log.Error("migration failed: the database was put back as it was before", "copy", backup, "err", err)
+			return nil, fmt.Errorf("%w (the database was put back as it was; run the previous version, or `rackward rollback`)", err)
+		}
+		return nil, err
+	}
+	if err := s.indexLegacyNoteLinks(ctx); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+// restore copies backup over path, dropping the WAL files of the failed run.
+func restore(backup, path string) error {
+	fi, err := os.Stat(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	for _, f := range []string{path + "-wal", path + "-shm"} {
+		if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return copyFile(backup, path, fi)
+}
+
+// Restore puts the pre-upgrade copy back at path (the service must be
+// stopped) and returns what was restored. The database that was there is kept
+// as AsideFile, so nothing recorded since the upgrade is destroyed.
+func Restore(path string) (*Backup, error) {
+	b, err := ReadBackup(path)
+	if err != nil {
+		return nil, err
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		return nil, fmt.Errorf("store: %w", err)
+	}
+	aside := AsideFile(path)
+	for _, f := range []string{aside, aside + "-wal", aside + "-shm", path + "-shm"} {
+		if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("store: %w", err)
+		}
+	}
+	// The WAL can hold commits the database file doesn't have yet: they stay together.
+	move := func(from, to string) error {
+		if err := os.Rename(from+"-wal", to+"-wal"); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		return os.Rename(from, to)
+	}
+	if err := move(path, aside); err != nil {
+		return nil, fmt.Errorf("store: setting the database aside: %w", err)
+	}
+	if err := copyFile(b.File, path, fi); err != nil {
+		if merr := move(aside, path); merr != nil {
+			return nil, fmt.Errorf("store: %w; the database is in %s: %w", err, aside, merr)
+		}
+		return nil, fmt.Errorf("store: %w", err)
+	}
+	return b, nil
+}
+
+// ReadBackup returns the record of the last pre-upgrade copy of path. The copy
+// is always BackupFile(path): a file name in the record isn't followed.
+func ReadBackup(path string) (*Backup, error) {
+	data, err := os.ReadFile(BackupMeta(path))
+	if err != nil {
+		return nil, fmt.Errorf("store: no pre-upgrade copy recorded: %w", err)
+	}
+	var b Backup
+	if err := json.Unmarshal(data, &b); err != nil {
+		return nil, fmt.Errorf("store: %s: %w", BackupMeta(path), err)
+	}
+	b.File = BackupFile(path)
+	fi, err := os.Lstat(b.File)
+	if err != nil {
+		return nil, fmt.Errorf("store: the pre-upgrade copy is gone: %w", err)
+	}
+	if !fi.Mode().IsRegular() {
+		return nil, fmt.Errorf("store: %s is not a regular file", b.File)
+	}
+	return &b, nil
+}
+
+// copyFile puts a copy of from at to, in one step. owner is the file it
+// replaces: run as root, the copy keeps that file's owner.
+func copyFile(from, to string, owner os.FileInfo) error {
+	in, err := os.OpenFile(from, os.O_RDONLY|syscall.O_NOFOLLOW, 0) //nolint:gosec // G304: the database's own copy, next to it
+	if err != nil {
+		return err
+	}
+	defer func() { _ = in.Close() }()
+	// A new file with a name nobody can prepare (O_EXCL): never one that is there already.
+	out, err := os.CreateTemp(filepath.Dir(to), filepath.Base(to)+".restoring-*")
+	if err != nil {
+		return err
+	}
+	tmp := out.Name()
+	defer func() { _ = os.Remove(tmp) }() // gone already once renamed
+	if owner != nil {
+		keepOwner(out, owner)
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err := out.Sync(); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp, to)
+}
+
+// SchemaVersion is the database's schema version (the newest migration applied).
+func (s *Store) SchemaVersion() int64 { return s.schema }
+
+// SchemaOf reads a database file's schema version without migrating it
+// (`rackward rollback`, `rackward version`). 0 for a new or empty file.
+func SchemaOf(ctx context.Context, path string) (int64, error) {
+	if _, err := os.Stat(path); err != nil {
+		return 0, err
+	}
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = db.Close() }()
+	var v sql.NullInt64
+	err = db.QueryRowContext(ctx, `SELECT max(version_id) FROM goose_db_version WHERE is_applied`).Scan(&v)
+	if err != nil {
+		if strings.Contains(err.Error(), "no such table") {
+			return 0, nil
+		}
+		return 0, err
+	}
+	return v.Int64, nil
+}
+
+// UISettingOf reads one UI setting from a database file without migrating
+// it (check-config, M34). "" for a new file, an old schema or an unset key.
+func UISettingOf(ctx context.Context, path, key string) (string, error) {
+	if _, err := os.Stat(path); err != nil {
+		return "", err
+	}
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = db.Close() }()
+	var v string
+	err = db.QueryRowContext(ctx, `SELECT value FROM ui_setting WHERE key = ?`, key).Scan(&v)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return "", nil
+	case err != nil && strings.Contains(err.Error(), "no such table"):
+		return "", nil
+	}
+	return v, err
+}
+
+// LatestSchema is the newest schema version this binary knows.
+func LatestSchema() int64 {
+	var newest int64
+	entries, _ := fs.ReadDir(migrationFS, "migrations")
+	for _, e := range entries {
+		var n int64
+		if _, err := fmt.Sscanf(e.Name(), "%d_", &n); err == nil && n > newest {
+			newest = n
+		}
+	}
+	for _, m := range extraMigrations {
+		newest = max(newest, m.Version)
+	}
+	return newest
+}
+
+func dsn(path string) string {
+	q := url.Values{}
+	q.Add("_pragma", "foreign_keys(1)")
+	q.Add("_pragma", "journal_mode(WAL)")
+	q.Add("_pragma", "busy_timeout(5000)")
+	q.Add("_pragma", "synchronous(NORMAL)")
+	q.Set("_txlock", "immediate")
+	return "file:" + path + "?" + q.Encode()
+}
+
+// migrate applies pending migrations. On a database that has a schema
+// already, it first copies it (VACUUM INTO) and records the copy: the
+// returned path, so Open can put it back if a migration fails.
+func (s *Store) migrate(ctx context.Context, path string, log *slog.Logger) (string, error) {
+	fsys, err := fs.Sub(migrationFS, "migrations")
+	if err != nil {
+		return "", fmt.Errorf("store: migrations: %w", err)
+	}
+	p, err := goose.NewProvider(goose.DialectSQLite3, s.db, fsys, goose.WithGoMigrations(extraMigrations...))
+	if err != nil {
+		return "", fmt.Errorf("store: migrations: %w", err)
+	}
+	from, err := p.GetDBVersion(ctx)
+	if err != nil {
+		return "", fmt.Errorf("store: migration version: %w", err)
+	}
+	if newest := LatestSchema(); from > newest {
+		return "", fmt.Errorf("store: %w (database schema %d, this version knows up to %d): start the newer version again; to go back to an older one, run `rackward rollback` with the newer version installed", ErrNewerSchema, from, newest)
+	}
+	pending, err := p.HasPending(ctx)
+	if err != nil {
+		return "", fmt.Errorf("store: migrations: %w", err)
+	}
+	backup := ""
+	if pending && from > 0 {
+		if backup, err = s.copyBefore(ctx, path, from, log); err != nil {
+			return "", err
+		}
+	}
+	results, err := p.Up(ctx)
+	if err != nil {
+		return backup, fmt.Errorf("store: migrate: %w", err)
+	}
+	for _, r := range results {
+		log.Info("applied migration", "version", r.Source.Version, "file", r.Source.Path, "took", r.Duration)
+	}
+	v, err := p.GetDBVersion(ctx)
+	if err != nil {
+		return "", fmt.Errorf("store: migration version: %w", err)
+	}
+	s.schema = v
+	log.Debug("database ready", "schema_version", v)
+	return "", nil
+}
+
+// copyBefore copies the database before a migration and records the copy.
+func (s *Store) copyBefore(ctx context.Context, path string, from int64, log *slog.Logger) (string, error) {
+	file := BackupFile(path)
+	if err := os.Remove(file); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "", fmt.Errorf("store: pre-upgrade copy: %w", err)
+	}
+	if _, err := s.db.ExecContext(ctx, `VACUUM INTO ?`, file); err != nil {
+		return "", fmt.Errorf("store: pre-upgrade copy: %w", err)
+	}
+	meta, _ := json.MarshalIndent(Backup{File: file, From: from, To: LatestSchema(), At: time.Now().UTC(), By: Version}, "", "  ")
+	if err := os.WriteFile(BackupMeta(path), append(meta, '\n'), 0o600); err != nil {
+		return "", fmt.Errorf("store: pre-upgrade copy: %w", err)
+	}
+	log.Info("copied the database before migrating it", "copy", file, "from_schema", from, "to_schema", LatestSchema())
+	return file, nil
+}
+
+// Ping checks the database is reachable (used by /healthz).
+func (s *Store) Ping(ctx context.Context) error { return s.db.PingContext(ctx) }
+
+// DB exposes the handle for packages in this module's store layer and tests.
+func (s *Store) DB() *sql.DB { return s.db }
+
+// Close closes the database.
+func (s *Store) Close() error { return s.db.Close() }

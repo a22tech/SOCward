@@ -1,0 +1,12 @@
+[
+  {
+    "key": "attention",
+    "label": "Needs attention",
+    "format": "attention",
+    "value": {
+      "max": 5,
+      "stalled": true,
+      "app_messages": true
+    }
+  }
+]

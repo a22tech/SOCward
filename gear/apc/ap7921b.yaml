@@ -1,0 +1,18 @@
+brand: APC
+model: AP7921B
+category: power
+kind: pdu
+netbox: apc-ap7921b
+rank: 98
+u: 1
+mm: [445, 108, 44]
+mount: rack19
+front:
+  checked: true
+  groups:
+    - {type: cord}
+    - {type: c13, count: 8}
+    - {type: rj45, speed: 100M, role: mgmt}
+    - {type: console-rj12, below: true}
+source: https://andovercg.com/datasheets/apc-switched-rack-PDUs-AP7921B.pdf
+seen: datasheet

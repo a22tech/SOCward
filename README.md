@@ -1,2 +1,34 @@
+<p align="center"><img src="web/public/socward.svg" width="82" alt="SOCward shield"></p>
+
 # SOCward
-A self-hosted security dashboard for home labs. Connect network topology, firewall policies, Wazuh findings, Suricata alerts and Proxmox health. Based on Rackward.
+
+**Security monitoring for a home lab, with the network map one click away.** A self-hosted dashboard built on [Rackward](https://github.com/Bestbow35/rackward). Follow an IDS alert to an asset, its switch port and the firewall policies around it.
+
+[Installation and migration](LAB.md) · [Sensor guide](deploy/SOC.md) · [Changelog](CHANGELOG.md) · [Linux builds](https://github.com/a22tech/SOCward/actions/workflows/lab.yml)
+
+## Start with the Security center
+
+| View | What you can investigate |
+| --- | --- |
+| Overview | Priority signals, source freshness and links between devices |
+| Investigate | Search recent signals by host, IP, source or rule, then inspect matching inventory and configurations |
+| Security | Suricata capture, Wazuh agent status, findings, alert totals and vulnerability counts |
+| Network | OpenWrt zone rules, changes, Cisco MAC tables by VLAN, port rates, PoE and wireless station data where available |
+| Infrastructure | Proxmox guests, filesystem capacity and forecasts, backups, TLS, optional storage and snapshots |
+| Devices | Asset context, dependencies, sensor matches and network paths |
+| Integrations | Reporting status, errors, setup instructions and connection management |
+| Wallboard | Full-screen operations view |
+
+The original discovery, inventory, topology, racks, service checks, logs and configuration history remain available. Existing start pages and navigation choices are preserved.
+
+## Data boundaries
+
+Keep the dashboard on a trusted network behind authenticated access. Security center requires a password session. Use read-only credentials and verified TLS. Sensors send selected metadata, including private IPs and rule names, to your own server. External notification destinations are optional.
+
+The investigation queue is a sampled 24-hour view, not an archive. Priorities are display hints. IP and name matches can be ambiguous. Check the original logs and firewall evaluation before responding. SOCward does not isolate endpoints or change firewall rules.
+
+## Provenance
+
+Derived from [Bestbow35/Rackward v1.20.0](https://github.com/Bestbow35/rackward/tree/v1.20.0) via [a22tech/rackward lab.6](https://github.com/a22tech/rackward/commit/bf9cc3cd5635bc2a174ef059b47573b270712272). Modified by a22tech on 2026-12-27. SOCward is independent of the upstream maintainers. Upstream names remain in compatibility paths, notices and historical documentation.
+
+Distributed under the [GNU Affero General Public License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.txt). Provide users of a modified network deployment with the corresponding source.

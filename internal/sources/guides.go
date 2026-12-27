@@ -1,0 +1,840 @@
+package sources
+
+// Step-by-step setup guides shown next to the "Add a source" form (decision
+// 0027). Every source kind with a registered collector must have a guide and a
+// category here: TestEveryKindHasAGuide fails otherwise, so a new collector
+// can't ship without telling people how to set it up. Keep each guide in step
+// with its section of docs/setup-guide.md (the long form, with verify commands).
+
+// Guide is how to get a source working, in the order a person does it.
+type Guide struct {
+	// Needs: what to have ready before starting.
+	Needs []string `json:"needs"`
+	// Steps: what to do on the device, then in Rackward.
+	Steps []GuideStep `json:"steps"`
+	// More: further setup under its own heading, for what the source shows only
+	// after steps on other machines (decision 0049).
+	More []GuideSection `json:"more,omitempty"`
+	// Check: how to tell the access is read-only.
+	Check string `json:"check,omitempty"`
+	// Tips: common problems and what they mean.
+	Tips []string `json:"tips,omitempty"`
+	// Doc: the setup guide section with the full version.
+	Doc string `json:"doc"`
+}
+
+// GuideSection is a titled list of further steps.
+type GuideSection struct {
+	Title string      `json:"title"`
+	Intro string      `json:"intro,omitempty"`
+	Steps []GuideStep `json:"steps"`
+}
+
+// GuideStep is one step; Code is a command or snippet to copy, if any.
+type GuideStep struct {
+	Text string `json:"text"`
+	Code string `json:"code,omitempty"`
+}
+
+// Category groups source kinds on the Sources page, in the order people add them.
+type Category struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Help  string `json:"help"`
+}
+
+// Categories, in the order to set them up: the network first (it places
+// everything), then what runs on it.
+var Categories = []Category{
+	{ID: "network", Label: "Network: routers, switches and Wi-Fi",
+		Help: "Start here. These give Rackward the map: every device, every port and which cable goes where."},
+	{ID: "servers", Label: "Servers and virtual machines",
+		Help: "Your hypervisors and container hosts. Rackward finds the VMs and containers on them, their addresses and the web apps they run (Services, Home and Media build on this)."},
+	{ID: "storage", Label: "NAS and storage",
+		Help: "Disks, pools, shares and the apps on your NAS, with health alerts when a disk or pool has trouble."},
+	{ID: "proxies", Label: "Domains, reverse proxies and tunnels",
+		Help: "Every name your proxy serves, the certificate behind it (with expiry alerts) and the path from the name to the switch port."},
+	{ID: "power", Label: "Power: UPSes, PDUs, smart plugs and server controllers",
+		Help: "What each device draws, what it costs a month, and what happens in a power cut: battery, runtime, what each UPS powers and the order things shut down. Optional: nothing else depends on it."},
+	{ID: "backups", Label: "Backups",
+		Help: "Proxmox and TrueNAS backups are read with their sources. Add a backup server or a backup script's status file here: Rackward lists every guest and dataset without a recent copy."},
+}
+
+// kindInfo is a kind's category and the one line about what it adds.
+type kindInfo struct {
+	Category string
+	Adds     string
+	Guide    Guide
+}
+
+const (
+	stepTest = "In Rackward: fill in the form and press Test: it reads the source once, shows what it found and any warnings about what it couldn't read. Then Save: the next scan starts right away."
+)
+
+var guides = map[string]kindInfo{
+	"nut": {Category: "power",
+		Adds: "Every UPS a Network UPS Tools server watches (a UPS on USB to your NAS, Proxmox host or a Pi): on battery or mains, charge, runtime, load and watts, and the machines set to shut down on its signal. A power cut is noticed within seconds.",
+		Guide: Guide{
+			Needs: []string{
+				"NUT's server (upsd) running on the machine the UPS is plugged into, listening on the network (port 3493). TrueNAS, Synology, Unraid and OPNsense have it built in (their UPS service); on Debian or Proxmox: apt install nut.",
+				"The address of that machine.",
+				"The Rackward host must reach TCP 3493.",
+			},
+			Steps: []GuideStep{
+				{Text: "Debian, Ubuntu or Proxmox only: install NUT and describe a USB UPS in /etc/nut/ups.conf, if it isn't there yet (usbhid-ups covers most):", Code: "apt install nut\ncat >> /etc/nut/ups.conf <<'EOF'\n[ups]\n  driver = usbhid-ups\n  port = auto\nEOF"},
+				{Text: "Same systems: in /etc/nut/nut.conf set this line (replacing MODE=none), or the server doesn't start:", Code: "MODE=netserver"},
+				{Text: "Let upsd answer on the network, not only on localhost (TrueNAS, Synology: enable \"network UPS server\" / \"Enable network UPS server\" and allow the Rackward host). On Debian, in /etc/nut/upsd.conf:",
+					Code: "LISTEN 0.0.0.0 3493"},
+				{Text: "Restart it, then check from the Rackward host that it lists the UPS (upsc is in the nut-client package):",
+					Code: "systemctl restart nut-server\nupsc -l <nut-host>"},
+				{Text: "In Rackward: Address is the NUT host (add :port if it isn't 3493). No account is needed: reading is open in NUT."},
+				{Text: stepTest},
+			},
+			Check: "Rackward sends only LIST UPS, LIST VAR, LIST CLIENT and GET VAR. It never logs in, so it can't run a UPS command (shutdown, beeper, test) or change a setting: those need a NUT user with \"actions\" or \"instcmds\", which Rackward doesn't have.",
+			Tips: []string{
+				"\"DRIVER-NOT-CONNECTED\": upsd runs but the UPS driver doesn't. Check ups.conf and the USB cable, then run upsdrvctl start (or reboot).",
+				"Connection refused: upsd listens on 127.0.0.1 only (LISTEN in upsd.conf), or a firewall blocks TCP 3493.",
+				"\"clients … ACCESS-DENIED\": an older NUT answers LIST CLIENT only after a login; everything else still works, only the shutdown list on the Power page stays empty.",
+				"The same UPS read here and over its network card (SNMP) shows once when both report its serial.",
+			},
+			Doc: "§14g Power and UPS",
+		}},
+	"smartplug": {Category: "power",
+		Adds: "One smart plug with a power meter (Shelly or Tasmota): what the thing plugged into it draws, its energy counter and whether the relay is on.",
+		Guide: Guide{
+			Needs: []string{
+				"A Shelly (Gen1, Plus/Pro Gen2, Gen3) or a plug running Tasmota, on your network, with a fixed address (a DHCP reservation).",
+				"Its password, if you set one in its web page.",
+				"The Rackward host must reach TCP 80 on the plug.",
+			},
+			Steps: []GuideStep{
+				{Text: "Open the plug's own web page once (http://<plug-ip>) to check it answers there, not only in the vendor's app or cloud."},
+				{Text: "Optional, from the Rackward host: check what it reports.",
+					Code: "curl http://<plug-ip>/shelly\ncurl 'http://<plug-ip>/cm?cmnd=Status%200'"},
+				{Text: "In Rackward: Address is http://<plug-ip>. Leave Type on auto unless it guesses wrong. Shelly: the user is admin; Tasmota: the web admin's password, if any."},
+				{Text: stepTest},
+				{Text: "On the Power page, say what the plug powers (Power → the plug → What's on it), so its watts count for that device."},
+			},
+			Check: "Rackward reads Shelly's status pages and runs exactly one Tasmota command, Status 0 (read-only); the code can send no other. It can't switch the relay. Plugs have no read-only account, so keep the password to Rackward's source only.",
+			Tips: []string{
+				"\"not a Tasmota answer (and not a Shelly)\": the address is another device, or choose the Type by hand.",
+				"401: a password is set on the plug; fill it in (Shelly Gen2+ uses digest auth with user admin).",
+				"\"the plug has no power meter\": a plug without metering (Shelly Plug without PM, a Sonoff Basic): only on/off is shown.",
+				"Plugs answer over plain HTTP only: keep them on a trusted network or VLAN.",
+			},
+			Doc: "§14g Power and UPS",
+		}},
+	"redfish": {Category: "power",
+		Adds: "A server's management controller (Dell iDRAC, HPE iLO, Lenovo XClarity, Supermicro, ASRock Rack…) over Redfish: what the server draws, its temperatures, fans and power supplies (with health alerts), and whether it's on, even when its OS is down.",
+		Guide: Guide{
+			Needs: []string{
+				"The controller's address (https://<idrac-ip>) and an administrator login to its web page, to create a read-only account.",
+				"Redfish on the controller: iDRAC 7/8 with firmware 2.40 or later, iDRAC 9, iLO 4 (2.30+) / 5 / 6, Supermicro X10 and later, most others since 2016.",
+				"The Rackward host must reach TCP 443 on the controller (its own network address, not the server's).",
+			},
+			Steps: []GuideStep{
+				{Text: "Create a read-only account. iDRAC: iDRAC Settings → Users → Local Users → Add, role Read Only (or the privilege Login only). iLO: Administration → User Administration → New, tick only \"Login\". Supermicro: Users → Add, privilege User. Or with Dell's racadm, replacing <n> with a free slot (racadm get iDRAC.Users.3.UserName shows an empty name when slot 3 is free):",
+					Code: "racadm set iDRAC.Users.<n>.UserName rackward\nracadm set iDRAC.Users.<n>.Password '<password>'\nracadm set iDRAC.Users.<n>.Privilege 0x1\nracadm set iDRAC.Users.<n>.Enable 1"},
+				{Text: "Check from the Rackward host that the account reads (curl asks for the password):",
+					Code: "curl -sk -u rackward https://<idrac-ip>/redfish/v1/Systems"},
+				{Text: "In Rackward: Address is https://<controller-ip>, with that account. Rackward ticks \"Don't verify the TLS certificate\" for the controller's self-signed one."},
+				{Text: stepTest},
+			},
+			Check: "A Read Only / Login-only account can't power the server on or off, change BIOS settings or mount media; the controller refuses it. Rackward also sends only GET requests with basic auth (it opens no session).",
+			Tips: []string{
+				"\"protocol version not supported\": the controller's firmware only speaks old TLS. Update it.",
+				"\"HTTP 404\" on /redfish/v1: Redfish is turned off (iDRAC: iDRAC Settings → Services → Redfish) or the firmware is too old.",
+				"\"the account was refused (401)\": the user or password is wrong, or Redfish is off for it (iDRAC: the user needs the Redfish interface allowed on older firmware).",
+				"Slow answers: controllers take a second or two per page; one read is about fifteen pages.",
+				"The server shows once: Rackward merges it with what the OS's own source reports by its network cards' addresses.",
+			},
+			Doc: "§14g Power and UPS",
+		}},
+	"pbs": {Category: "backups",
+		Adds: "Your Proxmox Backup Server: datastores and how full they are, the newest backup of every guest and host (it counts for the Proxmox guest it came from), verify, prune, sync and garbage-collection jobs, and failed backups.",
+		Guide: Guide{
+			Needs: []string{
+				"A shell on the backup server as root (Administration → Shell in its web UI works).",
+				"Its address: https://<pbs-ip>:8007.",
+				"The Rackward host must reach TCP 8007.",
+			},
+			Steps: []GuideStep{
+				{Text: "Create a user and an API token, both with the read-only Audit role:",
+					Code: "proxmox-backup-manager user create rackward@pbs --comment \"Rackward read-only\"\nproxmox-backup-manager acl update / Audit --auth-id rackward@pbs\nproxmox-backup-manager user generate-token rackward@pbs rackward\nproxmox-backup-manager acl update / Audit --auth-id 'rackward@pbs!rackward'"},
+				{Text: "Copy the token's value (a UUID) from the output. It's shown only once."},
+				{Text: "In Rackward: Token ID is rackward@pbs!rackward, Token secret is the UUID. Rackward ticks \"Don't verify the TLS certificate\" for the server's default self-signed one."},
+				{Text: stepTest},
+			},
+			Check: "Audit holds only Datastore.Audit and Sys.Audit: the token can list backups and jobs, never read their contents, start a job or delete anything. Rackward also sends GET requests only.",
+			Tips: []string{
+				"Lost the token's value: delete the token (Configuration → Access Control → API Token) and run the last two lines again.",
+				"401: the token ID or secret is wrong (the ID includes \"!rackward\"; the separator before the secret is a colon).",
+				"403 or an empty list: the token's ACL is missing (tokens don't inherit the user's): run the last line again.",
+				"A guest's PBS backups count for the Proxmox guest when the backup's comment is the guest's name, which is Proxmox's default notes template ({{guestname}}).",
+			},
+			Doc: "§14d Backups",
+		}},
+	"backup_status": {Category: "backups",
+		Adds: "Backups made by a script (restic, Borg, anything else): the newest copy of each host, and failed runs when the script reports them.",
+		Guide: Guide{
+			Needs: []string{
+				"A backup script you can add one line to, and somewhere Rackward can read its output: a web server, or a path on the Rackward host.",
+			},
+			Steps: []GuideStep{
+				{Text: "restic: after each backup, write the snapshot list where Rackward can read it:",
+					Code: "restic snapshots --json > /var/www/html/restic-status.tmp && mv /var/www/html/restic-status.tmp /var/www/html/restic-status.json"},
+				{Text: "Borg: the same with borg list:",
+					Code: "borg list --json \"$BORG_REPO\" > /var/www/html/borg-status.tmp && mv /var/www/html/borg-status.tmp /var/www/html/borg-status.json"},
+				{Text: "To report failures too, write Rackward's own format instead (one job per backup; status ok, warning or failed):",
+					Code: "{\"rackward_backup_status\": 1, \"jobs\": [{\"name\": \"nightly\", \"host\": \"web-01\", \"tool\": \"restic\",\n  \"last_run\": \"2026-11-26T02:00:00Z\", \"status\": \"failed\", \"error\": \"repository locked\",\n  \"last_success\": \"2026-11-25T02:00:00Z\"}]}"},
+				{Text: "In Rackward: the file's address (http://<host>/restic-status.json) or file:///path on the Rackward host."},
+				{Text: stepTest},
+			},
+			Check: "Rackward only reads the file. It never talks to the repository, and needs no repository password.",
+			Tips: []string{
+				"A file:// path under /home or /tmp isn't found: the installed service can't see those. Put the file elsewhere, such as /var/lib/backup/.",
+				"It fails only sometimes: Rackward read a half-written file. Write to a temporary name, then mv it into place, as above.",
+				"Test shows backup copies or jobs, not devices: that's expected for this source.",
+				"\"not a restic, Borg or Rackward status file\": the file is empty or something else; open it in a browser.",
+				"A file:// path must be readable by the rackward user (the systemd unit runs as it).",
+				"restic and Borg list only backups that worked: a run that fails shows as the copy getting old, not as a failure. Use Rackward's format to report failures.",
+			},
+			Doc: "§14d Backups",
+		}},
+	"unifi": {Category: "network",
+		Adds: "Every UniFi switch, access point and gateway, their ports, PoE and VLANs, the cables between them (LLDP), every client and the port it's on, and the site's networks: subnets, VLANs, DHCP ranges, reservations and port forwards. Each device's firmware, and newer firmware the controller offers. Each access point's radios and how well it hears each wireless client, for the floor plans' Wi-Fi coverage.",
+		Guide: Guide{
+			Needs: []string{
+				"The address of your UniFi OS console (UDM, UCG, Cloud Key) or self-hosted Network application.",
+				"An admin login to the console, to create a read-only account.",
+				"The Rackward host must reach it: TCP 443 (a console) or 8443 (a self-hosted application).",
+			},
+			Steps: []GuideStep{
+				{Text: "In the UniFi console open Admins & Users → Add Admin."},
+				{Text: "Tick \"Restrict to local access only\", set the username (e.g. rackward) and a strong password."},
+				{Text: "Set the Network role to View Only. No other app needs access."},
+				{Text: "Leave MFA off for this account: an API login can't answer a one-time code."},
+				{Text: "In Rackward: the address is https://<console-ip> (self-hosted: https://<host>:8443). Type is unifi-os for a console, controller for a self-hosted application. Fill in the username and password and leave API key empty."},
+				{Text: "Site stays \"default\" for the first site. For another one, open it in the browser and copy the code after /network/ or /site/ in the address bar (not the name you gave the site)."},
+				{Text: stepTest},
+			},
+			Check: "The account must not be a super admin: in Admins & Users its role shows View Only.",
+			Tips: []string{
+				"\"HTTP 404\" on login: the Type is wrong for this address (unifi-os / controller).",
+				"\"HTTP 429\": the console limits sign-ins after failed ones. Wait a few minutes, then Test again.",
+				"The login works but stat/device fails: the Site code is wrong, or the account has no role in Network.",
+				"A ui.com cloud account doesn't work: create the local one above.",
+				"\"is_super=true\" in the Test result: the account is a super admin. Set its Network role to View Only.",
+				"The API key field is an alternative to the password that hasn't been tried on a real console: use the account.",
+				"401 / \"login failed\": wrong password, or MFA is on for the account.",
+				"Self-signed certificate (the default): Rackward ticks \"Don't verify the TLS certificate\" once you've typed the address.",
+				"No networks or port VLANs on the IP addresses page: the account can't read the network settings (rest/networkconf). View Only can; a custom role may not.",
+			},
+			Doc: "§3 UniFi Network",
+		}},
+	"mikrotik": {Category: "network",
+		Adds: "A MikroTik router or switch on RouterOS 7: ports, bonds, the MAC table, LLDP neighbours (confirmed cables), IP addresses, LACP partners, bridge VLANs, and the RouterOS / RouterBOOT update its last check found.",
+		Guide: Guide{
+			Needs: []string{
+				"RouterOS v7 with the REST API (it comes with www-ssl, the HTTPS service).",
+				"A terminal (WinBox or SSH) on the device as an admin.",
+				"The IP address of the Rackward host, to allow only it.",
+				"The Rackward host must reach TCP 443 on the device.",
+			},
+			Steps: []GuideStep{
+				{Text: "Create a read-only group and user, allowed only from the Rackward host (keep the quotes around the password):",
+					Code: "/user group add name=rackward-ro policy=read,api,rest-api\n/user add name=rackward group=rackward-ro password=\"<strong>\" address=<rackward-ip>/32"},
+				{Text: "Turn on HTTPS for the REST API (a self-signed certificate is fine). If you also use WebFig over HTTPS, add your computer: address=<rackward-ip>/32,<your-ip>/32",
+					Code: "/certificate add name=rackward-ca common-name=rackward-ca key-usage=key-cert-sign,crl-sign\n/certificate sign rackward-ca\n/certificate add name=rest common-name=<router-ip> subject-alt-name=IP:<router-ip>\n/certificate sign rest ca=rackward-ca\n/ip service set www-ssl certificate=rest disabled=no address=<rackward-ip>/32"},
+				{Text: "Turn on LLDP on every port, so cables are confirmed from both ends:",
+					Code: "/ip neighbor discovery-settings set discover-interface-list=all protocol=cdp,lldp,mndp"},
+				{Text: "Optional, for the Updates page: System → Packages → Check For Updates (Rackward reads the last result and never starts a check)."},
+				{Text: "In Rackward: the address is https://<router-ip>. Rackward ticks \"Don't verify the TLS certificate\" for the self-signed one."},
+				{Text: stepTest},
+			},
+			Check: "The group has only read, api and rest-api: Rackward can't change anything with it.",
+			Tips: []string{
+				"401: wrong password, or the request doesn't come from the address allowed on the user (/user print detail).",
+				"A timeout from the WAN side: the router's firewall drops it. Add an input rule that accepts TCP 443 from the Rackward host, above the drop rules.",
+				"\"monitor-slaves … not read\": bonds to hosts without LLDP can't be linked to their ports.",
+				"A switch on SwitchOS (not RouterOS)? Use \"MikroTik SwitchOS\" instead.",
+				"Connection refused: www-ssl is off, or its address list doesn't include the Rackward host.",
+			},
+			Doc: "§4 MikroTik RouterOS",
+		}},
+	"swos": {Category: "network",
+		Adds: "A MikroTik switch on SwitchOS: ports and link speed, the MAC table (which device is on which port), LAGs and their LACP partners, SFP modules and each port's VLANs.",
+		Guide: Guide{
+			Needs: []string{
+				"The switch's address and its admin password (SwitchOS has one account only).",
+				"The Rackward host must reach TCP 80 on the switch.",
+			},
+			Steps: []GuideStep{
+				{Text: "SwitchOS ships with a blank admin password. Open the switch's web page → System tab, and set a strong one."},
+				{Text: "On the same tab, set Allow From: SwitchOS is plain HTTP, so this is its main protection. It takes one address or one network (like 10.0.0.0/24). Make sure both the Rackward host and your own computer are inside it, or you lock yourself out."},
+				{Text: "Optional, from the Rackward host: 401 means a password is set, 200 means it's still blank.", Code: "curl -s -o /dev/null -w '%{http_code}\\n' --digest -u 'admin:' http://<switch-ip>/link.b"},
+				{Text: "In Rackward: the address is http://<switch-ip>, user admin, the password you set."},
+				{Text: stepTest},
+			},
+			Check: "SwitchOS has no read-only accounts. Rackward only ever sends GET requests to it.",
+			Tips: []string{
+				"SwitchOS has no LLDP: cables are worked out from the MAC tables on both ends, so add the devices around it (router, servers) too.",
+				"401: wrong password. Timeout: Allow From doesn't include the Rackward host.",
+				"Its backup file (System → Backup) is read every cycle for the Configs page. It holds the admin password and the SNMP community: both are masked the moment it's read.",
+			},
+			Doc: "§5 MikroTik SwitchOS",
+		}},
+	"openwrt": {Category: "network",
+		Adds: "An OpenWrt router: its ports, VLANs and networks, the WAN and its state, the ARP table (which hosts are on each network), DHCP leases, port forwards, UPnP mappings, WireGuard servers and peers. Alerts when a VPN tunnel drops or stops answering.",
+		Guide: Guide{
+			Needs: []string{
+				"OpenWrt 21.02 or newer with LuCI (it provides the /ubus endpoint Rackward reads).",
+				"SSH to the router as root, once, to create a read-only login.",
+				"The Rackward host must reach the router's web port (TCP 80 or 443). Its IP address is the <rackward-ip> in the commands.",
+			},
+			Steps: []GuideStep{
+				{Text: "Create a read-only ACL that names exactly what Rackward reads:",
+					Code: "cat > /usr/share/rpcd/acl.d/rackward.json <<'EOF'\n{\n  \"rackward-read\": {\n    \"description\": \"Rackward: read-only\",\n    \"read\": {\n      \"ubus\": {\n        \"system\": [\"board\"],\n        \"network.interface\": [\"dump\"],\n        \"network.device\": [\"status\"],\n        \"uci\": [\"get\"],\n        \"luci-rpc\": [\"getDHCPLeases\", \"getHostHints\"],\n        \"luci.wireguard\": [\"getWgInstances\"],\n        \"luci.upnp\": [\"get_status\"],\n        \"file\": [\"read\"]\n      },\n      \"uci\": [\"network\", \"firewall\", \"dhcp\", \"upnpd\", \"system\", \"wireless\", \"dropbear\", \"uhttpd\"],\n      \"file\": { \"/proc/net/arp\": [\"read\"] }\n    }\n  }\n}\nEOF"},
+				{Text: "Add a login that has only that ACL, for reading (no write list). uhttpd -m turns the password into a hash. Run this once (again adds a second login), and use a password without a single quote:",
+					Code: "uci add rpcd login\nuci set rpcd.@login[-1].username='rackward'\nuci set rpcd.@login[-1].password=\"$(uhttpd -m 'a-long-password')\"\nuci add_list rpcd.@login[-1].read='rackward-read'\nuci commit rpcd\n/etc/init.d/rpcd restart"},
+				{Text: "If Rackward reaches the router from its WAN side (a router VM, or Rackward on the upstream network), allow only the Rackward host to its web port:",
+					Code: "uci add firewall rule\nuci set firewall.@rule[-1].name='rackward-read'\nuci set firewall.@rule[-1].src='wan'\nuci set firewall.@rule[-1].src_ip='<rackward-ip>'\nuci set firewall.@rule[-1].proto='tcp'\nuci set firewall.@rule[-1].dest_port='80 443'\nuci set firewall.@rule[-1].target='ACCEPT'\nuci commit firewall\nservice firewall restart"},
+				{Text: "In Rackward: the address is http://<router-ip> (https:// with luci-ssl; Rackward ticks \"Don't verify the TLS certificate\" for its self-signed one), user rackward and the password."},
+				{Text: stepTest},
+			},
+			More: []GuideSection{{
+				Title: "Optional: devices behind this router",
+				Intro: "If Rackward sits on the router's WAN side, it sees the LAN's hosts through the router but can't check their services until it can reach them.",
+				Steps: []GuideStep{
+					{Text: "On the router, let only the Rackward host open connections into the LAN:", Code: "uci add firewall rule\nuci set firewall.@rule[-1].name='rackward-monitor'\nuci set firewall.@rule[-1].src='wan'\nuci set firewall.@rule[-1].dest='lan'\nuci set firewall.@rule[-1].src_ip='<rackward-ip>'\nuci set firewall.@rule[-1].proto='tcp'\nuci set firewall.@rule[-1].target='ACCEPT'\nuci commit firewall\nservice firewall reload"},
+					{Text: "On the Rackward host (or your main router), add a route to that LAN through the router's WAN address. This command lasts until a reboot: also save it in your network settings.", Code: "ip route add <lan-subnet> via <router-wan-ip>"},
+					{Text: "If the router forwards ports from its WAN, limit each forward to the WAN address (src_dip). Otherwise they answer for the LAN's addresses too, and Rackward lists services that aren't there."},
+				},
+			}},
+			Check: "The login has a read list and no write list: rpcd refuses every call that changes something. Rackward also sends only the calls in the ACL above, and writes a warning to its log if the login can write.",
+			Tips: []string{
+				"\"login refused\": the login isn't in /etc/config/rpcd, or rpcd wasn't restarted after adding it.",
+				"\"permission denied\" on one part: that call is missing from the ACL file (restart rpcd after editing it). Rackward reads the rest.",
+				"Connection refused or a timeout from the WAN side: the firewall rule above. 404 on /ubus: LuCI isn't installed (opkg install luci, or apk add luci).",
+				"WireGuard peers show without their live state unless luci-proto-wireguard is installed.",
+				"UPnP mappings need luci-app-upnp (its ubus object luci.upnp). Without miniupnpd installed, UPnP simply isn't listed.",
+				"The network config holds WireGuard private keys and PPPoE passwords: Rackward masks them as soon as the answer arrives (the config history keeps settings, never secrets), so they are never stored or logged.",
+				"system, wireless, dropbear and uhttpd in the ACL are for the config history (Configs page). rpcd is left out on purpose: it holds this login's password hash.",
+			},
+			Doc: "§5a OpenWrt",
+		}},
+	"opnsense": {Category: "network",
+		Adds: "An OPNsense firewall: interfaces and VLANs, each gateway's state (alerts when the WAN is down), the ARP table, DHCP leases, port forwards, WireGuard and OpenVPN peers.",
+		Guide: Guide{
+			Needs: []string{
+				"OPNsense 24.1 or newer (port forwards need 26.1: older versions have no API for them).",
+				"An admin login to the web GUI.",
+				"The Rackward host must reach the web GUI (TCP 443, or your port).",
+			},
+			Steps: []GuideStep{
+				{Text: "System → Access → Groups → Add: name rackward. Under Assigned Privileges tick only: Dashboard (all), Status: Interfaces, Status: Gateways, Interfaces: Other Types: VLAN, Diagnostics: ARP Table, Status: DHCP leases (or Services: Dnsmasq DNS/DHCP / Kea DHCP: Leases, whichever serves DHCP), Firewall: NAT: Port Forward, VPN: WireGuard, Status: OpenVPN."},
+				{Text: "System → Access → Users → Add: name rackward, a long random password, member of the rackward group only. Save."},
+				{Text: "Edit the user → API keys → + : a file downloads with two lines, key=… and secret=…. It's the only copy: paste each into its own field."},
+				{Text: "In Rackward: the address is https://<firewall-ip>, the key and the secret. Rackward ticks \"Don't verify the TLS certificate\" for the default self-signed one."},
+				{Text: stepTest},
+			},
+			Check: "Rackward sends GET requests only (OPNsense changes go through POST), and the user can open only the pages above. A part the user can't read is listed under the Test result; the rest still works.",
+			Tips: []string{
+				"401: wrong key or secret, or the user is disabled.",
+				"A timeout and Rackward is on the WAN side: add a WAN rule that lets only the Rackward host reach the web GUI port. On a private WAN, also untick Block private networks on the WAN interface.",
+				"\"not allowed\" on one part: add the privilege named next to it to the rackward group.",
+				"\"forwards: not on this router\": OPNsense before 26.1 has no API for port forwards.",
+				"Config history (optional): config.xml needs Diagnostics: Configuration History. That page can also revert the configuration, so it's not in the steps: add it only if you want OPNsense's config versions on the Configs page. Secrets are masked before anything is kept.",
+			},
+			Doc: "§5b OPNsense",
+		}},
+	"fritzbox": {Category: "network",
+		Adds: "A FRITZ!Box: every device it knows (name, address, Wi-Fi or cable, online or not) for the map, DHCP leases, firmware updates on the Updates page, and the internet connection's state (alerts when it's down).",
+		Guide: Guide{
+			Needs: []string{
+				"A FRITZ!Box with FRITZ!OS 7.x or 8.x, and its admin login (to make the user below).",
+				"The Rackward host must reach the box on TCP 49000 (or 49443 for https).",
+			},
+			Steps: []GuideStep{
+				{Text: "Home Network → Network → Network Settings: tick Allow access for applications (that's TR-064), and for the internet connection's state also Transmit status information over UPnP. Apply."},
+				{Text: "System → FRITZ!Box Users → Add User: name rackward, a long random password. Under rights, untick everything: no internet access, no FRITZ!Box settings, no voice messages or call list, no Smart Home, no NAS. Apply (the box may ask you to confirm on a phone or with a button)."},
+				{Text: "In Rackward: the address is http://<box-ip> (Rackward talks to TR-064 on port 49000 by itself), user rackward and the password. For https://<box-ip> Rackward uses port 49443 and the box's self-signed certificate: tick \"Don't verify the TLS certificate\"."},
+				{Text: stepTest},
+			},
+			Check: "The user has no rights, so the box refuses it every setting. Rackward sends only the reads the box allows a user with no rights (the device list and the firmware state) and the UPnP status, never an action that changes something; anything else is refused before it leaves Rackward.",
+			Tips: []string{
+				"\"refused the login\": wrong username or password. After a few wrong tries the box answers 503 for a while: wait a minute.",
+				"\"TR-064 isn't answering\" or connection refused on port 49000: Allow access for applications is off.",
+				"\"wan: turn on … Transmit status information over UPnP\": the internet connection's state is read only with that ticked. The rest works without it.",
+				"Port forwards, DHCP ranges and Wi-Fi settings aren't read: the box shows them only to users with the FRITZ!Box settings right, which can also change them.",
+				"Devices the box hasn't seen for a while are listed by the box but not added to the map; DHCP leases are kept for all.",
+				"A FRITZ!Repeater or a second FRITZ!Box in mesh mode is a device of its own: add it as a source too to read the devices on it.",
+			},
+			Doc: "§5e FRITZ!Box",
+		}},
+	"pfsense": {Category: "network",
+		Adds: "A pfSense firewall: interfaces and VLANs, each gateway's state (alerts when the WAN is down), the ARP table, DHCP leases, port forwards, WireGuard and OpenVPN peers.",
+		Guide: Guide{
+			Needs: []string{
+				"pfSense CE or Plus. pfSense has no API of its own: the first step installs the REST API package v2.",
+				"An admin login to the web GUI.",
+				"The Rackward host must reach the web GUI (TCP 443, or your port).",
+			},
+			Steps: []GuideStep{
+				{Text: "Install the package: Diagnostics → Command Prompt (or SSH). The file name carries your pfSense version: change 2.8.1 to yours (github.com/pfrest/pfSense-pkg-RESTAPI/releases lists them). pfSense Plus uses pkg-static -C /dev/null add.", Code: "pkg-static add https://github.com/pfrest/pfSense-pkg-RESTAPI/releases/latest/download/pfSense-2.8.1-pkg-RESTAPI.pkg"},
+				{Text: "System → REST API → Settings: enable it, authentication methods include API Key."},
+				{Text: "System → User Manager → Add: name rackward, a long random password. Effective privileges: only the REST API read privileges api-v2-system-version-get, api-v2-system-hostname-get, api-v2-status-interfaces-get, api-v2-interface-vlans-get, api-v2-status-gateways-get, api-v2-diagnostics-arp_table-get, api-v2-status-dhcp_server-leases-get, api-v2-firewall-nat-port_forwards-get, api-v2-vpn-wireguard-peers-get, api-v2-status-openvpn-servers-get. No WebCfg pages."},
+				{Text: "System → REST API → Keys → Add, logged in as (or for) rackward. Copy the key: it's shown only once."},
+				{Text: "In Rackward: the address is https://<firewall-ip> and the key. Rackward ticks \"Don't verify the TLS certificate\" for the default self-signed one."},
+				{Text: stepTest},
+			},
+			Check: "Each privilege above is a -get one: the key can read those endpoints and nothing else. Rackward also sends GET requests only.",
+			Tips: []string{
+				"It stopped working after a pfSense upgrade: upgrades remove the package. Install it again for the new version.",
+				"\"HTTP 404\": the package isn't installed or is turned off. 401: wrong key, or API Key isn't an allowed authentication method.",
+				"A timeout and Rackward is on the WAN side: add a WAN rule that lets only the Rackward host reach the web GUI port. On a private WAN, also untick Block private networks on the WAN interface.",
+				"\"not allowed\" on one part: add the privilege named next to it.",
+				"WireGuard peers are listed as configured; the REST API doesn't say which are connected.",
+				"No config history: the REST API can't read config.xml. Use pfSense's AutoConfigBackup for that.",
+			},
+			Doc: "§5c pfSense",
+		}},
+	"pihole": {Category: "network",
+		Adds: "Your Pi-hole: local DNS records and DHCP names give your devices real names; upstreams, blocking on or off (a notice when it's turned off), the DHCP pool, leases and reservations. Its DNS port is checked, so a stopped Pi-hole is one alert.",
+		Guide: Guide{
+			Needs: []string{
+				"Pi-hole v6 (its REST API). Pi-hole 5 isn't supported: update first (pihole -up).",
+				"Its web password, to create an app password.",
+				"The Rackward host must reach its web port (TCP 80 or 443, or yours). Port 53 (TCP) too, for the DNS check.",
+			},
+			Steps: []GuideStep{
+				{Text: "Pi-hole web UI → Settings → Web interface / API (expert mode on) → Configure app password → Enable new app password. Copy it: it's shown only once."},
+				{Text: "In Rackward: the address is http://<pihole-ip> (or https://), and the app password. Add :port if the web UI uses another one, and leave out /admin. A Pi-hole without a password needs none."},
+				{Text: stepTest},
+			},
+			Check: "Pi-hole has no read-only login: an app password can change settings. Rackward sends GET requests only, plus the one login request (POST /api/auth), and keeps its session instead of logging in every time.",
+			Tips: []string{
+				"\"HTTP 429\" after many tests: Pi-hole limits open sessions. Wait for old ones to expire, delete them under Settings → Web interface / API, or raise webserver.api.max_sessions.",
+				"\"login refused\": the app password was regenerated or mistyped.",
+				"\"has a password\": the Pi-hole has one; add the app password to the source.",
+				"Several names for one address (a reverse proxy's services) don't rename the proxy: only an address with one name names its device.",
+			},
+			Doc: "§5d DNS and DHCP servers",
+		}},
+	"adguard": {Category: "network",
+		Adds: "Your AdGuard Home: DNS rewrites, its named clients and DHCP names give devices real names; upstreams, protection on or off, DHCP pool, leases and static leases. Its DNS port is checked.",
+		Guide: Guide{
+			Needs: []string{
+				"AdGuard Home 0.107 or newer and its admin login.",
+				"The Rackward host must reach its web port, and port 53 (TCP) for the DNS check.",
+			},
+			Steps: []GuideStep{
+				{Text: "Use the AdGuard Home username and password. AdGuard Home has no read-only user. To keep a separate login, stop AdGuard Home first (it overwrites the file while running), add a second user under users: in AdGuardHome.yaml, then start it. Make the bcrypt password with (package apache2-utils):", Code: "htpasswd -B -n -b rackward '<password>'"},
+				{Text: "In Rackward: the address is the one you open its dashboard on: http://<adguard-ip> with its port (often 80, or 3000 if you kept the setup port). Then the username and password."},
+				{Text: stepTest},
+			},
+			Check: "Rackward sends GET requests only: every change in AdGuard Home's API is a POST, refused inside Rackward before it's sent.",
+			Tips: []string{
+				"Refused even with the right password: AdGuard Home blocks an address for a while after too many wrong ones. Wait, or restart AdGuard Home.",
+				"\"check the username and password\": a typo, or a user removed from AdGuardHome.yaml.",
+				"Clients you named in AdGuard (Settings → Client settings) by IP or MAC name those devices in Rackward.",
+			},
+			Doc: "§5d DNS and DHCP servers",
+		}},
+	"technitium": {Category: "network",
+		Adds: "Your Technitium DNS Server: records of your zones and DHCP names give devices real names; forwarders, blocking on or off, DHCP scopes, leases and reservations. Its DNS port is checked.",
+		Guide: Guide{
+			Needs: []string{
+				"Technitium DNS Server 10 or newer (users and groups) and an admin login.",
+				"The Rackward host must reach TCP 5380 (or 53443 for HTTPS), and port 53 (TCP) for the DNS check.",
+			},
+			Steps: []GuideStep{
+				{Text: "Administration → Groups → Add: rackward."},
+				{Text: "Administration → Permissions: edit Dashboard, Zones, Settings and DHCP Server, and give the group rackward View only on each."},
+				{Text: "Administration → Users → Add: rackward, a long random password, member of the rackward group only."},
+				{Text: "Administration → Sessions → Create Token: user rackward, token name rackward. Copy the token: it's shown only once."},
+				{Text: "In Rackward: the address is http://<server-ip>:5380 (or https:// on 53443), and the token."},
+				{Text: stepTest},
+			},
+			Check: "The token belongs to a user whose group can only view: Technitium refuses every change. Rackward also sends GET requests only.",
+			Tips: []string{
+				"A zone's records are missing: zones have their own permissions too. Give the group View in that zone's permissions.",
+				"\"token refused\": the token was deleted or the user disabled.",
+				"\"Access was denied\" on one part: give the group View on that section (Zones, DHCP Server).",
+				"Only primary zones you made are read (not reverse zones or built-in ones), up to 20.",
+			},
+			Doc: "§5d DNS and DHCP servers",
+		}},
+	"kea": {Category: "network",
+		Adds: "Your Kea DHCPv4 server: subnets, pools, reservations and leases; reservation and lease names name your devices. If the DHCP server stops answering, that's one alert.",
+		Guide: Guide{
+			Needs: []string{
+				"Kea 2.x with the Control Agent (kea-ctrl-agent) running, and the lease_cmds hook loaded in kea-dhcp4 for leases.",
+				"The Rackward host must reach the Control Agent (TCP 8000 by default).",
+			},
+			Steps: []GuideStep{
+				{Text: "Make the Control Agent listen on an address Rackward can reach (http-host in kea-ctrl-agent.conf; it listens on 127.0.0.1 only by default), and allow only the Rackward host to its port (8000) in your firewall."},
+				{Text: "Turn on basic auth in kea-ctrl-agent.conf (\"authentication\": {\"type\": \"basic\", \"clients\": [{\"user\": \"rackward\", \"password\": \"…\"}]}) and restart it."},
+				{Text: "For leases: add the lease_cmds hook to kea-dhcp4.conf and restart kea-dhcp4. The library's folder differs by system (find / -name libdhcp_lease_cmds.so):",
+					Code: "\"hooks-libraries\": [ { \"library\": \"/usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_lease_cmds.so\" } ]"},
+				{Text: "Optional, from the Rackward host: check that it answers (curl asks for the password).", Code: "curl -s -u rackward -H 'Content-Type: application/json' -d '{\"command\":\"config-get\",\"service\":[\"dhcp4\"]}' http://<kea-host>:8000/"},
+				{Text: "In Rackward: the address is http://<kea-host>:8000, and the username and password if you turned basic auth on."},
+				{Text: stepTest},
+			},
+			Check: "Kea's free Control Agent has no read-only users. Rackward sends only two commands, config-get and lease4-get-all, and refuses any other before it's sent.",
+			Tips: []string{
+				"401: wrong username or password. Connection refused from Rackward but not on the server: http-host is still 127.0.0.1.",
+				"\"lease_cmds hook\": leases need it; pools and reservations are read without it.",
+				"\"doesn't answer its control agent\": the agent runs, kea-dhcp4 doesn't (or its control socket isn't configured).",
+			},
+			Doc: "§5d DNS and DHCP servers",
+		}},
+	"snmp": {Category: "network",
+		Adds: "Any switch or router that answers SNMP: ports, link and speed, the MAC table, VLANs, LLDP neighbours when it has them, model and serial. Also a UPS or rack PDU with a network card (APC, Eaton, CyberPower, Tripp Lite…): battery, runtime, load, watts and outlets. And a VMware ESXi host: its VMs with their network cards' MACs, the hardware and the datastores.",
+		Guide: Guide{
+			Needs: []string{
+				"SNMP turned on in the device's settings (usually under System or Management).",
+				"v3: a user with an authentication and a privacy password (8+ characters each). v1/v2c: the community string.",
+				"The Rackward host must reach UDP 161 on the device.",
+			},
+			Steps: []GuideStep{
+				{Text: "On the device, turn on SNMP. Prefer v3 with authentication and privacy (authPriv); use v2c only if the device offers nothing else, and keep it on a management network."},
+				{Text: "Allow requests only from the Rackward host if the device has that setting."},
+				{Text: "Optional, from the Rackward host (Debian / Ubuntu: apt install snmp): check that it answers. For v2c:", Code: "snmpget -v2c -c <community> <device-ip> 1.3.6.1.2.1.1.5.0"}, {Text: "For v3 (use the protocols you set on the device):", Code: "snmpget -v3 -l authPriv -u <user> -a SHA-256 -A '<auth-password>' -x AES -X '<privacy-password>' <device-ip> 1.3.6.1.2.1.1.5.0"},
+				{Text: "In Rackward: Address is the device's IP (add :port if it isn't 161), pick the version, fill in the community (v1/v2c), or for v3 the user, both protocols and both passwords exactly as set on the device. MikroTik SwitchOS: v1 or v2c, community on its SNMP tab."},
+				{Text: stepTest},
+			},
+			Check: "Rackward sends GET requests only, never SET. Use a read-only community or a v3 user with read access only.",
+			Tips: []string{
+				"\"answered without sysDescr\", or ports but no MAC table or neighbours: the user's or community's view is limited. Allow it to read the whole tree (OID 1).",
+				"v3 fails: the authentication or privacy protocol differs from the device's, or a password is under 8 characters.",
+				"Timeout: SNMP is off, the community/user is wrong (devices don't answer a wrong one at all), or a firewall blocks UDP 161.",
+				"Read each device with one source: a UniFi or MikroTik device already read by its own source doesn't need SNMP too.",
+				"A UPS or PDU card (APC Network Management Card, Eaton Network-M2, CyberPower RMCARD): add it as an SNMP device like a switch; Rackward reads its UPS or PDU MIB (setup guide §14g). APC cards ship with v1 community public: set your own, read-only.",
+				"A VMware ESXi host: add it under Servers → VMware ESXi, which has its own step-by-step guide (it is read over SNMP all the same).",
+			},
+			Doc: "§9 Generic SNMP devices",
+		}},
+	"esxi": {Category: "servers",
+		Adds: "A standalone VMware ESXi host: every VM with its network cards' MACs (which place it on the map behind its switch port), guest OS and power state, the host's vendor, model, serial and ESXi version, and its VMFS and NFS datastores with size and use.",
+		Guide: Guide{
+			Needs: []string{
+				"ESXi 6.7 or later (verified on 6.7 U3 and 8.0 U3), standalone or managed by vCenter: Rackward reads the host itself.",
+				"Root access to the host's shell over SSH, once, to turn the SNMP agent on (it is off by default).",
+				"Two passwords of 8+ characters for the SNMPv3 user: one for authentication, one for privacy.",
+				"The Rackward host must reach UDP 161 on the ESXi host.",
+			},
+			Steps: []GuideStep{
+				{Text: "In the ESXi host client, turn on SSH: Manage → Services → TSM-SSH → Start. Log in as root."},
+				{Text: "Put each password in a file of its own, so neither ends up in the shell history:",
+					Code: "printf '%s' '<auth-password>' > /tmp/snmp-auth\nprintf '%s' '<privacy-password>' > /tmp/snmp-priv\nchmod 600 /tmp/snmp-auth /tmp/snmp-priv"},
+				{Text: "Set the protocols (SHA1 and AES128 are the only ones ESXi 6.7 and 8.0 offer) and turn the agent on. Turning it on generates the engine ID the hashes depend on, so do it before hashing:",
+					Code: "esxcli system snmp set --authentication SHA1 --privacy AES128\nesxcli system snmp set --enable true"},
+				{Text: "Hash the two passwords. It prints an Authhash and a Privhash:",
+					Code: "esxcli system snmp hash --auth-hash /tmp/snmp-auth --priv-hash /tmp/snmp-priv"},
+				{Text: "Create the user rackward from the two hashes, delete the files, and check: it should say Enable: true and list rackward/…/priv:",
+					Code: "esxcli system snmp set --users rackward/<authhash>/<privhash>/priv\nrm /tmp/snmp-auth /tmp/snmp-priv\nesxcli system snmp get"},
+				{Text: "Optional: ESXi opens its snmp firewall rule to any address when the agent starts. To allow only the Rackward host:",
+					Code: "esxcli network firewall ruleset set -r snmp --allowed-all false\nesxcli network firewall ruleset allowedip add -r snmp -i <rackward-ip>"},
+				{Text: "You can turn SSH off again (TSM-SSH → Stop): the agent keeps running."},
+				{Text: "Optional, from the Rackward host (Debian / Ubuntu: apt install snmp): check that it answers with its version and lists the VM names:",
+					Code: "snmpget -v3 -l authPriv -u rackward -a SHA -A '<auth-password>' -x AES -X '<privacy-password>' <esxi-ip> 1.3.6.1.2.1.1.1.0\nsnmpwalk -v3 -l authPriv -u rackward -a SHA -A '<auth-password>' -x AES -X '<privacy-password>' <esxi-ip> 1.3.6.1.4.1.6876.2.1.1.2"},
+				{Text: "Optional, from the Rackward host: prove the agent can't change anything. The SET to sysContact gets no answer (Timeout), and the value reads back unchanged:",
+					Code: "snmpset -v3 -l authPriv -u rackward -a SHA -A '<auth-password>' -x AES -X '<privacy-password>' -r 0 <esxi-ip> 1.3.6.1.2.1.1.4.0 s test\nsnmpget -v3 -l authPriv -u rackward -a SHA -A '<auth-password>' -x AES -X '<privacy-password>' <esxi-ip> 1.3.6.1.2.1.1.4.0"},
+				{Text: "In Rackward: Address is the host's IP, User is rackward, and the two passwords are the ones you put in the files. Version, authentication (SHA) and privacy (AES) are already set to what ESXi uses."},
+				{Text: stepTest},
+			},
+			Check: "ESXi's SNMP agent has no SET support at all: a SET gets no answer and changes nothing, whatever the user's rights. Rackward sends GET requests only. The optional step above shows it.",
+			Tips: []string{
+				"Timeout: the agent is off (esxcli system snmp get shows Enable: false), the firewall rule doesn't allow the Rackward host, or a password or protocol doesn't match.",
+				"It worked, then stopped after the engine ID changed (esxcli system snmp set --engineid): the hashes depend on it. Run the hash and --users steps again.",
+				"Datastores show by their UUID (612bb77e-…), not their name: ESXi's agent gives no datastore names. esxcli storage filesystem list maps UUIDs to names. ESXi 7 and later also list the OSDATA system volume as a disk.",
+				"VMs have no IP addresses: the agent doesn't serve them. A VM's address comes from another source (your router's DHCP leases or ARP table).",
+				"A VM shows no OS: ESXi reports one only when VMware Tools runs in it.",
+				"A VM that has never been powered on has no MAC yet, so it isn't placed on the map until it runs.",
+				"A VM deleted on the host stays in the inventory as gone, like other guests.",
+				"Saved here, it is an SNMP source: in config.yaml the same host goes under collectors: snmp: with version v3, auth_protocol SHA and priv_protocol AES.",
+			},
+			Doc: "§9b VMware ESXi (over SNMP)",
+		}},
+	"proxmox": {Category: "servers",
+		Adds: "Your Proxmox nodes, every VM and LXC with their addresses, bridges and bonds, plus disks, SMART, ZFS pools, storage, backup jobs, each guest's last backup, and the updates waiting (Proxmox VE's newer version, pending packages).",
+		Guide: Guide{
+			Needs: []string{
+				"A shell on any Proxmox node as root (Shell in the web UI works).",
+				"The address of one node (https://<node-ip>:8006). One source covers the whole cluster.",
+				"The Rackward host must reach TCP 8006 on that node.",
+			},
+			Steps: []GuideStep{
+				{Text: "Create a user with the read-only PVEAuditor role and an API token for it:",
+					Code: "pveum user add rackward@pve --comment \"Rackward read-only\"\npveum acl modify / --users rackward@pve --roles PVEAuditor\npveum user token add rackward@pve rackward --privsep 1\npveum acl modify / --tokens 'rackward@pve!rackward' --roles PVEAuditor"},
+				{Text: "Copy the token secret it prints (a UUID). It's shown only once."},
+				{Text: "In Rackward: Token ID is rackward@pve!rackward, Token secret is the UUID. Rackward ticks \"Don't verify the TLS certificate\" for Proxmox's default self-signed one."},
+				{Text: stepTest},
+				{Text: "Then give your VMs an address in Rackward: see \"So every VM and container shows up fully\" below."},
+			},
+			More: []GuideSection{{
+				Title: "So every VM and container shows up fully",
+				Intro: "Every VM and container is listed right away. Its address, and so its web apps and checks (Services, Home), needs the guest to be running and its address known. Containers report theirs by themselves: nothing to install. VMs need the QEMU guest agent.",
+				Steps: []GuideStep{
+					{Text: "Install the agent inside each VM. Debian / Ubuntu:", Code: "apt update && apt install -y qemu-guest-agent"},
+					{Text: "Fedora / Rocky / Alma:", Code: "dnf install -y qemu-guest-agent"},
+					{Text: "Alpine:", Code: "apk add qemu-guest-agent\nrc-update add qemu-guest-agent\nrc-service qemu-guest-agent start"},
+					{Text: "OpenWrt (it has no apt; this works with both of its package managers):", Code: "if command -v apk >/dev/null; then apk update && apk add qemu-ga; else opkg update && opkg install qemu-ga; fi"},
+					{Text: "Windows: run virtio-win-guest-tools.exe from the VirtIO driver ISO. OPNsense: System → Firmware → Plugins → os-qemu-guest-agent. Home Assistant OS has the agent built in."},
+					{Text: "In Proxmox, select the VM → Options → QEMU Guest Agent → turn on \"Use QEMU Guest Agent\". Or from the Proxmox shell (replace 100 with the VM's ID):", Code: "qm set 100 --agent enabled=1"},
+					{Text: "Shut the VM down and start it again from Proxmox. A reboot from inside the VM isn't enough: the agent's device is added only at a fresh start."},
+					{Text: "In the Proxmox shell, check which running VMs answer. Repeat the steps for those that don't:", Code: "for id in $(qm list | awk 'NR>1 && $3==\"running\" {print $1}'); do\n  if qm agent \"$id\" ping >/dev/null 2>&1; then echo \"VM $id: agent answers\"; else echo \"VM $id: no answer\"; fi\ndone"},
+					{Text: "Proxmox 8 only: PVEAuditor can't ask the agent (the privilege that can, VM.Monitor, isn't read-only, so don't add it). A VM's address then comes from your router or UniFi source, matched by its MAC address. The same covers a VM that can't run the agent."},
+					{Text: "The Rackward host must be able to reach the guests. For guests on a network behind a router VM, add a route to that network and let the Rackward host through the router's firewall."},
+					{Text: "A web app on an unusual port: put its URL, with the port, in the guest's Notes in Proxmox (http://10.0.0.40:8096) and Rackward tries that port too."},
+					{Text: "Optional, for SSH logins and failed services from inside guests: Logs → Where logs come from → Proxmox has one block for every container and one for every VM."},
+					{Text: "Optional, for each node's own journal (SSH logins, sudo, link changes): one more read-only privilege, granted on / (on /nodes it would replace PVEAuditor there):", Code: "pveum role add RackwardLogs -privs \"Sys.Syslog\"\npveum acl modify / --users rackward@pve --roles RackwardLogs\npveum acl modify / --tokens 'rackward@pve!rackward' --roles RackwardLogs"},
+					{Text: "Optional, so the map shows which switch port each Proxmox host is cabled to: install lldpd on the host (setup guide §7).", Code: "apt update && apt install -y lldpd\nprintf '%s\\n' 'configure lldp portidsubtype ifname' 'configure system interface pattern *,!fw*,!veth*,!tap*,!vmbr*' > /etc/lldpd.d/rackward.conf\nsystemctl enable --now lldpd && systemctl restart lldpd"},
+				},
+			}},
+			Check: "PVEAuditor holds only *.Audit privileges: Rackward can see, never start, stop or change anything.",
+			Tips: []string{
+				"Test finds no VMs or containers: the token has no rights. Both acl lines are needed, for the user and for the token.",
+				"Lost the secret, or \"token already exists\": remove the token (Datacenter → Permissions → API Tokens) and run the last two pveum lines again. \"user already exists\" is fine.",
+				"Separate standalone nodes (not a cluster) need one source each.",
+				"401: the token ID or secret is wrong (the ID includes \"!rackward\").",
+				"403 on some parts: the token's ACL is missing; run the last pveum line again.",
+				"A VM with no address or web apps: its guest agent isn't answering. See \"So every VM and container shows up fully\".",
+			},
+			Doc: "§2 Proxmox VE",
+		}},
+	"truenas": {Category: "storage",
+		Adds: "Your TrueNAS system, NICs and bonds, installed apps (whether they run, their ports and updates), pools (with scrub and resilver), dataset sizes (for the Media page's storage), disks, temperatures, TrueNAS's own SMART alerts, and which datasets replication, cloud sync or rsync copy off the box, and the TrueNAS update the NAS has found.",
+		Guide: Guide{
+			Needs: []string{
+				"TrueNAS 25.04 or newer (older versions only have the REST API, which isn't supported).",
+				"An admin login to the TrueNAS web UI.",
+				"The Rackward host must reach TCP 443.",
+			},
+			Steps: []GuideStep{
+				{Text: "Credentials → Users → Add: username rackward, role Read-only Administrator, no shell."},
+				{Text: "Credentials → API Keys → Add, bound to the rackward user. Copy the key: it's shown only once."},
+				{Text: "In Rackward: the address is https://<truenas-ip>, paste the key. Rackward ticks \"Don't verify the TLS certificate\" for a self-signed one."},
+				{Text: stepTest},
+			},
+			Check: "The key's user has the Read-only Administrator role; Rackward writes a warning to its log if it can do more.",
+			Tips: []string{
+				"Always use https://. TrueNAS revokes an API key that is sent over http: create a new key if that happened.",
+				"\"API key refused\": the key was revoked, reset or expired, or its user is disabled.",
+				"The key must belong to the rackward user: a key of an admin or root can change things.",
+			},
+			Doc: "§6 TrueNAS",
+		}},
+	"docker": {Category: "servers",
+		Adds: "A Docker (or Podman) host: every container under the host it runs on, with its image and digest, the ports it publishes (checked and on the start page), its own LAN address on macvlan/ipvlan networks, its health check, and its Homepage labels as Home suggestions.",
+		Guide: Guide{
+			Needs: []string{
+				"SSH to the Docker host, and Docker Compose on it (or docker run).",
+				"Never expose the Docker socket itself over TCP: it gives full control of the host. A socket proxy passes only the read calls you allow.",
+				"The Rackward host must reach TCP 2375 on the Docker host. Its IP address is the <rackward-ip> in the commands.",
+			},
+			Steps: []GuideStep{
+				{Text: "On the Docker host, run a read-only socket proxy bound to its LAN address only (replace 10.0.0.30). POST=0 refuses every change:",
+					Code: "mkdir -p ~/rackward-proxy && cd ~/rackward-proxy\ncat > compose.yaml <<'EOF'\nservices:\n  docker-proxy:\n    image: tecnativa/docker-socket-proxy\n    environment: { CONTAINERS: 1, IMAGES: 1, NETWORKS: 1, INFO: 1, POST: 0 }\n    volumes: [\"/var/run/docker.sock:/var/run/docker.sock:ro\"]\n    ports: [\"10.0.0.30:2375:2375\"]\n    restart: unless-stopped\nEOF\ndocker compose up -d"},
+				{Text: "Allow only the Rackward host to that port. ufw can't do this: Docker's published ports bypass it. Add the rule to Docker's own chain, kept across reboots by a small service (on the Docker host, as root; replace <rackward-ip>):", Code: "cat > /etc/systemd/system/rackward-proxy-firewall.service <<'EOF'\n[Unit]\nDescription=Only Rackward may reach the Docker socket proxy\nAfter=docker.service\nRequires=docker.service\n[Service]\nType=oneshot\nExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 2375 --ctdir ORIGINAL ! -s <rackward-ip> -j DROP\n[Install]\nWantedBy=multi-user.target\nEOF\nsystemctl daemon-reload && systemctl enable --now rackward-proxy-firewall"}, {Text: "Check from the Rackward host: the first command lists containers, the second is refused (403). From any other computer, the first should time out.",
+					Code: "curl -s http://10.0.0.30:2375/containers/json | head -c 200; echo\ncurl -s -o /dev/null -w '%{http_code}\\n' -X POST http://10.0.0.30:2375/containers/x/stop"},
+				{Text: "In Rackward: the address is tcp://10.0.0.30:2375."},
+				{Text: stepTest},
+			},
+			Check: "The proxy answers 403 to every POST and to every section you didn't turn on. Rackward also sends GET requests only.",
+			Tips: []string{
+				"A timeout from the Rackward host: the firewall rule names the wrong address, or the proxy is bound to another IP (docker compose ps).",
+				"Test finds no containers: CONTAINERS=1 is missing, or this is rootless Docker or Podman, whose socket is elsewhere: mount that one into the proxy.",
+				"Docker on the Rackward host itself: use the same proxy on 127.0.0.1. The unix socket needs Rackward's user in the docker group, which is root on that machine.",
+				"\"containers: not allowed (CONTAINERS=1)\": turn that section on in the proxy's environment and run docker compose up -d again. IMAGES=1 gives image digests and the ports of containers on the host's network, NETWORKS=1 macvlan/ipvlan addresses.",
+				"A host that is a Proxmox VM or LXC: its containers appear under that guest (matched by address), not as a second machine.",
+				"Containers on the default bridge share the host's address: they're checked there, at the ports they publish only.",
+				"A container is missing on Services: the list at the bottom of that page says why. On the host's network, it's checked at the ports its image declares (needs IMAGES=1). No port found: Check a port… beside it.",
+				"Podman: turn on its Docker-compatible API (systemctl --user enable --now podman.socket) and point the same proxy at that socket.",
+				"Homepage labels (homepage.name, homepage.group, homepage.widget.*…) become suggestions on the container's Home card in edit mode. Labels whose name carries a credential word (key, password, token, username…) are never kept: type a widget's key in its editor.",
+			},
+			Doc: "§8 Docker hosts",
+		}},
+	"portainer": {Category: "servers",
+		Adds: "Every Docker environment a Portainer server manages (local, agents, edge agents that are up): each host's containers, images, published ports, networks and health checks.",
+		Guide: Guide{
+			Needs: []string{
+				"Portainer 2.x (Community or Business Edition) and a login to it.",
+				"The Rackward host must reach TCP 9443 (or your port).",
+			},
+			Steps: []GuideStep{
+				{Text: "Business Edition: Administration → User-related → Users → Add user: rackward. Give it the Read-only user role on every environment (Environments → each one → Manage access, or a team)."},
+				{Text: "Community Edition has no read-only role. Use an administrator's token: other users may not see the containers made outside Portainer."},
+				{Text: "Logged in as that user: click the user menu → My account → Access tokens → Add access token, description rackward. Copy the token: it's shown only once."},
+				{Text: "In Rackward: the address is https://<portainer-ip>:9443 and the token. Rackward ticks \"Don't verify the TLS certificate\" for Portainer's self-signed one."},
+				{Text: stepTest},
+			},
+			Check: "Rackward sends GET requests only (every change in Portainer is a POST, PUT or DELETE, refused inside Rackward before it's sent). With Business Edition, the Read-only user role enforces it on Portainer's side too.",
+			Tips: []string{
+				"\"check the access token\": the token was removed or mistyped.",
+				"No containers: the user has no access to the environments (Environments → each one → Manage access).",
+				"\"environment …: down in Portainer\": Portainer can't reach that environment; its containers keep their last state until it's back.",
+				"Kubernetes environments are skipped (not Docker).",
+				"A container is missing on Services: the list at the bottom of that page says why.",
+				"Don't add the same host as a Docker host too: it would be read twice (it still shows once).",
+			},
+			Doc: "§8a Portainer",
+		}},
+	"unraid": {Category: "storage",
+		Adds: "Your Unraid server, its Docker containers and VMs, the array, disks, cache pools, shares (the Media page finds your media on them; Unraid gives sizes for the array and pools only) and parity checks.",
+		Guide: Guide{
+			Needs: []string{
+				"Unraid 7.2 or newer (the API is built in). On 6.12–7.1, install the Unraid Connect plugin first.",
+				"The Rackward host must reach the web UI (TCP 443 or 80).",
+			},
+			Steps: []GuideStep{
+				{Text: "Settings → Management Access → API Keys → Create: name rackward, role Viewer, no extra permissions."},
+				{Text: "Copy the key."},
+				{Text: "In Rackward: the address is https://<unraid-ip> (or http:// on your LAN), paste the key. Rackward ticks \"Don't verify the TLS certificate\" for the self-signed one."},
+				{Text: stepTest},
+			},
+			Check: "The Viewer role is read-only. Rackward checks the key's role once and writes a warning to its log if it's anything else.",
+			Tips: []string{
+				"\"check the API key, and that it has the Viewer role\": the key is wrong or has no role.",
+				"\"HTTP 302\": Unraid redirects to its HTTPS or myunraid.net name. Use the address your browser ends up on.",
+				"Containers or VMs missing: the Docker or VM service is off on Unraid.",
+			},
+			Doc: "§6a Unraid",
+		}},
+	"synology": {Category: "storage",
+		Adds: "Your Synology NAS: NICs, installed packages, Container Manager containers, VMs, disks, storage pools, volumes and shared folders (with their sizes, for the Media page's storage) and Hyper Backup tasks.",
+		Guide: Guide{
+			Needs: []string{
+				"DSM 7 and an admin login.",
+				"The Rackward host must reach TCP 5001 (HTTPS) or 5000, and the DSM firewall must allow it.",
+			},
+			Steps: []GuideStep{
+				{Text: "Control Panel → User & Group → Create: name rackward, a long random password."},
+				{Text: "Add it to the administrators group. DSM has no read-only admin, and disks and volumes only answer admins."},
+				{Text: "Shared folder permissions: No access on every folder. Application permissions: Deny every application."},
+				{Text: "If 2-step verification is enforced (Control Panel → Security → Account), exempt this user."},
+				{Text: "In Rackward: the address is https://<nas-ip>:5001, the username and password."},
+				{Text: stepTest},
+			},
+			Check: "Rackward sends only a fixed list of read calls; any other API is refused inside Rackward before it's sent.",
+			Tips: []string{
+				"\"wrong username or password (DSM error 400)\": check both. If DSM asks the new user to change the password, sign in once as that user.",
+				"DSM error 403, 404 or 406: 2-step verification applies to the user. Exempt it.",
+				"DSM error 407: DSM blocked the Rackward host after failed sign-ins. Control Panel → Security → Protection → remove it from the block list.",
+				"DSM error 402: the user may not sign in. Under its Application permissions, allow DSM.",
+				"Without the administrators group Rackward still reads the system, NICs and packages, and lists the rest as \"not read\".",
+			},
+			Doc: "§6b Synology",
+		}},
+	"unifi_drive": {Category: "storage",
+		Adds: "Your UniFi NAS: its ports, storage pools and RAID state, every disk and SSD cache (health, temperature), its shared drives with their sizes for the Media page's storage, and UniFi OS and UniFi Drive updates.",
+		Guide: Guide{
+			Needs: []string{
+				"A UniFi NAS (UNAS) set up with UniFi Drive, and an admin login to it.",
+				"The Rackward host must reach the NAS on TCP 443.",
+			},
+			Steps: []GuideStep{
+				{Text: "Open the NAS's own page, https://<nas-ip>, not your gateway's. The NAS has its own accounts: one made on the gateway doesn't work here."},
+				{Text: "Admins & Users → Create New → Admin. Tick \"Restrict to local access only\", set the username (e.g. rackward) and a long random password."},
+				{Text: "Untick the predefined role and give it View Only for Drive, nothing else. If Test then says the shared drives can't be read, this version needs a higher role for them."},
+				{Text: "Leave MFA off for this account: Rackward can't answer a one-time code."},
+				{Text: "In Rackward: the address is https://<nas-ip>, the username and password. Rackward ticks \"Don't verify the TLS certificate\" for the NAS's self-signed one."},
+				{Text: stepTest},
+			},
+			Check: "Rackward sends GET requests only, plus the sign-in and sign-out. Anything else is refused inside Rackward before it's sent, whatever the account's role.",
+			Tips: []string{
+				"\"login refused\": the account is on the gateway instead of the NAS, it's a ui.com account, or MFA is on.",
+				"\"the console answered with its web page\": this is the gateway's address, or the NAS is still starting after an update.",
+				"\"HTTP 429\": the NAS limits sign-ins after failed ones. Wait a few minutes, then Test again.",
+				"Movies, TV and downloads each get a size when they are separate shared drives. Folders inside one shared drive have none.",
+				"UniFi publishes no API for its NAS, so an update can change what it answers. If something goes missing after one, please report it.",
+			},
+			Doc: "§6c UniFi NAS",
+		}},
+	"caddy": {Category: "proxies",
+		Adds: "Every site Caddy serves, where it sends it, and each name's certificate (expiry alerts).",
+		Guide: Guide{
+			Needs: []string{
+				"Access to your Caddyfile. Caddy's admin API has no login and can rewrite your config, so it's never opened directly.",
+				"The Rackward host must reach the window's port (2020 below).",
+			},
+			Steps: []GuideStep{
+				{Text: "Make a password hash for Rackward:", Code: "caddy hash-password --plaintext 'a-password'"},
+				{Text: "Add a read-only window to your Caddyfile: a site on another port that passes only GET /config to the admin API, behind that password:",
+					Code: ":2020 {\n\tbasic_auth {\n\t\trackward <the hash>\n\t}\n\t@read {\n\t\tmethod GET\n\t\tpath /config /config/*\n\t}\n\thandle @read {\n\t\treverse_proxy localhost:2019 {\n\t\t\theader_up Host localhost:2019\n\t\t}\n\t}\n\trespond 403\n}"},
+				{Text: "Reload Caddy:", Code: "systemctl reload caddy"},
+				{Text: "Optional, from the Rackward host: it should print your config as JSON (curl asks for the password).", Code: "curl -s -u rackward http://<caddy-ip>:2020/config/"},
+				{Text: "In Rackward: the address is http://<caddy-ip>:2020, user rackward and the password (not the hash). HTTPS port is the one your sites are served on."},
+				{Text: stepTest},
+			},
+			Check: "The window answers only GET /config; anything else gets 403.",
+			Tips: []string{
+				"\"unrecognized directive: basic_auth\": Caddy older than 2.8 calls it basicauth.",
+				"401: the password doesn't match the hash. 502: the admin API is off (admin off) or listens somewhere else.",
+			},
+			Doc: "§11b Reverse proxies (Caddy)",
+		}},
+	"npm": {Category: "proxies",
+		Adds: "Every proxy host in Nginx Proxy Manager, where it sends it, and each name's certificate (expiry alerts).",
+		Guide: Guide{
+			Needs: []string{
+				"An admin login to Nginx Proxy Manager (its admin page, usually port 81).",
+				"The Rackward host must reach its admin port (TCP 81).",
+			},
+			Steps: []GuideStep{
+				{Text: "Users → Add User: e.g. rackward@example.com, not an administrator. Set a password for it."},
+				{Text: "Its Permissions: Item Visibility All Items, Proxy Hosts View Only, Certificates View Only, everything else Hidden."},
+				{Text: "In Rackward: the address is http://<npm-ip>:81, the user's email and password. HTTPS port is the one your sites are served on."},
+				{Text: stepTest},
+			},
+			Check: "With View Only permissions the user can't change any host or certificate.",
+			Tips: []string{
+				"\"npm login\" with HTTP 400 or 401: wrong email or password. Sign in once in the browser as that user to check them.",
+				"HTTP 403, or no hosts: the user's permissions. Item Visibility must be All Items.",
+			},
+			Doc: "§11b Reverse proxies (Nginx Proxy Manager)",
+		}},
+	"traefik": {Category: "proxies",
+		Adds: "Every router Traefik serves, where it sends it, and each name's certificate (expiry alerts).",
+		Guide: Guide{
+			Needs: []string{
+				"Traefik's API turned on (it's read-only by design).",
+				"The Rackward host must reach the API port (8080 below).",
+			},
+			Steps: []GuideStep{
+				{Text: "Turn on the API. Simplest, on a trusted network only: add this to Traefik's static configuration and restart it. To put it behind basic auth instead, use api: {} with a router to api@internal.", Code: "api:\n  insecure: true"},
+				{Text: "Optional, from the Rackward host: check it answers.", Code: "curl -s http://<traefik-ip>:8080/api/http/routers"},
+				{Text: "In Rackward: the API address, plus the basic auth user and password if you set one. HTTPS port is the one your sites are served on."},
+				{Text: stepTest},
+			},
+			Check: "Traefik's API has no write calls.",
+			Tips: []string{
+				"\"HTTP 404\": the API isn't enabled on that address or port.",
+				"\"no router with a Host rule\": only routers with a Host(`name`) rule and a server are listed.",
+			},
+			Doc: "§11b Reverse proxies (Traefik)",
+		}},
+	"cloudflare": {Category: "proxies",
+		Adds: "The public hostnames of your Cloudflare Tunnels and the service each one sends to.",
+		Guide: Guide{
+			Needs: []string{
+				"A Cloudflare account with tunnels managed in the dashboard.",
+				"The Rackward host needs outbound HTTPS to api.cloudflare.com.",
+			},
+			Steps: []GuideStep{
+				{Text: "Cloudflare dashboard → My Profile → API Tokens → Create Token → Custom token."},
+				{Text: "Permissions: Account › Cloudflare Tunnel › Read. Account Resources: your account. Nothing else."},
+				{Text: "Copy the token, and your Account ID (account home page, right column)."},
+				{Text: "In Rackward: paste the token and the Account ID (needed: a read-only token can't look it up)."},
+				{Text: stepTest},
+			},
+			Check: "The token can only read tunnels.",
+			Tips: []string{
+				"\"set account_id\": fill in the Account ID.",
+				"\"Authentication error\" or \"Invalid access token\": the token is mistyped or expired, lacks Cloudflare Tunnel Read, or the Account ID is another account's.",
+				"A tunnel run from a local config.yml (not managed in the dashboard) is listed with a note: its hostnames aren't in the API.",
+			},
+			Doc: "§11b Reverse proxies (Cloudflare Tunnel)",
+		}},
+}

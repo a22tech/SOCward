@@ -1,0 +1,5 @@
+{"data":{"shares":[
+{"name":"appdata","free":"141762532","used":"835000000","cache":true},
+{"name":"media","free":"5859442688","used":"17578328064","cache":false},
+{"name":"isos","free":"5859442688","used":"17578328064","cache":false}
+]}}
