@@ -5,6 +5,7 @@
 - Command center brings discovery, infrastructure, integrations, digital racks and security monitoring together. Added customizable local tool links, Device 360°, VLAN explorer and a Wi-Fi dashboard.
 - Map supports movable planned devices and draft connections isolated from monitoring. Generate a topology sheet with VLAN and IP tables, trunk ports, primary paths, service and segmentation summaries. Export SVG and PNG.
 - Documentation adds an IP and change journal, searchable network timeline, Markdown inventory, saved revisions and masked configuration exports.
+- Follow server and service dependencies, inspect explicit permissions by reported VLAN and track switch port and VLAN changes in Configs.
 - Existing source settings, monitoring integrations and sensor formats are preserved. See [Home lab guide](HOME-LAB.md) for setup and limits.
 
 ## v1.20.0-socward.1 - 2026-12-27

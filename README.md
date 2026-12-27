@@ -18,7 +18,8 @@
 | Security | Suricata capture, Wazuh agent status, findings, alert totals and vulnerability counts |
 | Network | OpenWrt zone rules, changes, Cisco MAC tables by VLAN, port rates, PoE and wireless station data where available |
 | Infrastructure | Proxmox guests, filesystem capacity and forecasts, backups, TLS, optional storage and snapshots |
-| Devices | Asset context, dependencies, sensor matches and network paths |
+| Devices | Asset context, sensor matches, services, rack position and network paths |
+| Dependencies | Interactive outage impact for devices and services |
 | Integrations | Reporting status, errors, setup instructions and connection management |
 | Wallboard | Full-screen operations view |
 
