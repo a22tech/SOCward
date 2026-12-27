@@ -9,7 +9,9 @@ import type { Snapshot } from "./SOCPage";
 type Port={Name:string;Label:string;Speed:number;In:number|null;Out:number|null;Watts:number|null;Up:boolean};
 type Station={MAC:string;AP:string;SSID:string;IP:string;Band:string;RSSI:number;Since:number;VLAN:number;In:number|null;Out:number|null};
 type Net={Name:string;Host:string;At:number;Ports?:Port[];Clients?:Station[];Capacity?:number;Used?:number;Zones?:string[];ZoneVLAN?:Record<string,number[]>;Rules?:{From:string;To:string;Scope:string;Limited:boolean}[];Warning?:string};
-type Incident={Time:string;Src:string;Dst:string;Severity:number;Category:string;Signature:string};
+import {Investigate} from "./Investigation";
+type EvidencePoint={Time:string;Client:string;Type?:string};
+export type Incident={SID?:string;Flow?:string;SrcPort?:string;DstPort?:string;Proto?:string;Action?:string;SNI?:string;Subject?:string;Issuer?:string;TLS?:string;Fingerprint?:string;SrcASN?:string;DstASN?:string;TLSCount?:number;DNS?:EvidencePoint[];History?:EvidencePoint[];Clients?:string[];Time:string;Src:string;Dst:string;Severity:number;Category:string;Signature:string};
 type ExtraSensor={At:number;Events?:{Time:string;Host:string;Title:string;Level:string}[];Incidents?:Incident[];Vulns?:Record<string,Record<string,number>>;Logs?:Record<string,number>;LastEvent?:number;Error?:string;Volumes?:{Name:string;Data:number;Metadata:number}[];Snapshots?:{Guest:string;Name:string;Created:number}[]};
 export type Extra={lastTraffic?:number;network?:Net[];policy?:Record<string,string>;drift?:{At:number;Text:string}[];probe?:string;ignore?:string[];snapshotDays:number;idleMinutes:number;ids?:ExtraSensor;index?:ExtraSensor;pve?:ExtraSensor};
 const now=()=>Date.now()/1000;
@@ -54,8 +56,8 @@ function Matrix({n,s}:{n:Net;s:Snapshot}){
  {focus.length===2&&<><h4>{focus.join(" → ")} · expected {s.policy?.[focus.join(">")]??"unset"}</h4>{pair(n,focus[0]!,focus[1]!).map((r,i)=><p key={i}><code>{r.Scope}</code></p>)}</>}
  <small>None = no explicit allow found · limited = conditional · open = broad allow · ! = policy mismatch</small></Panel>
 }
-function IncidentList({rows}:{rows?:Incident[]}){
- return <div className="soc-scroll">{!rows?.length&&<small>{rows?"No alerts in the sampled EVE tail.":"No recent EVE sample."}</small>}{rows?.map((e,i)=><Row key={i} warn={e.Severity===1} a={<><b>{e.Signature}</b><br/><small>{e.Time} · {e.Category} · {e.Src} → {e.Dst}</small></>} b={"P"+e.Severity}/>)}</div>
+function IncidentList({rows,s,devices}:{rows?:Incident[];s:Snapshot;devices:DeviceDTO[]}){
+ return <div className="soc-scroll">{!rows?.length&&<small>{rows?"No alerts in the sampled EVE tail.":"No recent EVE sample."}</small>}{rows?.map((e,i)=><Row key={i} warn={e.Severity===1} a={<><b>{e.Signature}</b><br/><small>{e.Time} · {e.Category} · {e.Src} → {e.Dst}</small></>} b={<Investigate e={e} s={s} devices={devices}/>}/>)}</div>
 }
 function DeviceView({s,devices,t,ip}:{ip?:IPAMReport;s:Snapshot;devices:DeviceDTO[];t?:Topology}){
  const [id,select]=useState(new URLSearchParams(location.hash.split("?")[1]).get("device")??"");
@@ -76,7 +78,7 @@ function DeviceView({s,devices,t,ip}:{ip?:IPAMReport;s:Snapshot;devices:DeviceDT
  return <div key={l.id}><Row a={node?.name} b={end.interface||l.evidence?.[0]||l.source}/>{src&&end.interface&&<><small>Shared port traffic · inbound / outbound</small>{["rx","tx"].map(k=><Trend key={k} s={s} k={k+"/"+src.Name+"/"+end.interface} unit=" Mbps"/>)}</>}</div>})}
  </Panel><Panel title="Dependency map"><small>Potential impact if {d.name} goes offline</small>
  {impact?<>{[...impact.devices,...impact.degraded].map((x,i)=><Row key={i} a={x.via||d.name} b={"→ "+x.name+" · "+x.reason.replaceAll("_"," ")}/>)}{impact.services.map(x=><Row key={x.id} a={x.device_name??"Service"} b={"→ "+x.name}/>)}{impact.apps.map(a=><p key={a}>→ {a}</p>)}{!impact.devices.length&&!impact.degraded.length&&!impact.services.length&&!impact.apps.length&&<p>No dependencies reported.</p>}</>:<p>Impact data unavailable</p>}</Panel></div>
- <Panel title="Suricata · matching IP"><IncidentList rows={fresh(s.ids)?s.ids?.Incidents?.filter(x=>x.Src===d.mgmt_ip||x.Dst===d.mgmt_ip):undefined}/></Panel></>
+ <Panel title="Suricata · matching IP"><IncidentList s={s} devices={devices} rows={fresh(s.ids)?s.ids?.Incidents?.filter(x=>x.Src===d.mgmt_ip||x.Dst===d.mgmt_ip):undefined}/></Panel></>
 }
 function agentFor(s:Snapshot,d:DeviceDTO){
  const w=s.wazuh;if(!w||w.error||now()-w.at>180)return;
@@ -122,7 +124,7 @@ export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapsh
  <Row a="Last observed packet activity" b={ids&&s.lastTraffic?local(s.lastTraffic):"Unknown"} warn={!!s.lastTraffic&&now()-s.lastTraffic>60*s.idleMinutes}/>
  <small>Packets per second</small><Trend s={s} k="pps" unit=" pps"/><small>Kernel drop ratio</small><Trend s={s} k="drop-rate" unit="%"/></Panel>
  <Panel title="Wazuh · vulnerability records"><small>Critical / high by agent</small>{index?.Vulns?Object.entries(index.Vulns).map(([name,v])=><Row key={name} a={name} b={(v.critical??0)+" / "+(v.high??0)} warn={!!v.critical}/>):<p>Requires index access and an updated sensor.</p>}{index?.Vulns&&Object.keys(index.Vulns).length===0&&<p>No agent buckets reported.</p>}</Panel></div>
- <Panel title="Latest Suricata alerts"><IncidentList rows={ids?.Incidents}/></Panel>
+ <Panel title="Latest Suricata alerts"><IncidentList s={s} devices={dev} rows={ids?.Incidents}/></Panel>
  <Panel title="Agent coverage"><small>Present clients and servers without a unique agent name match. Review exceptions before treating these as gaps.</small>
  <p>{missing.length} / {hosts.length} unmatched</p><div className="soc-scroll">{missing.map(d=><Row key={d.id} a={<a href={"#/device/"+d.id}>{d.name}</a>} b={d.mgmt_ip}/>)}</div></Panel>
  {nets.filter(n=>n.Zones?.length).map(n=><Matrix key={n.Name} n={n} s={s}/>)}
@@ -140,5 +142,5 @@ export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapsh
  <div className="soc-grid"><Panel title="Network links"><a href="#/map">Open map</a> · <small>Port load · teal &lt;50% · amber ≥50% · red ≥80%</small>
  <div className="soc-scroll">{topo?.links.slice(0,24).map(l=>{const label=(id:string)=>topo.nodes.find(d=>d.id===id)?.name??id;return <div key={l.id} className="op-link"><span>{label(l.a.device_id)}</span><i style={{background:l.status==="down"?"#fb7185":colors.get(l.id)??"#738099"}}/><span>{label(l.b.device_id)}</span></div>})}</div></Panel>
  <Panel title="Recent activity">{alerts?.map((a,i)=><Row key={i} a={local(a.At)} b={a.Text}/>)}</Panel></div>
- {tab==="Wallboard"&&<Panel title="Suricata alerts"><IncidentList rows={ids?.Incidents?.slice(0,4)}/></Panel>}</>
+ {tab==="Wallboard"&&<Panel title="Suricata alerts"><IncidentList s={s} devices={dev} rows={ids?.Incidents?.slice(0,4)}/></Panel>}</>
 }

@@ -1,0 +1,13 @@
+.modal.card:has(.ioc){width:min(730px,95vw);max-width:95vw;max-height:90dvh;overflow:auto}
+.ioc{overflow-wrap:anywhere;line-height:1.55;font-size:14px}
+.ioc h4{border-top:1px solid #8884;padding-top:16px;margin:20px 0 8px}
+.ioc p{margin:8px 0}
+.ioc small,.ioc dt{opacity:.78}
+.ioc-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px}
+.ioc-pair>div{background:#9281ef12;border:1px solid #9985fa55;border-radius:10px;padding:12px}
+.ioc-pair strong,.ioc-pair a{display:block}
+.ioc dl>div{display:grid;grid-template-columns:30% 1fr;padding:5px 0}
+.ioc dd{margin:0;font-family:monospace}
+.ioc-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.ioc-tools code{margin-right:auto;overflow-wrap:anywhere}
+.ioc-open{margin-top:5px;font-size:12px}

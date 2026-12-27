@@ -1,3 +1,4 @@
+import {Investigate} from "./Investigation";
 import { useState } from "react";
 import type { DeviceDTO } from "./api";
 import type { Snapshot } from "./SOCPage";
@@ -28,7 +29,7 @@ export function Triage({s,devices,compact,open}:{s:Snapshot;devices:DeviceDTO[];
  <div><b>{r.title}</b><div className="sw-detail">{r.detail}</div>
  {linked.map(d=><span className="sw-links" key={d.id}><a href={"#/device/"+d.id}>{d.name}</a> <a href={"#/map?device="+d.id}>Map ↗</a></span>)}
  {r.source==="Configuration"&&<a href="#/configs">Compare configurations</a>}</div>
- <div className="sw-origin">{r.source}<br/><small>{local(r.at)}</small></div>
+ <div className="sw-origin">{r.source}<br/><small>{local(r.at)}</small>{r.incident&&<div><Investigate e={r.incident} devices={devices} s={s}/></div>}</div>
  </article>})}
  {!compact&&<p className="muted small">Sampled signals, sorted by local priority and time. Asset links use current IP or name matches. Check the original source before taking action.</p>}
  </section></>
