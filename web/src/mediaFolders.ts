@@ -1,6 +1,6 @@
 // The folders a media app needs, and how to give them to it (decision 0099). Pure. What is known comes from the mounts in
 // the Proxmox container configs and the folders the apps name; a command is only filled in when another container has
-// that very folder. Otherwise the steps have blanks. Rackward shows them and never runs them.
+// that very folder. Otherwise the steps have blanks. SOCward shows them and never runs them.
 import type { MediaAppFoldersDTO, MediaFoldersDTO, MediaGuestDTO } from "./api";
 import { quote, type FixStep } from "./fix";
 import { appName, isDownloader, isPlayer, KINDS } from "./mediaNames";
@@ -233,7 +233,7 @@ function blankContainer(g: MediaGuestDTO, needs: FolderNeed[], keys: Generator<s
 function machine(needs: FolderNeed[], guest?: MediaGuestDTO): FixStep[] {
   const paths = needs.map((n) => n.path ?? EXAMPLE[n.what]);
   return [
-    { title: "See what it has already", text: `Rackward can't look inside ${guest?.kind === "vm" ? "a VM" : "this machine"}. On it:`, code: "findmnt -t nfs,nfs4,cifs" },
+    { title: "See what it has already", text: `SOCward can't look inside ${guest?.kind === "vm" ? "a VM" : "this machine"}. On it:`, code: "findmnt -t nfs,nfs4,cifs" },
     {
       title: "Mount what is missing",
       text: "For a folder a NAS shares over NFS, on Debian or Ubuntu. Put your NAS and its folder where it says so. Use the same path in every app.",

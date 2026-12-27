@@ -1,4 +1,4 @@
-// Running containers Rackward doesn't check, and why (decision 0125). The
+// Running containers SOCward doesn't check, and why (decision 0125). The
 // reasons come from internal/api/unchecked.go; the words are here.
 import type { AddedPortDTO, UncheckedDTO } from "./api";
 
@@ -6,20 +6,20 @@ type Reason = UncheckedDTO["reason"];
 
 // In this order on the page: what may need a look first.
 const TEXT: [Reason, string][] = [
-  ["looking", "Rackward is looking at the port you added."],
-  ["no_answer", "Nothing answered where Rackward tried. It may still be starting, use another port, or be blocked by a firewall."],
-  ["host_network", "On the host's network, where Docker lists no ports. Rackward can't tell which one is its own."],
-  ["no_address", "Rackward doesn't know the address of the host it runs on."],
+  ["looking", "SOCward is looking at the port you added."],
+  ["no_answer", "Nothing answered where SOCward tried. It may still be starting, use another port, or be blocked by a firewall."],
+  ["host_network", "On the host's network, where Docker lists no ports. SOCward can't tell which one is its own."],
+  ["no_address", "SOCward doesn't know the address of the host it runs on."],
   ["shares", "Uses another container's network. Its ports are listed at that container."],
-  ["loopback", "Its ports are only open on the host itself (127.0.0.1), so Rackward can't reach them."],
-  ["udp", "Only uses UDP, which Rackward doesn't check."],
+  ["loopback", "Its ports are only open on the host itself (127.0.0.1), so SOCward can't reach them."],
+  ["udp", "Only uses UDP, which SOCward doesn't check."],
   ["unknown", "Its source doesn't say which ports it uses."],
   ["no_ports", "Publishes no port. That's normal for databases and background jobs."],
 ];
 
 /** One sentence: why this container isn't checked. */
 export function whyUnchecked(u: Pick<UncheckedDTO, "reason">): string {
-  return TEXT.find(([r]) => r === u.reason)?.[1] ?? "Rackward found no service on it.";
+  return TEXT.find(([r]) => r === u.reason)?.[1] ?? "SOCward found no service on it.";
 }
 
 /** What a port added by hand came to. */
