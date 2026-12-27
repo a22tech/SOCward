@@ -165,7 +165,7 @@ def install_host(ct,url):
     print('Host sensor installed')
 
 def summaries(read):
-    fields = ['@timestamp', 'agent.name', 'rule.description', 'rule.level', 'message.title', 'event.severity', 'rule.name', 'host.name', 'severity', 'title']
+    fields = ['wazuh.rule.title','wazuh.rule.description','wazuh.rule.id','wazuh.rule.level','wazuh.agent.name','host.hostname','rule.id','rule.title','@timestamp', 'agent.name', 'rule.description', 'rule.level', 'message.title', 'event.severity', 'rule.name', 'host.name', 'severity', 'title']
     result = read('/wazuh-findings-v5-*/_search', {
         'size': 15, '_source': fields, 'sort': [{'@timestamp':'desc'}],
         'query': {'range': {'@timestamp': {'gte':'now-24h','lte':'now'}}}})
@@ -179,14 +179,19 @@ def summaries(read):
                 value = doc
                 for part in key.split('.'):
                     value = value.get(part) if isinstance(value,dict) else None
+                value = doc.get(key,value)
+                if isinstance(value,list) and value:
+                    value=value[0]
                 if isinstance(value,(int,str)) and str(value):
                     return str(value)
             return ''
         stamp = field('@timestamp')
         if stamp:
-            events.append(dict(Time=stamp[:40], Host=field('agent.name','host.name')[:80],
-                Title=(field('rule.description','rule.name','message.title','title') or 'Wazuh finding')[:144],
-                Level=field('event.severity','severity','rule.level')[:24]))
+            rule=field('wazuh.rule.id','rule.id')[:32]
+            title=field('wazuh.rule.title','wazuh.rule.description','rule.title','rule.description','rule.name','message.title','title')
+            events.append(dict(Time=stamp[:40], Host=field('wazuh.agent.name','agent.name','host.name','host.hostname')[:80],
+                Title=((('Rule '+rule+' / ') if rule else '')+(title or 'Title missing in index'))[:144],
+                Level=field('wazuh.rule.level','event.severity','severity','rule.level')[:24]))
     return events
 
 def extra_index(read,out,errors):
@@ -229,6 +234,16 @@ def ids():
         pass
     out['Logs']=log_sizes(root)
     try:
+        proc=subprocess.run(['suricatasc','-c','ruleset-stats'],capture_output=True,timeout=4,check=True)
+        stats=json.loads(proc.stdout)['message']
+        if isinstance(stats,dict):
+            stats=[stats]
+        if stats:
+            out['RulesLoaded']=sum(int(row['rules_loaded']) for row in stats)
+            out['RulesFailed']=sum(int(row['rules_failed']) for row in stats)
+    except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
+        pass
+    try:
         out['Incidents']=recent_alerts(root/'eve.json')
     except OSError:
         out['Error']='EVE alerts unavailable'
@@ -236,7 +251,8 @@ def ids():
         out['Error']='No recent kernel_drops sample in stats.log'
     return out
 
-def alerts(read,now):
+def alerts(read,now,items=None):
+    from datetime import datetime, timezone
     levels=Counter()
     seen=set()
     for offset in range(0,10000,100):
@@ -247,6 +263,10 @@ def alerts(read,now):
             if a['id'] not in seen:
                 levels['P'+str(int(a['severity']))]+=1
                 seen.add(a['id'])
+                if items is not None and len(items)<15:
+                    title=' / '.join(str(a[k]) for k in ('monitor_name','trigger_name') if a.get(k))
+                    items.append(dict(Time=datetime.fromtimestamp(int(a['start_time'])/1000,timezone.utc).isoformat(),
+                        Title=(title or 'Monitor alert')[:144],Host='',Level=('P'+str(int(a['severity']))+' '+str(a.get('state') or ''))[:40]))
         if offset+len(page['alerts'])>=page['totalAlerts']:
             return levels
         if not page['alerts']:
@@ -281,8 +301,9 @@ def index():
     except Exception as e:
         errors.append('Findings: '+type(e).__name__)
     try:
-        levels=alerts(read,int(time.time()))
-        out.update(Alerts=sum(levels.values()),Levels=dict(levels))
+        items=[]
+        levels=alerts(read,int(time.time()),items)
+        out.update(MonitorAlerts=items,Alerts=sum(levels.values()),Levels=dict(levels))
     except Exception as e:
         errors.append('Alerts: '+type(e).__name__)
     extra_index(read,out,errors)
@@ -386,12 +407,14 @@ def pve(ct,url,ids_vm,index_vm):
     print('On first install only, run sudo /usr/local/sbin/rackward-metrics setup on the indexer VM.')
 
 if __name__=='__main__':
-    if sys.argv[1]=='refresh-ids':
+    if sys.argv[1] in ('refresh-ids','refresh-index'):
         # Replace only the installed sensor code. Preserve its key and receiver.
         vm=sys.argv[2]
-        check_code="""from pathlib import Path
-if Path('/etc/rackward-metrics/target').read_text().splitlines()[0]!='ids': raise RuntimeError('Expected IDS')
-if not Path('/var/log/suricata').is_dir() or not APP.is_file(): raise RuntimeError('Missing IDS sensor')
+        check_code="expected="+repr(sys.argv[1][8:])+"\n"+"""from pathlib import Path
+if Path('/etc/rackward-metrics/target').read_text().splitlines()[0]!=expected: raise RuntimeError('Wrong sensor type')
+if not APP.is_file(): raise RuntimeError('Missing sensor')
+if expected=='ids' and not Path('/var/log/suricata').is_dir(): raise RuntimeError('Missing IDS logs')
+if expected=='index' and not (CONF/'index.json').is_file(): raise RuntimeError('Missing index settings')
 save(APP.with_suffix('.previous'),APP.read_bytes(),0o700)
 save(APP,source,0o755)
 try:
@@ -404,8 +427,8 @@ except Exception:
         code=source.split(b"\nif __name__==",1)[0]+b"\nsource="+repr(source).encode()+b"\n"+check_code.encode()
         result=json.loads(run('qm','guest','exec',vm,'--timeout','80','--pass-stdin','1','--','/usr/bin/python3','-I','-',data=code))
         if result.get('exitcode')!=0:
-            raise SystemExit('IDS refresh failed. Check the guest agent and rackward-metrics logs.')
-        print('IDS sensor updated on VM',vm)
+            raise SystemExit('Sensor refresh failed. Check the guest agent and rackward-metrics logs.')
+        print(sys.argv[1][8:],'sensor updated on VM',vm)
     elif sys.argv[1]=='host':
         install_host(*sys.argv[2:])
     elif sys.argv[1]=='pve':

@@ -4,6 +4,17 @@ import lab
 sensor=runpy.run_path(str(Path(__file__).with_name("soc-sensor.py")))
 
 class TestTelemetry(unittest.TestCase):
+    def test_wazuh5(self):
+        for doc in [{'wazuh.rule.title':['Example'],'wazuh.rule.id':7,'wazuh.agent.name':'node','wazuh.rule.level':'high'},
+                    {'wazuh':{'rule':{'title':'Example','id':'7','level':'high'},'agent':{'name':'node'}}}]:
+            doc['@timestamp']='2026-01-01T00:00:00Z'
+            self.assertEqual(sensor['summaries'](lambda *args:{'hits':{'hits':[{'_source':doc}]}})[0],
+                dict(Time=doc['@timestamp'],Host='node',Title='Rule 7 / Example',Level='high'))
+        items=[]
+        alert=dict(id='test',severity='2',start_time=100000,monitor_name='Monitor',trigger_name='Threshold')
+        sensor['alerts'](lambda path:dict(alerts=[alert,alert],totalAlerts=2),101,items)
+        self.assertEqual([x['Title'] for x in items],['Monitor / Threshold'])
+
     def test_version(self):
         for v in [b"rackward v1.20.0-socward.2 (built unknown)", b"SOCward v2.1", b"SOCward v3"]:
             self.assertTrue(sensor["supported"](v))
