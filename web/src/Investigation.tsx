@@ -1,3 +1,4 @@
+import {DNSControl} from "./DNSControl";
 import {useState} from "react";
 import {createPortal} from "react-dom";
 import type {DeviceDTO} from "./api";
@@ -48,12 +49,14 @@ export function Investigate({e,s,devices}:{e:Incident;s:Snapshot;devices:DeviceD
  {assets.filter(d=>d.mgmt_ip===ip).map(d=><a key={d.id} href={"#/device/"+d.id} onClick={()=>set(undefined)}>{d.name} &#8599;</a>)}
  </div>)}</div>
  <p className="muted small">Packet direction alone does not establish who started the connection.</p>
+ {a.Query&&<p>DNS question ({a.QueryType}) <code>{a.Query}</code>. A request alone does not confirm a connection.</p>}
+ <DNSControl s={s} initial={a.SNI||a.Query||""}/>
  <h4>TLS evidence</h4>
  <dl>{[["Server name",a.SNI],["Subject",a.Subject],["Issuer",a.Issuer],["TLS version",a.TLS],["Fingerprint",a.Fingerprint]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"Not observed"}</dd></div>)}</dl>
  {!a.Flow&&<p>For flow details, update the IDS sensor and check EVE logging.</p>}
  <h4>Matching DNS queries &middot; preceding 5 min</h4>
- {a.DNS?.length?a.DNS.map((x,i)=><p key={i}>{x.Time} / {x.Client} / {x.Type} {a.SNI}</p>):<p>No matching query in the sample.</p>}
- <h4>Same server name &middot; sampled TLS flows</h4>
+ {a.DNS?.length?a.DNS.map((x,i)=><p key={i}>{x.Time} / {x.Client} / {x.Type} {a.SNI||a.Query}</p>):<p>No matching query in the sample.</p>}
+ <h4>Same hostname &middot; sampled TLS flows</h4>
  {a.TLSCount?<><p>{a.TLSCount} flows &middot; Clients: {a.Clients?.map(x=>label(x)===x?x:label(x)+" ("+x+")").join(", ")}</p>
  {a.History?.map((x,i)=><div key={i}>{x.Time} &middot; {label(x.Client)}</div>)}</>:<p>No matching TLS flow records.</p>}
  <p className="muted small">Latest 2 MiB of EVE. Up to 12 client addresses and six recent observations. Counts are partial.</p>
@@ -62,7 +65,7 @@ export function Investigate({e,s,devices}:{e:Incident;s:Snapshot;devices:DeviceD
  <p className="muted small">Current inventory matches by name or IP are leads only.</p>
  <h4>External research</h4>
  <p>Review the exact indicator before sharing it. Lookups require confirmation. No automatic scans.</p>
- {[...new Set([a.SNI,a.Src,a.Dst])].map(x=>x?<Lookup key={x} value={x}/>:null)}
+ {[...new Set([a.SNI,a.Query,a.Src,a.Dst])].map(x=>x?<Lookup key={x} value={x}/>:null)}
  <details><summary>Look up another hostname or public IPv4</summary>
  <p className="muted small">Manual entry only. This does not associate the indicator with this alert.</p>
  <input aria-label="Manual indicator" placeholder="Hostname or public IPv4" autoComplete="off" spellCheck={false} value={manual} maxLength={253} onChange={ev=>typeDomain(ev.target.value.trim())}/>
