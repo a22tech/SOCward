@@ -3,7 +3,7 @@
 // address outside the DHCP pool; IP conflicts and addresses outside every
 // subnet; the VLAN matrix (switch ports × VLANs) with each VLAN's devices.
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { api, HttpError, type IPAMReport, type IPDeviceRef, type IPRow, type IPUse, type SubnetDTO, type VLANPort } from "./api";
+import { api, HttpError, type DeviceDTO, type IPAMReport, type IPDeviceRef, type IPRow, type IPUse, type SubnetDTO, type VLANPort } from "./api";
 import { CopyButton } from "./CopyButton";
 import { Icon } from "./Icons";
 import { PageBar, PageHeader } from "./Shell";
@@ -385,6 +385,9 @@ function VLANs({ rep }: { rep: IPAMReport }) {
 
 export function IPAMPage({ tab, onLoggedOut }: { tab?: "vlans"; onLoggedOut: () => void }) {
   const [rep, setRep] = useState<IPAMReport | null>(null);
+  const [inventory,setInventory]=useState<DeviceDTO[]>([]);
+  useEffect(()=>{void api.deviceList().then(setInventory).catch(()=>{})},[rep]);
+  const manualAPs=inventory.filter(d=>d.source==="manual"&&d.kind==="ap"&&d.mgmt_ip);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
   const load = useCallback(() => {
@@ -406,7 +409,7 @@ export function IPAMPage({ tab, onLoggedOut }: { tab?: "vlans"; onLoggedOut: () 
       <PageBar stream={stream} current="ipam" />
       <main className="page-body">
         <PageHeader
-          title="IP addresses"
+          title={tab==="vlans"?"VLAN port matrix":"IP addresses"}
           sub={
             rep && (
               <>
@@ -441,6 +444,14 @@ export function IPAMPage({ tab, onLoggedOut }: { tab?: "vlans"; onLoggedOut: () 
         </PageHeader>
         {err && <p className="error">{err}</p>}
 
+        {tab!=="vlans"&&manualAPs.map(ap=>{
+          const others=inventory.filter(d=>d.id!==ap.id&&d.present&&d.mgmt_ip===ap.mgmt_ip&&d.source!=="manual");
+          if(!others.length)return null;
+          return <section className="card" key={ap.id}><h3>Review AP inventory / {ap.mgmt_ip}</h3>
+            <p><a href={"#/device/"+ap.id}>{ap.name}</a> was entered manually. Observed at this address: {others.map(d=><a key={d.id} href={"#/device/"+d.id}>{d.name} ({d.macs?.join(", ")||d.source}) </a>)}</p>
+            <p>A controller and an access point can have different addresses. Check the physical AP address before editing. A manual entry alone does not prove a collision.</p>
+            <a href={"#/device/"+ap.id}>Review or edit the AP</a></section>
+        })}
         {rep && rep.conflicts.length > 0 && (
           <section className="card ip-conflicts">
             <h3 className="bad">IP conflicts</h3>

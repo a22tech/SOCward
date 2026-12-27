@@ -256,6 +256,7 @@ const paths: Record<string, ReactElement> = {
       <path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5z" />
     </>
   ),
+  command: <><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 10h18M11 10v11M7 6.5h2M14 16h1l1-2 1 4 1-2h1"/></>,
   shield: <path d="M12 3.5l7.5 3v5.2c0 4.4-3.1 7.9-7.5 9.3-4.4-1.4-7.5-4.9-7.5-9.3V6.5z" />,
   backup: (
     <>

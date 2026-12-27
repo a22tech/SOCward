@@ -27,7 +27,7 @@ const page = (p: NavPage, label: string, icon: IconName, group: PageGroup, about
 });
 
 export const pages: PageInfo[] = [
-  page("soc", "Command center", "shield", "Overview", "Network traffic, security, guest resources and wallboard."),
+  page("soc", "Command center", "command", "Overview", "Network traffic, security, guest resources and wallboard."),
   page("home", "Home", "home", "Overview", "Every web app in the lab, one click away."),
   page("map", "Map", "map", "Network", "The live topology: devices, cables, what's up."),
   page("racks", "Racks", "rack", "Network", "Your racks, what's mounted where, and the patching."),

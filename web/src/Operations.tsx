@@ -137,13 +137,24 @@ export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapsh
  <Panel title="Configuration changes"><a href="#/configs">Open configuration history</a><div className="soc-scroll">{s.drift?.map((e,i)=><Row key={i} a={local(e.At)} b={e.Text}/>)}{!s.drift?.length&&<p>No observed changes since baseline.</p>}</div>
  {configs?.configs?.map(c=><Row key={c.key} a={<a href={"#/configs?key="+encodeURIComponent(c.key)}>{c.name}</a>} b={c.versions+" versions"}/>)}</Panel></>;
  if(tab==="Infrastructure")return <>
+ <Panel title="Health exceptions"><a href="#/health">All health checks</a>
+ {health.filter(x=>x.status==="warning"||x.status==="degraded").map((x,i)=><Row key={i} warn a={<a href={"#/device/"+x.device_id}>{x.device_name} / {x.name}</a>} b={x.summary||x.status}/>)}
+ {!health.length?<p>No health readings.</p>:!health.some(x=>x.status==="warning"||x.status==="degraded")&&<p>No warnings in reported checks.</p>}</Panel>
  <Panel title="Thin pools">{!pve&&<p>Waiting for the optional Proxmox host sensor.</p>}{pve?.Error}
  {pve?.Volumes?.map(v=><div key={v.Name}>{["data","metadata"].map(kind=>{const k="disk/thin/"+v.Name+"/"+kind,value=kind==="data"?v.Data:v.Metadata;return <Row key={kind} a={v.Name+" · "+kind} b={fmt(value,"%")+(s.days?.[k]!=null?" · "+Math.ceil(s.days[k]!)+" days left":"")} warn={value>=80}/>})}</div>)}
  <h4>Snapshots · review after {s.snapshotDays} days</h4>{pve?.Snapshots?.map(x=><Row key={x.Guest+x.Name} a={x.Guest+" · "+x.Name} b={local(x.Created)} warn={now()-x.Created>s.snapshotDays*86400}/>)}{pve&&!pve.Error&&!pve.Snapshots?.length&&<small>No snapshots reported.</small>}</Panel>
  <div className="soc-grid"><Panel title="Backup coverage"><a href="#/backups">Jobs and verification</a>{backup?.items?.map(x=><Row key={x.key} a={x.name||x.target} b={x.status+" · "+(x.last_success?local(x.last_success):"No success reported")} warn={x.flagged}/>)}{!backup?.items?.length&&<p>No guest backup records available.</p>}{backup?.stores?.map(x=><Row key={x.name} a={x.name} b={x.verify_failed==null?"Verification unknown":x.verify_failed+" verification failures"} warn={!!x.verify_failed}/>)}</Panel>
  <Panel title="TLS certificates"><a href="#/health">Health</a>{health.filter(h=>h.kind==="cert").map(h=><Row key={h.device_id+h.name} a={h.name} b={h.not_after?local(h.not_after):h.summary} warn={!!h.not_after&&Date.parse(h.not_after)<Date.now()+30*86400000}/>)}{!health.some(h=>h.kind==="cert")&&<p>No certificate samples.</p>}</Panel></div>
  <Panel title="Log growth">{Object.entries(s.series??{}).filter(([k])=>k.startsWith("log/")).map(([k,p])=>{const end=p.at(-1),start=p.find(v=>v.At>now()-86400);return <Row key={k} a={k.slice(4)} b={end&&start&&end!==start?fmt((end.Value-start.Value)/1048576," MiB since "+local(start.At)):"Collecting data"}/>})}<small>Net change over up to 24 hours, including rotation.</small></Panel></>;
- return <>{tab==="Overview"&&<Launch open={open} devices={dev}/>}<div className="soc-grid"><Panel title="WAN · in / out"><b className="op-big">{fmt(wan?.In)} / {fmt(wan?.Out)}</b> Mbps</Panel><Panel title="IP conflicts"><b className="op-big">{ip?.conflicts?.length??"—"}</b></Panel><Panel title="Wazuh coverage"><b className="op-big">{hosts.length?hosts.length-missing.length+" / "+hosts.length:"—"}</b> matched by name</Panel></div>
+ const issues=health.filter(h=>h.status==="warning"||h.status==="degraded");
+ const review=backup?.items?.filter(x=>x.flagged);
+ return <>{tab==="Overview"&&<>
+ <nav className="sw-summary" aria-label="Monitoring overview">
+ <a href="#/health"><small>Health</small><strong>{health.length?issues.length+" to review":"No sample"}</strong><span>{issues[0]?.device_name||health.length+" checks"}</span></a>
+ <a href="#/backups"><small>Backups</small><strong>{backup?.items?.length?(review?.length??0)+" flagged":"No sample"}</strong><span>{backup?.items?.length??0} records</span></a>
+ <a href="#/configs"><small>Configurations</small><strong>{configs?.configs?.length??"-"} tracked</strong><span>Review changes</span></a>
+ <a href="#/alerts"><small>Alerts</small><strong>Alert center</strong><span>Rules and delivery</span></a>
+ </nav><Launch open={open} devices={dev}/></>}<div className="soc-grid"><Panel title="WAN · in / out"><b className="op-big">{fmt(wan?.In)} / {fmt(wan?.Out)}</b> Mbps</Panel><Panel title="IP conflicts"><b className="op-big">{ip?.conflicts?.length??"—"}</b></Panel><Panel title="Wazuh coverage"><b className="op-big">{hosts.length?hosts.length-missing.length+" / "+hosts.length:"—"}</b> matched by name</Panel></div>
  {tab==="Overview"&&<Triage s={s} devices={dev} compact open={open}/>}
  <div className="soc-grid"><Panel title="Network links"><a href="#/map">Open map</a> · <small>Port load · teal &lt;50% · amber ≥50% · red ≥80%</small>
  <div className="soc-scroll">{topo?.links.slice(0,24).map(l=>{const label=(id:string)=>topo.nodes.find(d=>d.id===id)?.name??id;return <div key={l.id} className="op-link"><span>{label(l.a.device_id)}</span><i style={{background:l.status==="down"?"#fb7185":colors.get(l.id)??"#738099"}}/><span>{label(l.b.device_id)}</span></div>})}</div></Panel>

@@ -35,9 +35,9 @@ export function Investigate({e,s,devices,demo=false}:{demo?:boolean;e:Incident;s
  const [manual,typeDomain]=useState("");
  const a=chosen;
  const ips=a?[a.Src,a.Dst]:[];
- const assets=devices.filter(d=>d.mgmt_ip&&ips.includes(d.mgmt_ip));
+ const assets=a?devices.filter(d=>d.mgmt_ip&&ips.includes(d.mgmt_ip)):[];
  const names=new Set([...ips,...assets.flatMap(d=>[d.name,d.hostname||""])].map(x=>x.toLowerCase()));
- const nearby=s.index?.Events?.filter(f=>a&&f.Host&&names.has(f.Host.toLowerCase())&&Math.abs(Date.parse(f.Time)-Date.parse(a.Time))<=900000)??[];
+ const nearby=(a?s.index?.Events:undefined)?.filter(f=>a&&f.Host&&names.has(f.Host.toLowerCase())&&Math.abs(Date.parse(f.Time)-Date.parse(a.Time))<=900000)??[];
  const label=(ip:string)=>devices.find(d=>d.mgmt_ip===ip)?.name||ip;
  return <><button type="button" className="ioc-open" onClick={()=>{typeDomain("");set(e)}}>{demo?"Run simulation":"Investigate"}</button>
  {a&&createPortal(<Modal title={demo?"Simulation / no live actions":"Alert investigation"} onClose={()=>set(undefined)}>
@@ -69,7 +69,7 @@ export function Investigate({e,s,devices,demo=false}:{demo?:boolean;e:Incident;s
  <h4>External research</h4>
  <p>Review the exact indicator before sharing it. Lookups require confirmation. No automatic scans.</p>
  {[...new Set([a.SNI,a.Query,a.Src,a.Dst])].map(x=>x?<Lookup demo={demo} key={x} value={x}/>:null)}
- {demo?<p>ANY.RUN and Browserling open manual sessions in live mode. Both are disabled here.</p>:<>
+ {demo?<p>ANY.RUN, Browserling and ScanMalware open manual sessions in live mode. They are disabled here.</p>:<>
  <details><summary>Look up another hostname or public IPv4</summary>
  <p className="muted small">Manual entry only. This does not associate the indicator with this alert.</p>
  <input aria-label="Manual indicator" placeholder="Hostname or public IPv4" autoComplete="off" spellCheck={false} value={manual} maxLength={253} onChange={ev=>typeDomain(ev.target.value.trim())}/>
@@ -77,7 +77,7 @@ export function Investigate({e,s,devices,demo=false}:{demo?:boolean;e:Incident;s
  </details>
  <p>Manual tools open without any indicator. Submitting a URL can make it public or visit the site.</p>
  <div className="ioc-tools"><a href="https://any.run/" target="_blank" rel="noopener noreferrer">ANY.RUN &#8599;</a>
- <a href="https://www.browserling.com/" target="_blank" rel="noopener noreferrer">Browserling &#8599;</a></div>
+ <a href="https://www.browserling.com/" target="_blank" rel="noopener noreferrer">Browserling &#8599;</a> <a href="https://scanmalware.com/" target="_blank" rel="noopener noreferrer">ScanMalware &#8599;</a></div>
  </>}
  </div></Modal>,document.body)}</>;
 }
@@ -117,6 +117,6 @@ export function SecurityTools(){
  {manual&&!lookupKind(manual)?<p>Enter a public hostname or IPv4 address only.</p>:<Lookup value={manual}/>}
  <p>Live lookups share the indicator after confirmation. Manual tools open empty.</p>
  <div className="ioc-tools"><a href="https://any.run/" target="_blank" rel="noopener noreferrer">ANY.RUN &#8599;</a>
- <a href="https://www.browserling.com/" target="_blank" rel="noopener noreferrer">Browserling &#8599;</a></div>
+ <a href="https://www.browserling.com/" target="_blank" rel="noopener noreferrer">Browserling &#8599;</a> <a href="https://scanmalware.com/" target="_blank" rel="noopener noreferrer">ScanMalware &#8599;</a></div>
  </section></div>
 }
