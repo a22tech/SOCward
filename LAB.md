@@ -2,6 +2,10 @@
 
 Use this repository's main branch. The system service, executable and data paths still use rackward for compatibility. Avoid upstream update commands and legacy lab bootstrap scripts.
 
+## SOCward 2
+
+Migrate directly from lab.6 to the latest successful SOCward main build. No intermediate release is needed. If already running SOCward 1 with its helper, use Settings → Update from GitHub. Sensor formats are unchanged from SOCward 1. See the [home lab guide](HOME-LAB.md) for private exports, planning and backups.
+
 ## Moving from Rackward lab.6
 
 1. Back up the container and keep a copy of the previous helper and binary. The update restarts the service. Run these steps as root **inside the Rackward container**.
@@ -16,7 +20,7 @@ Use this repository's main branch. The system service, executable and data paths
     cat /run/rackward-lab/update.json
     ```
 
-4. Refresh the browser. Choose Security center as your start page if you have an existing preference. Use **Settings → Update from GitHub** for subsequent binary updates. The helper accepts successful main push builds from this repository's lab.yml workflow and checks the artifact digest, run identity and executable checksum. A helper change requires manual installation.
+4. Refresh the browser. Choose Command center as your start page if you have an existing preference. Use **Settings → Update from GitHub** for subsequent binary updates. The helper accepts successful main push builds from this repository's lab.yml workflow and checks the artifact digest, run identity and executable checksum. A helper change requires manual installation.
 5. Existing sensors keep working. To enable finding summaries, follow [the sensor guide](deploy/SOC.md) after the upgrade. This rotates sensor keys while preserving indexer credentials.
 
 If migration fails, inspect journalctl -u rackward-lab.service and restore the saved helper and executable together or recover your container backup.

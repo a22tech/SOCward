@@ -2,15 +2,18 @@
 
 # SOCward
 
-**Security monitoring for a home lab, with the network map one click away.** A self-hosted dashboard built on [Rackward](https://github.com/Bestbow35/rackward). Follow an IDS alert to an asset, its switch port and the firewall policies around it.
+**Plan, document and monitor a home lab in one place.** A self-hosted dashboard built on [Rackward](https://github.com/Bestbow35/rackward). Follow an IDS alert to an asset, its switch port and the firewall policies around it.
 
-[Installation and migration](LAB.md) · [Sensor guide](deploy/SOC.md) · [Changelog](CHANGELOG.md) · [Linux builds](https://github.com/a22tech/SOCward/actions/workflows/lab.yml)
+[Home lab guide](HOME-LAB.md) · [Installation and migration](LAB.md) · [Sensor guide](deploy/SOC.md) · [Changelog](CHANGELOG.md) · [Linux builds](https://github.com/a22tech/SOCward/actions/workflows/lab.yml)
 
-## Start with the Security center
+## Start with the Command center
 
 | View | What you can investigate |
 | --- | --- |
-| Overview | Priority signals, source freshness and links between devices |
+| Overview | Lab status, tool shortcuts, digital rack, applications and integration health |
+| Topology | Generate an SVG or PNG architecture sheet from Map, with optional dashed plans |
+| Documentation | IP assignments, change journal, versioned inventory, network timeline and configuration exports |
+| Wi-Fi | Controller clients by SSID, signal and rates when available |
 | Investigate | Search recent signals by host, IP, source or rule, then inspect matching inventory and configurations |
 | Security | Suricata capture, Wazuh agent status, findings, alert totals and vulnerability counts |
 | Network | OpenWrt zone rules, changes, Cisco MAC tables by VLAN, port rates, PoE and wireless station data where available |
@@ -23,7 +26,7 @@ The original discovery, inventory, topology, racks, service checks, logs and con
 
 ## Data boundaries
 
-Keep the dashboard on a trusted network behind authenticated access. Security center requires a password session. Use read-only credentials and verified TLS. Sensors send selected metadata, including private IPs and rule names, to your own server. External notification destinations are optional.
+Keep the dashboard on a trusted network behind authenticated access. Command center requires a password session. Use read-only credentials and verified TLS. Sensors send selected metadata, including private IPs and rule names, to your own server. External notification destinations are optional.
 
 The investigation queue is a sampled 24-hour view, not an archive. Priorities are display hints. IP and name matches can be ambiguous. Check the original logs and firewall evaluation before responding. SOCward does not isolate endpoints or change firewall rules.
 
