@@ -2,6 +2,10 @@
 
 Use this repository's main branch. The system service, executable and data paths still use rackward for compatibility. Avoid upstream update commands and legacy lab bootstrap scripts.
 
+## SOCward v2.2
+
+Update through Settings. For richer alert details, [refresh only the IDS sensor](deploy/SOC.md#alert-investigation).
+
 ## SOCward v2.1
 
 From v2 (originally v1.20.0-socward.2), choose **Settings > Update from GitHub**. Keep the existing service and data paths. Use the current sensor script for future sensor installations. Running sensors require no changes for this update.

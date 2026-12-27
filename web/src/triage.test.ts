@@ -12,3 +12,10 @@ it("prioritizes alerts and filters by endpoint",()=>{
  expect(matches(rows,"flow","Configuration")).toHaveLength(0);
 });
 it("removes stale sensor samples",()=>expect(signals(data,t+181).map(r=>r.source)).toEqual(["Configuration"]));
+
+import {lookupKind} from "./triage";
+it("limits lookups to hostname and public IPv4 candidates",()=>{
+ for(const x of ["10.0.0.2","127.0.0.1","172.20.2.3","192.168.3.1","100.64.0.1","fd00::1","router.home.arpa","a.local","a.internal","https://site.org/path","user@site.org","site.org?token","0x7f.0.0.1","001.1.1.1"])expect(lookupKind(x)).toBe("");
+ expect(lookupKind("www.cloudflare.com")).toBe("domain");
+ expect(lookupKind("1.1.1.1")).toBe("ip");
+});

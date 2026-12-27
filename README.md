@@ -1,12 +1,16 @@
 <p align="center"><img src="web/public/socward.svg" width="82" alt="SOCward shield"></p>
 
-# SOCward v2.1
+# SOCward v2.2
 
 **Plan, document and monitor a home lab in one place.** Follow an IDS alert to an asset, its switch port and the firewall policies around it.
 
 [Home lab guide](HOME-LAB.md) · [Installation and migration](LAB.md) · [Sensor guide](deploy/SOC.md) · [Changelog](CHANGELOG.md) · [Linux builds](https://github.com/a22tech/SOCward/actions/workflows/lab.yml)
 
 [Security policy](SECURITY.md) | [Roadmap](ROADMAP.md) | [Contributing](CONTRIBUTING.md)
+
+## Investigate a Suricata alert
+
+Choose **Investigate** on an alert to inspect the packet, TLS server name, certificate, DNS queries, other clients and nearby Wazuh findings. Read the [sensor update and privacy notes](deploy/SOC.md#alert-investigation) before enabling the extra data. Third-party lookups are optional.
 
 ## Start with the Command center
 
