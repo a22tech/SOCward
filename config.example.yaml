@@ -1,4 +1,4 @@
-# Rackward configuration — example. Copy to config.yaml (gitignored).
+# SOCward configuration — example. Copy to config.yaml (gitignored).
 #
 # Secrets: never write them here in a committed file. Use ${ENV_VAR} references;
 # they are expanded at load time. Any value can also be overridden by an env var
@@ -12,7 +12,7 @@ server:
   # Login (decisions 0001 D3, 0009). The map shows your whole network, so a login is on by default.
   #   password — built-in login with one admin password (default). `serve` refuses to start without a hash.
   #   proxy    — a reverse proxy (Authelia, authentik, oauth2-proxy…) logs you in and sends proxy_header;
-  #              Rackward trusts that header only on requests from trusted_proxies.
+  #              SOCward trusts that header only on requests from trusted_proxies.
   #   none     — no login (logged as a warning). Only behind something else that protects it.
   auth: password
   # bcrypt hash, made with:  rackward hash-password   (or set RACKWARD_SERVER_ADMIN_PASSWORD_HASH;
@@ -22,7 +22,7 @@ server:
   # proxy_header: Remote-User            # auth: proxy only
   # trusted_proxies: ["127.0.0.1", "::1"] # your reverse proxy (IPs/CIDRs): proxy_header and the client's address
   #                                        # (X-Forwarded-For, for the log and the sign-in limit) count only from it
-  # allowed_hosts: [rackward.example.com]  # more names Rackward is opened under. Only needed with auth: none, or to create
+  # allowed_hosts: [rackward.example.com]  # more names SOCward is opened under. Only needed with auth: none, or to create
   #                                        # the account under such a name; IPs, local names and base_url's always work
 
 storage:
@@ -59,12 +59,12 @@ logs:
   syslog_listen: ":5514"     # UDP + TCP; "off" turns the listener off
   syslog_allow: []           # senders (IPs / CIDRs); empty = private, link-local and loopback ranges
   syslog_rate: 200           # messages per second per sender
-  syslog_level: notice       # lines Rackward doesn't recognise: keep this level and up (sign-ins, SSH… always kept)
+  syslog_level: notice       # lines SOCward doesn't recognise: keep this level and up (sign-ins, SSH… always kept)
   read_sources: true         # read Proxmox tasks/journal, TrueNAS audit, UniFi system log, RouterOS log
   interval: 1m               # between source log reads
   backfill: 24h              # how far back a source's first read goes
   retention: 2160h           # 90 days
-  max_entries: 500000        # the oldest go first; 0 = no cap. Rackward's own records and received ones count apart
+  max_entries: 500000        # the oldest go first; 0 = no cap. SOCward's own records and received ones count apart
   keep_debug: false          # keep cron / PAM session chatter
 
 # --- Sources. Every one is optional and read-only. ----------------------------
@@ -92,7 +92,7 @@ collectors:
       # ca_file: /etc/rackward/mikrotik-ca.pem   # preferred over insecure
 
   # MikroTik switch running SwitchOS (instead of RouterOS). No API and no HTTPS:
-  # Rackward reads the web UI's data files over HTTP with digest auth. No LLDP, so
+  # SOCward reads the web UI's data files over HTTP with digest auth. No LLDP, so
   # links on this switch are inferred (MAC table / LACP). Prefer RouterOS if you can.
   # See docs/decisions/0004.
   swos:
@@ -128,7 +128,7 @@ collectors:
       username: rackward
       password: ${RACKWARD_OPENWRT_PASSWORD}
 
-  # OPNsense 24.1+: the key + secret of a user with only the pages Rackward reads (setup guide §5b). GET only.
+  # OPNsense 24.1+: the key + secret of a user with only the pages SOCward reads (setup guide §5b). GET only.
   opnsense:
     - name: opnsense
       enabled: false
@@ -197,7 +197,7 @@ collectors:
       insecure: true
 
   # Docker (or Podman) hosts (M14, setup guide §8): containers as guests of their host, images + digests, published
-  # ports (checked on the host's address), macvlan/ipvlan addresses, health checks. Rackward itself never runs in
+  # ports (checked on the host's address), macvlan/ipvlan addresses, health checks. SOCward itself never runs in
   # Docker. Through a read-only socket proxy; GET only.
   docker:
     - name: docker-01
@@ -239,8 +239,8 @@ collectors:
   backup_status:
     - name: restic-web
       enabled: false
-      url: "https://10.0.0.20/restic-status.json"   # restic snapshots --json, borg list --json, or Rackward's format
-      # url: "file:///var/lib/backup/status.json"   # or a file on the Rackward host
+      url: "https://10.0.0.20/restic-status.json"   # restic snapshots --json, borg list --json, or SOCward's format
+      # url: "file:///var/lib/backup/status.json"   # or a file on the SOCward host
       # username / password: if the web server asks
 
   # Power (M21, setup guide §14g). A UPS or PDU with a network card is an SNMP device (above): its UPS or PDU
@@ -309,8 +309,7 @@ updates:
                            # and known CVEs (NVD). Sends product / image names and image tags,
                            # never the versions you run.
   # cves: true             # with online: the NVD lookups too
-  # rackward_releases: true # ask GitHub once a day for a newer Rackward (nothing else sent). Left out,
-                           # the app asks once.
+  # rackward_releases: false # Legacy upstream checks. Use Settings for SOCward builds.
   # interval: 24h          # between two lookups of one thing (at least 6h)
   # github_token: ${RACKWARD_UPDATES_GITHUB_TOKEN}  # optional: GitHub allows 60 lookups/hour without
   # nvd_api_key: ${RACKWARD_UPDATES_NVD_API_KEY}    # optional: faster CVE lookups (free at nvd.nist.gov)
@@ -382,7 +381,7 @@ media:
   #                sending: 30m, blocked: 15m }   # blocked = an app it waits on is down
 
 # --- Actions (M26) — OFF by default; docs/setup-guide.md §14h, decisions 0023, 0042 ----
-# Rackward is read-only unless this section turns something on. Only here, never in the app; needs a
+# SOCward is read-only unless this section turns something on. Only here, never in the app; needs a
 # login (server.auth password or proxy). Each entry has its own address and credential, is named
 # after the source whose devices it acts on, and lists its kinds in `allow`.
 # actions:

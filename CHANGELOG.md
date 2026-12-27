@@ -1,6 +1,14 @@
 # SOCward changelog
 
-## v1.20.0-socward.2 - 2026-12-27
+## v2.1 - 2026-12-27
+
+- SOCward now uses short versions across builds, the CLI and release notes.
+- Updated security reporting, installation guidance and contributor documentation. Retired the inherited build plan.
+- Sensor installers recognize both the original SOCward builds and the new version format. Service names, data paths and the update channel stay compatible.
+
+## v2 - 2026-12-27
+
+Originally distributed as v1.20.0-socward.2.
 
 - Command center brings discovery, infrastructure, integrations, digital racks and security monitoring together. Added customizable local tool links, Device 360°, VLAN explorer and a Wi-Fi dashboard.
 - Map supports movable planned devices and draft connections isolated from monitoring. Generate a topology sheet with VLAN and IP tables, trunk ports, primary paths, service and segmentation summaries. Export SVG and PNG.
@@ -8,7 +16,9 @@
 - Follow server and service dependencies, inspect explicit permissions by reported VLAN and track switch port and VLAN changes in Configs.
 - Existing source settings, monitoring integrations and sensor formats are preserved. See [Home lab guide](HOME-LAB.md) for setup and limits.
 
-## v1.20.0-socward.1 - 2026-12-27
+## v1 - 2026-12-27
+
+Originally distributed as v1.20.0-socward.1.
 
 - Independent continuation of Rackward lab.6 with a circular shield, violet palette and Security center as the default password-session workspace.
 - Investigate recent IDS alerts, Wazuh finding summaries, disconnected agents, configuration changes and activity in one searchable queue. Review source freshness and follow matching assets to the map.

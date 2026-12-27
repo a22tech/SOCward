@@ -1,10 +1,12 @@
 <p align="center"><img src="web/public/socward.svg" width="82" alt="SOCward shield"></p>
 
-# SOCward
+# SOCward v2.1
 
-**Plan, document and monitor a home lab in one place.** A self-hosted dashboard built on [Rackward](https://github.com/Bestbow35/rackward). Follow an IDS alert to an asset, its switch port and the firewall policies around it.
+**Plan, document and monitor a home lab in one place.** Follow an IDS alert to an asset, its switch port and the firewall policies around it.
 
 [Home lab guide](HOME-LAB.md) · [Installation and migration](LAB.md) · [Sensor guide](deploy/SOC.md) · [Changelog](CHANGELOG.md) · [Linux builds](https://github.com/a22tech/SOCward/actions/workflows/lab.yml)
+
+[Security policy](SECURITY.md) | [Roadmap](ROADMAP.md) | [Contributing](CONTRIBUTING.md)
 
 ## Start with the Command center
 
