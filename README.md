@@ -1,6 +1,8 @@
 <p align="center"><img src="web/public/socward.svg" width="82" alt="SOCward shield"></p>
 
-# SOCward v2.3
+# SOCward v2.4
+
+Try **Command center / Security / Run simulation** to explore synthetic TLS, DNS and host evidence without contacting third parties. Search release history under **Changelog**. [Refresh both guest sensors](deploy/SOC.md) after upgrading.
 
 **Plan, document and monitor a home lab in one place.** Follow an IDS alert to an asset, its switch port and the firewall policies around it.
 

@@ -1,5 +1,18 @@
 # SOCward on Linux AMD64
 
+## SOCward v2.4
+
+After updating the application, use the verified matching deploy/soc-sensor.py on Proxmox. Replace the placeholders with guest numbers. Existing installations only.
+
+~~~sh
+python3 soc-sensor.py refresh-ids IDS_VM_ID
+python3 soc-sensor.py refresh-index INDEXER_VM_ID
+~~~
+
+Both refreshes check the guest role and preserve credentials. The rule counts need local suricatasc access. Missing statistics do not indicate an empty ruleset. EVE sampling covers up to 20 alerts per 2 MiB tail. The receiver deduplicates up to 100 hits for display over 24 hours. An inactive sensor can leave an older sample on disk until the next report. Use native logs for complete history.
+
+Security separates the latest 15 OpenSearch monitor alerts from the latest 15 Wazuh findings. Missing monitor access does not imply zero alerts. Under Security, choose Run simulation, enter training.example.org and simulate a block. Repeat to undo. Preview links stay local in the exercise. [Live DNS actions](deploy/DNS.md) are optional.
+
 Use this repository's main branch. The system service, executable and data paths still use rackward for compatibility. Avoid upstream update commands and legacy lab bootstrap scripts.
 
 ## SOCward v2.2
