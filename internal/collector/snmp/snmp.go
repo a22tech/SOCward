@@ -166,7 +166,11 @@ func (c *Collector) Collect(ctx context.Context) (*collector.Snapshot, error) {
 
 // Parse implements collector.Fetcher.
 func (c *Collector) Parse(raw collector.Raw) (*collector.Snapshot, error) {
-	return Parse(c.name, raw)
+	snap, err := Parse(c.name, raw)
+	if err == nil {
+		switchHistory(snap)
+	}
+	return snap, err
 }
 
 // Fetch walks every subtree in walkRoots (plus the vendor's, by sysObjectID).
