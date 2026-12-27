@@ -212,7 +212,7 @@ func PDF(m *Map) ([]byte, error) {
 	}
 	w.text(pdf.Bold, 20, margin, 0, title)
 	w.y -= 26
-	by := "Made " + m.Generated.Format("2006-01-02 15:04 MST") + " by Rackward"
+	by := "Made " + m.Generated.Format("2006-01-02 15:04 MST") + " by SOCward"
 	if m.Version != "" {
 		by += " " + m.Version
 	}
@@ -263,7 +263,7 @@ func PDF(m *Map) ([]byte, error) {
 
 	w.heading("Every cable", 50)
 	if len(m.Cables) == 0 {
-		w.para(pdf.Italic, 9, 0.4, "Rackward knows of no cables yet.")
+		w.para(pdf.Italic, 9, 0.4, "SOCward knows of no cables yet.")
 	} else {
 		carries := map[string][]string{}
 		for _, r := range m.Runs {
