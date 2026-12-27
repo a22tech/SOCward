@@ -122,6 +122,25 @@ def log_sizes(root):
 def supported(version):
     return bool(re.match(rb'^(?:rackward v1\.20\.0-socward\.\d+|SOCward v\d+(?:\.\d+)?)(?:\s|$)', version))
 
+def thin_status(text):
+    pools=[]
+    def percent(pair):
+        used,total=map(int,pair.split('/'))
+        if not 0<=used<=total or not total:
+            raise ValueError('invalid pool counters')
+        return round(100*used/total,2)
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        name,sep,stats=line.partition(': ')
+        cols=stats.split()
+        if not sep or len(cols)<6 or cols[2]!='thin-pool':
+            raise ValueError('unexpected pool status')
+        pools.append(dict(Name=name,Metadata=percent(cols[4]),Data=percent(cols[5])))
+    if not pools:
+        raise ValueError('no active pool')
+    return pools
+
 def host_sample():
     out={'Volumes':[],'Snapshots':[]}
     try:
@@ -129,8 +148,13 @@ def host_sample():
         for row in data['report'][0]['lv']:
             if row['lv_attr'].startswith('t'):
                 out['Volumes'].append(dict(Name=row['vg_name']+'/'+row['lv_name'],Data=float(row['data_percent']),Metadata=float(row['metadata_percent'])))
+        if not out['Volumes']:
+            raise ValueError('no LVM pool')
     except Exception:
-        out['Error']='Thin pool sample unavailable'
+        try:
+            out['Volumes']=thin_status(run('/usr/sbin/dmsetup','status','--target','thin-pool').decode())
+        except (OSError,ValueError,subprocess.SubprocessError) as err:
+            out['Error']='Thin pool sample unavailable / dmsetup: '+type(err).__name__
     try:
         node=run('hostname','-s').decode().strip()
         for kind in ['qemu','lxc']:
@@ -407,7 +431,18 @@ def pve(ct,url,ids_vm,index_vm):
     print('On first install only, run sudo /usr/local/sbin/rackward-metrics setup on the indexer VM.')
 
 if __name__=='__main__':
-    if sys.argv[1] in ('refresh-ids','refresh-index'):
+    if sys.argv[1]=='refresh-host':
+        if not APP.is_file() or (CONF/'target').read_text().splitlines()[0]!='pve':
+            raise SystemExit('Expected an installed Proxmox sensor')
+        save(APP.with_suffix('.previous'),APP.read_bytes(),0o700)
+        save(APP,Path(__file__).read_bytes(),0o755)
+        try:
+            run('systemctl','start','rackward-metrics.service')
+        except Exception:
+            save(APP,APP.with_suffix('.previous').read_bytes(),0o755)
+            raise
+        print('Host sensor updated')
+    elif sys.argv[1] in ('refresh-ids','refresh-index'):
         # Replace only the installed sensor code. Preserve its key and receiver.
         vm=sys.argv[2]
         check_code="expected="+repr(sys.argv[1][8:])+"\n"+"""from pathlib import Path
