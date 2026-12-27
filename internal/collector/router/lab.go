@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/Bestbow35/rackward/internal/lab"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -15,11 +16,20 @@ func labRouter(name, host string, devices, ifaces, firewall []byte) {
 		return
 	}
 	json.Unmarshal(ifaces, &dump)
-	n := lab.Network{Name: name, Host: host}
+	n := lab.Network{Name: name, Host: host, ZoneVLAN: map[string][]int{}}
+	vlanByInterface := map[string]int{}
 	for _, i := range dump.Interface {
 		d := i.L3Device
 		if d == "" {
 			d = i.Device
+		}
+		for _, device := range []string{i.Device, d} {
+			if at := strings.LastIndexByte(device, '.'); at > 0 {
+				if tag, err := strconv.Atoi(device[at+1:]); err == nil && tag > 0 && tag < 4095 {
+					vlanByInterface[i.Interface] = tag
+					break
+				}
+			}
 		}
 		if p, ok := dev[d]; ok && p.Statistics != nil {
 			n.Ports = append(n.Ports, lab.Port{Name: i.Interface, Label: d, Up: i.Up, Measured: true, Rx: p.Statistics.RxBytes, Tx: p.Statistics.TxBytes})
@@ -32,7 +42,13 @@ func labRouter(name, host string, devices, ifaces, firewall []byte) {
 			get := func(key string) string { return lab.List(v[key]) }
 			kind := get(".type")
 			if kind == "zone" {
-				n.Zones = append(n.Zones, get("name"))
+				zone := get("name")
+				n.Zones = append(n.Zones, zone)
+				for _, iface := range strings.Fields(strings.ReplaceAll(get("network"), ",", " ")) {
+					if tag := vlanByInterface[iface]; tag != 0 {
+						n.ZoneVLAN[zone] = append(n.ZoneVLAN[zone], tag)
+					}
+				}
 			}
 			if kind != "rule" && kind != "forwarding" && kind != "zone" && kind != "defaults" {
 				continue

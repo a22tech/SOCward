@@ -14,3 +14,13 @@ func TestLabZones(t *testing.T) {
 	}
 	t.Fatal("missing rule or counters")
 }
+
+func TestZoneVLANMapping(t *testing.T) {
+	labRouter("example", "test", []byte(`{}`), []byte(`{"interface":[{"interface":"office","device":"br0.72"}]}`), []byte(`{"values":{"z":{".type":"zone","name":"users","network":["office"]}}}`))
+	for _, n := range lab.Read() {
+		if n.Name == "example" && len(n.ZoneVLAN["users"]) == 1 && n.ZoneVLAN["users"][0] == 72 {
+			return
+		}
+	}
+	t.Fatal("missing VLAN zone")
+}
