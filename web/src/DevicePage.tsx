@@ -356,6 +356,8 @@ export function DevicePage({ id, port, onLoggedOut }: { id: string; port?: strin
     <div className="page">
       <PageBar stream={stream} />
       <main className="page-body">
+        {typeof window.history.state?.from==="string" && window.history.length>1 &&
+          <button type="button" className="crumb" onClick={()=>window.history.back()}>&larr; Back{window.history.state.from.startsWith("#/soc")?" to "+(new URLSearchParams(window.history.state.from.split("?")[1]).get("tab")||"Command center"):""}</button>}{" "}
         <a className="crumb" href={href({ page: "map" })}>
           ← Network map
         </a>

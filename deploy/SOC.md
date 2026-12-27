@@ -1,5 +1,18 @@
 # SOCward integrations
 
+## SOCward v2.4
+
+After updating the application, use the verified matching deploy/soc-sensor.py on Proxmox. Replace the placeholders with guest numbers. Existing installations only.
+
+~~~sh
+python3 soc-sensor.py refresh-ids IDS_VM_ID
+python3 soc-sensor.py refresh-index INDEXER_VM_ID
+~~~
+
+Both refreshes check the guest role and preserve credentials. The rule counts need local suricatasc access. Missing statistics do not indicate an empty ruleset. EVE sampling covers up to 20 alerts per 2 MiB tail. The receiver deduplicates up to 100 hits for display over 24 hours. An inactive sensor can leave an older sample on disk until the next report. Use native logs for complete history.
+
+Security separates the latest 15 OpenSearch monitor alerts from the latest 15 Wazuh findings. Missing monitor access does not imply zero alerts. Under Security, choose Run simulation, enter training.example.org and simulate a block. Repeat to undo. Preview links stay local in the exercise. [Live DNS actions](DNS.md) are optional.
+
 ## Read the dashboard
 
 - **Guest resources** uses Proxmox inventory for CPU and memory. For VM disk usage, enable the QEMU guest agent in Proxmox, run it inside the guest and verify `qm guest cmd VM_ID get-fsinfo` on the host. An unknown disk has no usable measurement. A root disk forecast requires a reading for `/`.

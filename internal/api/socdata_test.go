@@ -38,3 +38,18 @@ func TestSOCSensor(t *testing.T) {
 		t.Fatal("wrong sensor")
 	}
 }
+
+func TestRecentIncidents(t *testing.T) {
+	e := Incident{Time: "2026-01-01T00:00:00.123456+0000", SID: "7"}
+	batch := []Incident{e, e, {Time: "bad"}, {Time: "2025-12-30T00:00:00Z"}}
+	if got := recentIncidents(nil, batch, 1767225601); len(got) != 1 || got[0].SID != "7" {
+		t.Fatal(got)
+	}
+	for i := 0; i < 110; i++ {
+		e.Flow = string(rune('a' + i))
+		batch = append(batch, e)
+	}
+	if got := recentIncidents(batch, batch, 1767225601); len(got) != 100 {
+		t.Fatal(len(got))
+	}
+}

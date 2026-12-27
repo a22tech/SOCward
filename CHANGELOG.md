@@ -1,5 +1,13 @@
 # SOCward changelog
 
+## v2.4 - 2026-12-27
+
+- Security shows Suricata engine rule counts when available and retains up to 100 sampled hits over 24 hours. Old discarded hits cannot be recovered.
+- Separate Wazuh monitor alerts, findings and agent status. Read Wazuh 5 rule IDs, titles, levels and agent names from dotted or nested fields. Refresh both sensors.
+- Try a simulated investigation with a DNS block and unblock, certificate, ASN, other clients, related findings and offline research previews.
+- Use standalone DNS controls and indicator lookup under Security. Real writes still require explicit configuration.
+- Return from a device to the previous view with investigation filters intact. Search release notes in Changelog and jump to local change history.
+
 ## v2.3 - 2026-12-27
 
 - DNS-only alerts show the actual question and record type separately from TLS observations. Refresh the Suricata sensor to collect these fields.

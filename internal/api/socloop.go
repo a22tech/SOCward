@@ -52,6 +52,9 @@ func (s *server) socSensor(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(409)
 		return
 	}
+	if name == "ids" {
+		sample.Incidents = recentIncidents(sample.Incidents, old.Incidents, socNow())
+	}
 	if socSave(path, sample) != nil {
 		w.WriteHeader(500)
 		return
@@ -75,6 +78,9 @@ func socDetails(ctx context.Context, d Data, out map[string]any) {
 		var sample socSample
 		if socRead(socSensorFile(key), &sample) {
 			sample.Error = socEnglish.Replace(sample.Error)
+			if key == "ids" {
+				sample.Incidents = recentIncidents(sample.Incidents, nil, socNow())
+			}
 			out[key] = sample
 		}
 	}

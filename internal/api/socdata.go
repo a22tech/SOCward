@@ -40,6 +40,8 @@ type FindingSummary struct {
 }
 
 type socSample struct {
+	RulesLoaded, RulesFailed                   *int64
+	MonitorAlerts                              []FindingSummary
 	Events                                     []FindingSummary
 	Incidents                                  []Incident
 	LastEvent                                  int64
@@ -237,4 +239,28 @@ func socSensorFile(key string) string { return "/var/lib/rackward/soc-" + key + 
 func socRead(path string, v any) bool {
 	b, e := os.ReadFile(path)
 	return e == nil && json.Unmarshal(b, v) == nil
+}
+
+// Keep only observed EVE alerts. A quiet sample should not clear the queue.
+func recentIncidents(current, previous []Incident, now int64) []Incident {
+	var out []Incident
+	seen := make(map[[6]string]bool)
+	for _, batch := range [][]Incident{current, previous} {
+		for _, e := range batch {
+			t, err := time.Parse(time.RFC3339Nano, e.Time)
+			if err != nil {
+				t, err = time.Parse("2006-01-02T15:04:05-0700", e.Time)
+			}
+			key := [6]string{e.Time, e.Flow, e.SID, e.Signature, e.Src, e.Dst}
+			if err != nil || t.Unix() < now-86400 || t.Unix() > now+60 || seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, e)
+			if len(out) == 100 {
+				return out
+			}
+		}
+	}
+	return out
 }

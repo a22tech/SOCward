@@ -6,7 +6,8 @@ import {local} from "./SOCInsights";
 import {signals,matches} from "./triage";
 
 export function Triage({s,devices,compact,open}:{s:Snapshot;devices:DeviceDTO[];compact:boolean;open:(tab:string)=>void}){
- const [q,query]=useState(""),[src,source]=useState("");
+ const [q,query]=useState<string>(history.state?.signalQuery??""),[src,source]=useState<string>(history.state?.signalSource??"");
+ const remember=(values:Record<string,string>)=>history.replaceState({...history.state,...values},"");
  const now=Date.now()/1000, all=signals(s,now), rows=compact?all.slice(0,4):matches(all,q,src);
  const integrations=[
   ["Suricata",s.ids?.At,s.ids?.Error|| (s.ids?.Running===false?"Stopped":"")],
@@ -20,7 +21,7 @@ export function Triage({s,devices,compact,open}:{s:Snapshot;devices:DeviceDTO[];
  return <button key={name} onClick={()=>open("Integrations")}><span className={state==="Reporting"?"sw-ok":"sw-wait"}/> {name} <small>{state}</small></button>})}</div>}
  <section className="card sw-queue">
  <div className="soc-label"><div><small className="sw-kicker">TRIAGE / LAST 24 HOURS</small><h2>{compact?"Priority signals":"Investigation queue"}</h2></div>
- {compact?<button onClick={()=>open("Investigate")}>View all ({all.length}) →</button>:<div className="sw-tools"><input type="search" aria-label="Search signals" value={q} placeholder="IP, host, rule or change" onChange={e=>query(e.target.value)}/><select aria-label="Source" value={src} onChange={e=>source(e.target.value)}><option value="">All sources</option>{["Suricata","Wazuh","Configuration","Activity"].map(v=><option key={v}>{v}</option>)}</select></div>}</div>
+ {compact?<button onClick={()=>open("Investigate")}>View all ({all.length}) →</button>:<div className="sw-tools"><input type="search" aria-label="Search signals" value={q} placeholder="IP, host, rule or change" onChange={e=>{query(e.target.value);remember({signalQuery:e.target.value})}}/><select aria-label="Source" value={src} onChange={e=>{source(e.target.value);remember({signalSource:e.target.value})}}><option value="">All sources</option>{["Suricata","Wazuh finding","Wazuh alert","Wazuh agent","Configuration","Activity"].map(v=><option key={v}>{v}</option>)}</select></div>}</div>
  {!rows.length&&<p>No matching signals in the available samples. Check source coverage under Integrations.</p>}
  {rows.map((r,i)=>{
  const linked=devices.filter(d=>r.entities.some(x=>x&&(d.mgmt_ip===x||d.name.toLowerCase()===x.toLowerCase())));

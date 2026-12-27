@@ -12,7 +12,7 @@ type Net={Name:string;Host:string;At:number;Ports?:Port[];Clients?:Station[];Cap
 import {Investigate} from "./Investigation";
 type EvidencePoint={Time:string;Client:string;Type?:string};
 export type Incident={Query?:string;QueryType?:string;SID?:string;Flow?:string;SrcPort?:string;DstPort?:string;Proto?:string;Action?:string;SNI?:string;Subject?:string;Issuer?:string;TLS?:string;Fingerprint?:string;SrcASN?:string;DstASN?:string;TLSCount?:number;DNS?:EvidencePoint[];History?:EvidencePoint[];Clients?:string[];Time:string;Src:string;Dst:string;Severity:number;Category:string;Signature:string};
-type ExtraSensor={At:number;Events?:{Time:string;Host:string;Title:string;Level:string}[];Incidents?:Incident[];Vulns?:Record<string,Record<string,number>>;Logs?:Record<string,number>;LastEvent?:number;Error?:string;Volumes?:{Name:string;Data:number;Metadata:number}[];Snapshots?:{Guest:string;Name:string;Created:number}[]};
+type ExtraSensor={At:number;RulesLoaded?:number;RulesFailed?:number;MonitorAlerts?:{Time:string;Host:string;Title:string;Level:string}[];Events?:{Time:string;Host:string;Title:string;Level:string}[];Incidents?:Incident[];Vulns?:Record<string,Record<string,number>>;Logs?:Record<string,number>;LastEvent?:number;Error?:string;Volumes?:{Name:string;Data:number;Metadata:number}[];Snapshots?:{Guest:string;Name:string;Created:number}[]};
 export type Extra={lastTraffic?:number;network?:Net[];policy?:Record<string,string>;drift?:{At:number;Text:string}[];probe?:string;ignore?:string[];snapshotDays:number;idleMinutes:number;ids?:ExtraSensor;index?:ExtraSensor;pve?:ExtraSensor};
 const now=()=>Date.now()/1000;
 const fresh=(v?:{At:number},max=180)=>!!v&&now()-v.At<max;
@@ -57,7 +57,7 @@ function Matrix({n,s}:{n:Net;s:Snapshot}){
  <small>None = no explicit allow found · limited = conditional · open = broad allow · ! = policy mismatch</small></Panel>
 }
 function IncidentList({rows,s,devices}:{rows?:Incident[];s:Snapshot;devices:DeviceDTO[]}){
- return <div className="soc-scroll">{!rows?.length&&<small>{rows?"No alerts in the sampled EVE tail.":"No recent EVE sample."}</small>}{rows?.map((e,i)=><Row key={i} warn={e.Severity===1} a={<><b>{e.Signature}</b><br/><small>{e.Time} · {e.Category} · {e.Src} → {e.Dst}</small></>} b={<Investigate e={e} s={s} devices={devices}/>}/>)}</div>
+ return <div className="soc-scroll">{!rows?.length&&<small>{rows?"No alerts in the sampled EVE tail.":"No recent EVE sample."}</small>}{rows?.map((e,i)=><Row key={i} warn={e.Severity===1} a={<><b>P{e.Severity} / {e.Signature}</b> {e.SID&&<code>SID {e.SID}</code>}<br/><small>{e.Time} · {e.Category} · {e.Src} → {e.Dst}</small></>} b={<Investigate e={e} s={s} devices={devices}/>}/>)}</div>
 }
 function DeviceView({s,devices,t,ip}:{ip?:IPAMReport;s:Snapshot;devices:DeviceDTO[];t?:Topology}){
  const [id,select]=useState(new URLSearchParams(location.hash.split("?")[1]).get("device")??"");
@@ -124,7 +124,13 @@ export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapsh
  <Row a="Last observed packet activity" b={ids&&s.lastTraffic?local(s.lastTraffic):"Unknown"} warn={!!s.lastTraffic&&now()-s.lastTraffic>60*s.idleMinutes}/>
  <small>Packets per second</small><Trend s={s} k="pps" unit=" pps"/><small>Kernel drop ratio</small><Trend s={s} k="drop-rate" unit="%"/></Panel>
  <Panel title="Wazuh · vulnerability records"><small>Critical / high by agent</small>{index?.Vulns?Object.entries(index.Vulns).map(([name,v])=><Row key={name} a={name} b={(v.critical??0)+" / "+(v.high??0)} warn={!!v.critical}/>):<p>Requires index access and an updated sensor.</p>}{index?.Vulns&&Object.keys(index.Vulns).length===0&&<p>No agent buckets reported.</p>}</Panel></div>
- <Panel title="Latest Suricata alerts"><IncidentList s={s} devices={dev} rows={ids?.Incidents}/></Panel>
+ <Panel title="Suricata rules and alerts">
+ <p>Engine rules loaded: {ids?.RulesLoaded??"Unavailable"} &middot; Failed: {ids?.RulesFailed??"Unavailable"}</p>
+ <small>{!ids?"Stale or missing sensor. ":""}Up to 100 sampled hits over 24 hours. Rule counts require suricatasc and socket access.</small>
+ <IncidentList s={s} devices={dev} rows={s.ids?.Incidents}/></Panel>
+ <div className="soc-grid">{(["MonitorAlerts","Events"] as const).map(k=><Panel key={k} title={k==="Events"?"Wazuh findings":"Wazuh monitor alerts"}>
+ <small>Latest 15 / 24 hours</small>
+ {index?.[k]?.length?index[k].map((x,i)=><Row key={i} a={<>{x.Title}<br/><small>{x.Time} {x.Host}</small></>} b={x.Level}/>):<p>{index?.[k]?"No matching records.":"No sample. Check sensor version and index permissions."}</p>}</Panel>)}</div>
  <Panel title="Agent coverage"><small>Present clients and servers without a unique agent name match. Review exceptions before treating these as gaps.</small>
  <p>{missing.length} / {hosts.length} unmatched</p><div className="soc-scroll">{missing.map(d=><Row key={d.id} a={<a href={"#/device/"+d.id}>{d.name}</a>} b={d.mgmt_ip}/>)}</div></Panel>
  {nets.filter(n=>n.Zones?.length).map(n=><Matrix key={n.Name} n={n} s={s}/>)}

@@ -1,3 +1,6 @@
+import {ChangelogTab} from "./AboutPage";
+import {SecurityTools} from "./Investigation";
+const tabs=["Overview","Network","Wi-Fi","Devices","Dependencies","Topology","Documentation","Infrastructure","Security","Investigate","Integrations","Changelog","Wallboard"];
 import {DNSControl} from "./DNSControl";
 import { useState, useCallback, useEffect } from "react";
 import { api, type HealthDTO } from "./api";
@@ -20,9 +23,10 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  const [snap,setSnap]=useState<Snapshot>();
  const [health,setHealth]=useState<HealthDTO[]>([]);
  const [err,setErr]=useState("");
- const [tab,choose]=useState(location.hash.includes("device=")?"Devices":"Overview");
- const [full,setFull]=useState(false);
- const switchTab=(v:string)=>{choose(v);setFull(v==="Wallboard");document.querySelector(".page-body.soc")?.scrollTo(0,0)};
+ const initialTab=new URLSearchParams(location.hash.split("?")[1]).get("tab")??"";
+ const [tab,choose]=useState(tabs.includes(initialTab)?initialTab:location.hash.includes("device=")?"Devices":"Overview");
+ const [full,setFull]=useState(tab==="Wallboard");
+ const switchTab=(v:string)=>{history.replaceState({...history.state},"","#/soc?tab="+encodeURIComponent(v));choose(v);setFull(v==="Wallboard");document.querySelector(".page-body.soc")?.scrollTo(0,0)};
  const load=useCallback(async()=>{
  try{
  const res=await fetch("/api/soc",{cache:"no-store"});
@@ -45,10 +49,12 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  return <div className="page"><PageBar stream={stream} current="soc"/><main className={"page-body soc"+(full?" op-wall":"")}>
  <PageHeader title={full?"Home lab wallboard":"Command center"} sub="SOCward / Home lab">
  {full?<button onClick={()=>switchTab("Overview")}>Exit wallboard</button>:<a href="#/map">Network map</a>}<button onClick={load}>Refresh</button></PageHeader>
- {!full&&<nav className="op-tabs" aria-label="Operations">{["Overview","Network","Wi-Fi","Devices","Dependencies","Topology","Documentation","Infrastructure","Security","Investigate","Integrations","Wallboard"].map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}</nav>}
+ {!full&&<nav className="op-tabs" aria-label="Operations">{tabs.map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}</nav>}
  {err && <p role="alert" className="error">{err}</p>}
- {snap && !err && <>
- {tab==="Network"&&<section className="card"><DNSControl s={snap} initial=""/></section>}
+ {tab==="Changelog"&&<ChangelogTab open={switchTab}/>}
+ {snap && !err && tab!=="Changelog" && <>
+ {tab==="Security"&&<SecurityTools/>}
+ {(tab==="Network"||tab==="Security")&&<section className="card"><h3>Block or unblock a domain</h3><DNSControl s={snap} initial=""/></section>}
  <Operations s={snap} tab={tab} health={health} open={switchTab}/>
  {(tab==="Overview"||full)&&<>
  <div className="soc-grid">

@@ -6,15 +6,15 @@ export function signals(s:Snapshot,now:number) {
  const rows:Signal[]=[];
  const fresh=(at?:number)=>!!at && at<=now+60 && now-at<180;
  if(fresh(s.ids?.At)) for(const e of s.ids?.Incidents??[]){
-   rows.push({source:"Suricata",incident:e,title:e.Signature,detail:e.Src+" → "+e.Dst+" · "+e.Category+(e.SNI?" / "+e.SNI:"")+(e.Query?" / DNS "+e.Query:""),
+   rows.push({source:"Suricata",incident:e,title:e.Signature,detail:(e.SID?"SID "+e.SID+" / ":"")+e.Src+" → "+e.Dst+" · "+e.Category+(e.SNI?" / "+e.SNI:"")+(e.Query?" / DNS "+e.Query:""),
     at:Date.parse(e.Time.replace(/([+-]\d\d)(\d\d)$/,"$1:$2"))/1000,priority:e.Severity===1?1:e.Severity===2?2:3,entities:[e.Src,e.Dst]});
  }
- if(fresh(s.index?.At)) for(const f of s.index?.Events??[]){
-   rows.push({source:"Wazuh",title:f.Title,detail:[f.Host,f.Level].filter(Boolean).join(" · "),
-    at:Date.parse(f.Time)/1000,priority:/critical|high/i.test(f.Level)?1:2,entities:[f.Host]});
+ if(fresh(s.index?.At)) for(const kind of ["MonitorAlerts","Events"] as const)for(const f of s.index?.[kind]??[]){
+   rows.push({source:kind==="Events"?"Wazuh finding":"Wazuh alert",title:f.Title==="Wazuh finding"?"Title unavailable / refresh index sensor":f.Title,detail:[f.Host,f.Level].filter(Boolean).join(" · "),
+    at:Date.parse(f.Time)/1000,priority:/critical|high|^P1\b/i.test(f.Level)?1:/low|informational|^P[345]\b/i.test(f.Level)?3:2,entities:[f.Host]});
  }
  if(fresh(s.wazuh?.at)&&!s.wazuh?.error)for(const a of s.wazuh?.agents??[]){
-   if(a.status!=="active")rows.push({source:"Wazuh",title:"Agent "+a.status,detail:a.name+" · current status",
+   if(a.status!=="active")rows.push({source:"Wazuh agent",title:"Agent "+a.status,detail:a.name+" · current status",
     at:s.wazuh!.at,priority:2,entities:[a.name]});
  }
  for(const e of s.drift??[]) rows.push({source:"Configuration",title:e.Text,detail:"Observed change",at:e.At,priority:2,entities:[]});
