@@ -6,13 +6,17 @@
 
 When a phone triggers a network alert, you can look up the device, check which domain it contacted and see whether other clients made the same request. When you need another VM, you can try different memory allocations before changing anything on the host.
 
-[Try the offline demo](#offline-demo) · [Watch the tour](docs/showcase/tour.gif) · [Install SOCward](LAB.md#fresh-installation) · [Changelog](CHANGELOG.md)
+**[Try the live demo](https://a22te.ch/socward)** · [Offline demo](#offline-demo) · [Watch the tour](docs/showcase/tour.gif) · [Install SOCward](LAB.md#fresh-installation) · [Changelog](CHANGELOG.md)
 
 ![Dashboard with a daily briefing, device count, security posture, free memory and host performance](docs/showcase/dashboard.png)
 
+## Live demo
+
+[Open SOCward in your browser](https://a22te.ch/socward) and explore **Orion Lab**, a fictional network with sample devices and events. No download or sign-in required.
+
 ## Offline demo
 
-[Download SOCward-demo.html](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/showcase/SOCward-demo.html) and open it in a browser. Explore **Orion Lab**, a fictional network with sample devices and events. The demo runs offline, simulates changes and resets on reload. No server, credentials or sensors required.
+Prefer to run it locally? [Download SOCward-demo.html](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/showcase/SOCward-demo.html) and open the file in your browser. The offline demo simulates changes and resets on reload.
 
 ## Showcases
 
