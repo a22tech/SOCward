@@ -1,4 +1,4 @@
-# Rackward — systemd unit (M9). Installed by deploy/install.sh as
+# SOCward — systemd unit (M9). Installed by deploy/install.sh as
 # /etc/systemd/system/rackward.service. Runs the native binary (decision 0002).
 #
 #   config   /etc/rackward/config.yaml   (root:rackward 0640)
@@ -8,8 +8,8 @@
 # Local changes go in a drop-in (systemctl edit rackward), not in this file:
 # install.sh overwrites it on upgrade.
 [Unit]
-Description=Rackward homelab discovery, topology and alerts
-Documentation=https://github.com/Bestbow35/rackward
+Description=SOCward homelab discovery, topology and alerts
+Documentation=https://github.com/a22tech/SOCward
 Wants=network-online.target
 After=network-online.target
 
