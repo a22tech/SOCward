@@ -11,6 +11,10 @@ import (
 // StorageAreas lists the NAS datasets, shares and volumes read last
 // (decision 0046). Written by SaveCycle.
 func (s *Store) StorageAreas(ctx context.Context) ([]model.StorageArea, error) {
+	return (inventoryReader{s.db}).StorageAreas(ctx)
+}
+
+func (s inventoryReader) StorageAreas(ctx context.Context) ([]model.StorageArea, error) {
 	var out []model.StorageArea
 	err := s.each(ctx, "storage areas", `SELECT data FROM storage_area ORDER BY key`, func(rows *sql.Rows) error {
 		var data string

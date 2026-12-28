@@ -25,7 +25,7 @@ func saveWiFi(ctx context.Context, tx *sql.Tx, next *diff.State) error {
 	return nil
 }
 
-func (s *Store) loadWiFi(ctx context.Context) ([]diff.WiFiState, error) {
+func (s inventoryReader) loadWiFi(ctx context.Context) ([]diff.WiFiState, error) {
 	var out []diff.WiFiState
 	err := s.each(ctx, "wifi", `SELECT data FROM wifi_info ORDER BY key`, func(rows *sql.Rows) error {
 		var data string

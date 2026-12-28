@@ -99,7 +99,7 @@ func saveConfigs(ctx context.Context, tx execer, next *diff.State) error {
 }
 
 // loadConfigs reads every config's latest version, with its text.
-func (s *Store) loadConfigs(ctx context.Context) ([]diff.ConfigState, error) {
+func (s inventoryReader) loadConfigs(ctx context.Context) ([]diff.ConfigState, error) {
 	var out []diff.ConfigState
 	err := s.each(ctx, "configs", `SELECT c.key, c.device_id, c.source, c.name, c.format, c.ext, c.hash, c.masked,
 		c.since, c.checked, b.content FROM config c LEFT JOIN config_blob b ON b.hash = c.hash ORDER BY c.key`,

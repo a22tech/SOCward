@@ -83,6 +83,31 @@ type Run struct {
 
 // LoadState reads the whole stored inventory.
 func (s *Store) LoadState(ctx context.Context) (*diff.State, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, fmt.Errorf("store: begin inventory read: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	st, err := (inventoryReader{tx}).load(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, fmt.Errorf("store: finish inventory read: %w", err)
+	}
+	return st, nil
+}
+
+// A full inventory read must use the same snapshot for every table.
+// Narrow the receiver so nested loaders cannot accidentally query the
+// connection pool while its single connection is held by the transaction.
+type inventoryReader struct {
+	db interface {
+		QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+	}
+}
+
+func (s inventoryReader) load(ctx context.Context) (*diff.State, error) {
 	st := &diff.State{}
 	err := s.each(ctx, "devices", `SELECT id, COALESCE(correlate_id,''), kind, name, hostname, vendor, model,
 		model_code, serial, os, os_version, mgmt_ip, chassis_id, macs, COALESCE(parent_device_id,''), guest_kind,
@@ -326,6 +351,9 @@ func (s *Store) LoadState(ctx context.Context) (*diff.State, error) {
 
 // each runs a query and calls scan for every row.
 func (s *Store) each(ctx context.Context, what, q string, scan func(*sql.Rows) error, args ...any) error {
+	return (inventoryReader{s.db}).each(ctx, what, q, scan, args...)
+}
+func (s inventoryReader) each(ctx context.Context, what, q string, scan func(*sql.Rows) error, args ...any) error {
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return fmt.Errorf("store: load %s: %w", what, err)

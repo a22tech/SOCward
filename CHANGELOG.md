@@ -30,6 +30,8 @@ so the same notes work in Settings and What's new. -->
 
 ### Reliability
 
+- Inventory tables are read together in one database transaction so a collection finishing during the read cannot mix two inventory cycles.
+
 - Failed secondary requests clear their data and show a retry notice. Collapsed dashboards stop polling. Trends and inventory activity report read failures.
 - Map connections to grouped clients have accessible names. SOC summary timestamps use browser local time.
 - The deployment guide corrects the sensor checksum and explains the update helper's loopback requirement. Regression checks now cover the guide, monitoring calculations, backup coverage, notification identity and navigation.

@@ -12,6 +12,10 @@ import (
 
 // Versions returns what every device, container and app runs (M19).
 func (s *Store) Versions(ctx context.Context) ([]diff.VersionState, error) {
+	return (inventoryReader{s.db}).Versions(ctx)
+}
+
+func (s inventoryReader) Versions(ctx context.Context) ([]diff.VersionState, error) {
 	var out []diff.VersionState
 	err := s.each(ctx, "versions", `SELECT key, device_id, kind, name, version, digest, since FROM version_state ORDER BY key`,
 		func(rows *sql.Rows) error {

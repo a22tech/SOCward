@@ -51,7 +51,7 @@ func saveRemovedMACs(ctx context.Context, tx *sql.Tx, list []diff.RemovedMAC) er
 	return nil
 }
 
-func (s *Store) loadRemovedMACs(ctx context.Context) ([]diff.RemovedMAC, error) {
+func (s inventoryReader) loadRemovedMACs(ctx context.Context) ([]diff.RemovedMAC, error) {
 	var out []diff.RemovedMAC
 	err := s.each(ctx, "removed MACs", `SELECT mac, seen_at FROM removed_mac ORDER BY mac`, func(rows *sql.Rows) error {
 		var r diff.RemovedMAC

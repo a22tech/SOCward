@@ -33,7 +33,8 @@ it("uses nearest rank with enough continuous data",()=>{
 });
 it("requires a fresh active pool in the same cluster and node",()=>{
  const host={Cluster:"test",Node:"node"};
- const h={kind:"storage",status:"ok",detail:{avail:100,active:true,cluster:"test",node:"node"},read_at:new Date(now*1000).toISOString()} as HealthDTO;
+ const h:HealthDTO={device_id:"node",device_name:"node",name:"pool",source:"proxmox",
+  summary:"",reasons:[],since:new Date(now*1000).toISOString(),kind:"storage",status:"ok",detail:{avail:100,active:true,cluster:"test",node:"node"},read_at:new Date(now*1000).toISOString()};
  expect(usablePool(h,host,now)).toBe(true);
  expect(usablePool(h,{...host,Cluster:"other"},now)).toBe(false);
  expect(usablePool(h,{...host,Node:"other"},now)).toBe(false);

@@ -58,6 +58,10 @@ func savePower(ctx context.Context, tx *sql.Tx, next *diff.State) error {
 }
 
 func (s *Store) loadPower(ctx context.Context) ([]diff.PowerState, error) {
+	return (inventoryReader{s.db}).loadPower(ctx)
+}
+
+func (s inventoryReader) loadPower(ctx context.Context) ([]diff.PowerState, error) {
 	var out []diff.PowerState
 	err := s.each(ctx, "power", `SELECT data FROM power_info ORDER BY key`, func(rows *sql.Rows) error {
 		var data string

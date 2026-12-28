@@ -180,3 +180,21 @@ func TestLastRunsSilentFrom(t *testing.T) {
 		}
 	}
 }
+
+func TestInventoryReadReleasesConnection(t *testing.T) {
+	s := open(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := s.db.ExecContext(ctx, "ALTER TABLE interface RENAME TO missing_interface"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.LoadState(ctx); err == nil {
+		t.Fatal("expected inventory read error")
+	}
+	if _, err := s.db.ExecContext(ctx, "ALTER TABLE missing_interface RENAME TO interface"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.LoadState(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
