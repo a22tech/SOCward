@@ -1,94 +1,162 @@
 # SOCward changelog
 
+Open **Settings → Changelog** to search by version, date or feature. To see what changed in your own lab, use **Network timeline** or **Configuration history** on the same page.
+
+The archive after SOCward v1 covers the earlier Rackward lab builds and upstream releases. Upstream used [semantic versioning](https://semver.org) and release headings such as `## vX.Y.Z - YYYY-MM-DD`. SOCward uses shorter versions such as `v2.8`.
+
+<!-- For each SOCward release, lead with the change a homelab owner will notice.
+Group changes by task. Give the exact page or control, explain the previous behavior
+and the new result, and include a concrete example when useful. Call out limits and
+any required sensor, configuration or database steps. Use ### headings and bullets
+so the same notes work in Settings and What's new. -->
+
 ## v2.8 - 2026-12-28
 
-- Open Notifications from the sidebar or mobile bell in password mode. Review up to 100 recent monitoring events, alert deliveries and OpenWrt DNS actions. Follow a row to its source or mark all as read. Read markers are local to the browser and account.
-- DNS results reflect the router response. A rule change is not proof that every client uses the resolver.
-- Protect unreadable SOC history at startup, retain queued notifications on failed destination lookups, and report missing samples from previously active sensors.
-- Show unavailable disk readings and discard superseded refreshes. Align the systemd unit with the installer.
-- Keep the one-click update on database schema 64. CI rejects a different schema until migration and rollback are reviewed. No database or sensor upgrade is needed for v2.8.
+**Notifications** brings recent alerts, recoveries and DNS changes together. Open a notification to see the related incident, configuration change or health reading.
+
+### Where to find your notifications
+
+- **Desktop** — Select **Notifications** in the sidebar. On mobile, tap the **bell** in the top bar. The badge counts unread items. The center is available when you sign in with a password.
+- **Catch up** — Select **Unread** to filter the list or **Show all** to bring read items back. Open an item to mark it as read and follow its link, or choose **Mark all as read**. This leaves the underlying alerts, incidents and DNS rules unchanged.
+- **What gets saved** — The center shows up to 100 recent entries across monitoring, alert deliveries and DNS changes, newest first. Read status stays in this browser for this account. Opening SOCward on another device can show the same items as unread.
+
+### What the messages mean
+
+- **DNS controls** — After OpenWrt confirms a new rule, you’ll see a message such as **Blocked via dnsmasq · tracker.example.org**. Open it to review the domain, time, user and result under **Security → DNS controls**.
+- **Existing or uncertain DNS rules** — An existing rule, a pending request and a reverted change each show their own result. If the outcome is unknown, check the router before retrying. A confirmed rule only covers clients using that resolver.
+- **Monitoring** — Disk warnings, disconnected Wazuh agents and recoveries can appear even without a Discord, Telegram or ntfy destination. A disk warning links to **Health**. A delivery linked to an incident opens that incident under **Alerts**.
+
+### Reliability fixes
+
+- **Missing readings** — If SOCward loses a previously reporting sensor, it now flags the missing sample. If a disk check fails, the dashboard and Command center tell you that readings are unavailable. A failed check could previously look like zero warnings.
+- **Queued alerts** — If SOCward temporarily cannot load your notification destinations, it keeps pending messages for a later attempt. Previously, it could discard them as if you had removed the destination.
+- **History recovery** — If the saved monitoring history cannot be read at startup, the monitoring loop pauses and retries every minute. This protects the original file from being overwritten. A missing file on first start still creates a fresh history.
+- **Refreshes** — An older Command center response can no longer replace a newer result. The dashboard also skips scheduled refreshes while the previous one is running.
+
+### Updating from v2.7.1
+
+Use **Settings → General → Update from GitHub**. No sensor reinstall or database migration is required. The installer and service file now show the same SOCward name and documentation link.
+
+The build checks for database schema **64** before publishing an update. This matters because the updater can restore the previous executable after a failed restart, but it does not automatically undo a database migration.
 
 ## v2.7.1 - 2026-12-28
 
-- Match the active sidebar indicator to the purple SOCward theme on desktop and mobile.
-- Accept patch versions in the optional sensor installer.
+- **Sidebar** — The thin bar beside the selected page now uses the purple theme on desktop and mobile. The previous blue bar remained visible even when the rest of the selection was purple.
+- **Sensor installer** — The optional installer now accepts patch numbers such as `2.7.1`. Previously, it could reject a valid SOCward build because the version had three parts.
 
 ## v2.7 - 2026-12-28
 
-- Dashboard adds a briefing, health summaries and guest resources above saved Home applications. Existing layout links and editing remain available.
-- Security has its own sidebar entry. Command center retains Overview, links to Security and Investigate, and accepts previous bookmarks. Review Suricata alerts and Wazuh monitor alerts and findings in one searchable feed.
-- Health shows Proxmox node and guest usage, history and a local simulation of guest allocations. The planner cannot change Proxmox. CPU package temperature and load require the updated optional host sensor. Missing readings remain unknown.
-- The existing network map, topology exports and service checks remain in place.
+**Dashboard, Security and Health** now give you a starting point for checking the lab, investigating an alert or planning a new VM.
+
+### Dashboard and navigation
+
+- **Dashboard** replaces Home in the sidebar. The daily briefing, recent activity and guest resource readings appear above your saved applications. Choose **Applications only** to hide the briefing. Existing layouts, editing tools and bookmarks still work.
+- **Command center** keeps its detailed Overview. Its Security and Investigate links now open the dedicated Security workspace. Older bookmarks still reach those views.
+- **Map, Topology and Services** retain the existing network map, PNG and SVG exports and service checks.
+
+### Security
+
+Open **Security → Alerts & findings** to search Suricata alerts, Wazuh monitor alerts and Wazuh findings together. Check the source label to see which integration produced each entry. Use **Investigate** for the evidence behind a signal, **DNS controls** to review blocks and **Activity** for recent changes. The Security overview also shows Wazuh agent status.
+
+### Health and Capacity advisor
+
+- **Health** shows Proxmox hosts and guests together with CPU, memory, disk usage and history. CPU package temperature and load require the updated optional Proxmox host sensor. Missing readings remain unknown.
+- In **Health → Capacity advisor**, select a guest and choose **Simulate shutdown** or change its RAM. Compare the remaining host memory and assigned vCPUs. Use **+ Plan VM** to see whether another guest would fit after reserving memory for the host.
+- **Simulation only** — Switching off a guest in the planner frees its simulated RAM allocation. Its existing disk still occupies storage. No changes are sent to Proxmox. Leaving the view resets the simulation.
 
 ## v2.6 - 2026-12-28
 
-- Keep the sidebar stable when opening unpinned pages. Pin them under Settings / General.
-- Show a compact, single-step return link only when following a link in Command center content. Sidebar visits and older history entries no longer create return prompts.
-- Match the General and Changelog controls to the purple theme.
+### A more predictable sidebar and Back link
+
+- Opening an unpinned page such as **Floor plans** no longer adds a temporary sidebar entry. To keep it visible, pin it under **Settings → General**.
+- Follow a link from **Command center → Network** to **Configs** and you get a compact link back to Network. It remembers one step. Opening another page from the sidebar clears that return path.
+- The **General** and **Changelog** buttons in Settings now use the same purple selection as the rest of the interface.
 
 ## v2.5 - 2026-12-27
 
-- Command center links monitoring summaries to Health, Backups, Configs and Alerts. Related pages follow each workspace. A distinct icon separates Command center from Exposure.
-- Shared page headers return to the previous section. The VLAN port matrix has its own title. Release history now lives under Settings / Changelog.
-- Wi-Fi separates switch-learned clients from controller associations. IP addresses flags manual AP overlaps for inventory review. A manual AP with no MAC or other sources is not a second live address observation. Edit manual inventory from its device page.
-- Reduce work behind alert investigations and remove background blur. ScanMalware joins the manual research tools. Indicators are not submitted automatically.
-- Use SOCward in new recovery documents, port map downloads and PDF metadata.
-- Refresh the Proxmox host sensor to read active thin pool counters through dmsetup if LVM reporting fails. Existing keys and endpoints are retained.
+### Finding the right page
+
+- **Command center** now links directly to **Health**, **Backups**, **Configs** and **Alerts** from related workspaces. Command center and Exposure have distinct icons.
+- Page headers gained a return link, and the VLAN port matrix now has its own title. Release notes moved to **Settings → Changelog**.
+- New recovery plans, port map downloads and PDF metadata use the SOCward name.
+
+### Wi-Fi and IP conflicts
+
+- **Wi-Fi** distinguishes clients learned from the switch from associations reported by a wireless controller. You can see clients behind an access point even when the controller has supplied no radio or signal data.
+- **IP addresses** separates a manual access point record from a second live address observation. If a manually added AP has no MAC or independent source, review the overlap and edit the inventory entry from its device page before changing an IP.
+
+### Investigations and storage
+
+- **Alert investigation** does less work behind the open window and removes the background blur to reduce lag. **ScanMalware** joins the external research tools. SOCward only shares an indicator when you choose to perform a lookup.
+- **Proxmox thin pools** — Refresh the optional host sensor to use `dmsetup` when LVM reporting fails. The refresh keeps the existing sensor keys and destination.
 
 ## v2.4 - 2026-12-27
 
-- Security shows Suricata engine rule counts when available and retains up to 100 sampled hits over 24 hours. Old discarded hits cannot be recovered.
-- Separate Wazuh monitor alerts, findings and agent status. Read Wazuh 5 rule IDs, titles, levels and agent names from dotted or nested fields. Refresh both sensors.
-- Try a simulated investigation with a DNS block and unblock, certificate, ASN, other clients, related findings and offline research previews.
-- Use standalone DNS controls and indicator lookup under Security. Real writes still require explicit configuration.
-- Return from a device to the previous view with investigation filters intact. Search release notes in Changelog and jump to local change history.
+### Understanding the alert counts
+
+- **Suricata** shows the engine’s loaded rule count when available. This is separate from the list of alerts those rules triggered. The list retains up to 100 sampled hits over 24 hours, including quieter periods. Hits discarded before this update cannot be recovered.
+- **Wazuh** separates monitor alerts, findings and agent connection status. You can have findings even when there are zero monitor alerts. The reader now handles both dotted and nested Wazuh 5 fields for rule IDs, titles, levels and agent names.
+- **Sensor update** — Refresh both the Suricata and Wazuh indexer sensors for the new fields.
+
+### Trying an investigation
+
+- Open **Security** to look up an indicator or use **DNS controls** without opening an alert first. Real DNS changes still require explicit setup.
+- Try the simulation to inspect certificate details, IP ownership, related clients and findings, then practice blocking and unblocking a domain. External research previews work offline.
+- Return from an affected device to the investigation with your filters intact. Search release notes by version or feature and jump to your lab’s own change history.
 
 ## v2.3 - 2026-12-27
 
-- DNS-only alerts show the actual question and record type separately from TLS observations. Refresh the Suricata sensor to collect these fields.
-- Opt in to restricted OpenWrt DNS block and unblock actions with typed confirmation and a local log. Manual rules stay outside SOCward ownership.
-- Review masked before and after changes from the timeline. Download the previous version or export filtered activity with timestamps.
-- Infrastructure shows database usage, assigned guest memory and 24-hour capacity statistics. No guest settings are changed.
+### DNS evidence and blocking
+
+- DNS-only alerts show the requested name and record type separately from TLS observations. A DNS question alone does not establish that the client connected. Refresh the Suricata sensor to collect these fields.
+- With the optional **OpenWrt DNS controls** configured, type the domain again to confirm a block or unblock. SOCward records the request and outcome locally. It leaves rules you created manually under your control.
+
+### Reviewing changes and capacity
+
+- **Network timeline** lets you compare masked configurations before and after a change, download the previous version or export filtered activity with timestamps. Restore masked secrets separately before reusing a downloaded configuration.
+- **Infrastructure** shows the SOCward database size, guest memory allocations and 24-hour capacity statistics. Reviewing these figures leaves the running VMs unchanged.
 
 ## v2.2 - 2026-12-27
 
-- Open a Suricata alert from the overview, investigation queue, device view, security tab or wallboard. Search the queue by TLS server name.
-- Inspect flow IDs, ports, TLS certificates, matching DNS questions, sampled connections, other clients and Wazuh findings near the alert.
-- Confirm individual lookups in VirusTotal, urlscan.io and RIPEstat. ANY.RUN and Browserling open without a target. Manual indicators stay separate from observed evidence.
-- Refresh the IDS sensor independently. Existing keys, Wazuh and Proxmox sensors stay in place.
+### Following an alert from a device to a domain
+
+- Open a Suricata alert from Overview, the investigation queue, a device, Security or Wallboard. Search by TLS server name to find other sampled alerts for the same host.
+- Inspect flow IDs, ports and certificates alongside preceding DNS questions, sampled connections, other clients and nearby Wazuh findings. This gives you a starting point for a deeper search in Wazuh.
+- Confirm individual lookups before sending an indicator to **VirusTotal**, **urlscan.io** or **RIPEstat**. **ANY.RUN** and **Browserling** open without a target. Manually entered indicators stay separate from observed evidence.
+
+**Sensor update** — Refresh the IDS sensor independently. Its existing keys and the Wazuh and Proxmox sensors can stay in place.
 
 ## v2.1 - 2026-12-27
 
-- SOCward now uses short versions across builds, the CLI and release notes.
-- Updated security reporting, installation guidance and contributor documentation. Retired the inherited build plan.
-- Sensor installers recognize both the original SOCward builds and the new version format. Service names, data paths and the update channel stay compatible.
+### Shorter version numbers
+
+- The app, command line and release notes now use short versions such as **v2.1**. The sensor installer recognizes both the original SOCward version format and the shorter one.
+- Existing installations keep their service names, data paths and GitHub update channel. There is no need to rename files or services.
+- Security reporting instructions, setup guidance and contributor documentation now describe SOCward. The inherited Rackward build plan was retired.
 
 ## v2 - 2026-12-27
 
-Originally distributed as v1.20.0-socward.2.
+Originally distributed as `v1.20.0-socward.2`.
 
-- Command center brings discovery, infrastructure, integrations, digital racks and security monitoring together. Added customizable local tool links, Device 360°, VLAN explorer and a Wi-Fi dashboard.
-- Map supports movable planned devices and draft connections isolated from monitoring. Generate a topology sheet with VLAN and IP tables, trunk ports, primary paths, service and segmentation summaries. Export SVG and PNG.
-- Documentation adds an IP and change journal, searchable network timeline, Markdown inventory, saved revisions and masked configuration exports.
-- Follow server and service dependencies, inspect explicit permissions by reported VLAN and track switch port and VLAN changes in Configs.
-- Existing source settings, monitoring integrations and sensor formats are preserved. See [Home lab guide](HOME-LAB.md) for setup and limits.
+### Exploring and planning the lab
+
+- **Command center** brings device discovery, infrastructure, integrations, digital racks and security monitoring together. Use **Device 360°** for a single device, **VLAN explorer** for network membership and reported permissions, and **Wi-Fi** for wireless clients. Add shortcuts to your own tools.
+- **Map** lets you place planned devices and draft connections without creating monitoring targets. Follow server and service dependencies to see what a planned outage could affect.
+- **Topology** generates a network diagram with VLANs, IP addresses, trunk ports, primary paths, services and segmentation. Download it as SVG or PNG.
+
+### Keeping a record
+
+- **Documentation** adds an IP and change journal, searchable network timeline, Markdown inventory and saved revisions. **Configs** tracks switch port and VLAN changes and supports masked exports.
+- Existing sources, monitoring integrations and sensor formats continue to work. See the [Home lab guide](HOME-LAB.md) for setup and limits.
 
 ## v1 - 2026-12-27
 
-Originally distributed as v1.20.0-socward.1.
+Originally distributed as `v1.20.0-socward.1`. This was the first independent SOCward build following Rackward lab.6.
 
-- Independent continuation of Rackward lab.6 with a circular shield, violet palette and Security center as the default password-session workspace.
-- Investigate recent IDS alerts, Wazuh finding summaries, disconnected agents, configuration changes and activity in one searchable queue. Review source freshness and follow matching assets to the map.
-- Added optional Wazuh summaries to the encrypted sensor protocol. Older sensors retain their previous coverage.
-- Settings now uses the SOCward helper and successful main builds. The lab updater requires a one-time migration.
-
-## Historical Rackward releases
-
-The lab workflow sets its own version. The following release conventions apply to upstream Rackward. Versions follow [semver](https://semver.org): `vMAJOR.MINOR.PATCH`.
-Each release gets a `## vX.Y.Z — YYYY-MM-DD` section before it's tagged: the release workflow attaches this file
-and uses the section as the release notes, and the app shows it under *What's new* after an upgrade
-(decision 0034). Work not released yet goes under *Unreleased*. The `VERSION` file is the number a build from
-source carries; set it to the new number with the release's section.
+- **Security center** became the default workspace for password sessions. The circular shield and violet theme identify the new application.
+- **Investigation queue** combines recent IDS alerts, Wazuh finding summaries, disconnected agents, configuration changes and activity. Check when each source last reported and follow a matching device to the map.
+- The encrypted sensor protocol gained optional Wazuh summaries. Older sensors keep their existing coverage.
+- **Migration from Rackward** — The updater requires a one-time migration to the SOCward helper. After migration, Settings retrieves successful builds from SOCward’s main branch.
 
 ## v1.20.0-lab.6 - 2026-12-27
 
