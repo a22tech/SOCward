@@ -10,9 +10,9 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
-## v2.9 - 2026-12-28
+## v2.9 - 2026-12-29
 
-**Release candidate** for more reliable monitoring. No database migration or sensor reinstall is required. Existing history is preserved. For new warnings about unreadable Suricata EVE records, optionally refresh the IDS helper using the verified script and instructions in deploy/SOC.md. Older helpers cannot report these warnings.
+**More reliable monitoring.** SOCward now tells you when it lacks the evidence to score security posture, match a device or recommend a resize. No database migration or sensor reinstall is required. Existing history is preserved. For new warnings about unreadable Suricata EVE records, optionally refresh the IDS helper using the verified script and instructions in deploy/SOC.md. Older helpers cannot report these warnings.
 
 ### Security and investigations
 
@@ -31,7 +31,6 @@ so the same notes work in Settings and What's new. -->
 ### Reliability
 
 - Inventory tables are read together in one database transaction so a collection finishing during the read cannot mix two inventory cycles.
-
 - Failed secondary requests clear their data and show a retry notice. Collapsed dashboards stop polling. Tabs without charts, including Investigate, omit time series from the response. Policy matrix shows the collection time and warns when stale. Trends and inventory activity report read failures.
 - Map connections to grouped clients have accessible names. SOC summary timestamps use browser local time.
 - The deployment guide corrects the sensor checksum and explains the update helper's loopback requirement. The Linux build runs the full web and database store test suites. Regression checks cover the guide, monitoring calculations, backup coverage, notification identity and navigation. The package now includes a COMMIT file with its source revision.

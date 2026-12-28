@@ -6,9 +6,17 @@
 
 When a phone triggers a network alert, you can look up the device, check which domain it contacted and see whether other clients made the same request. When you need another VM, you can try different memory allocations before changing anything on the host.
 
-**[Try the live demo](https://a22te.ch/socward)** · [Offline demo](#offline-demo) · [Watch the tour](docs/showcase/tour.gif) · [Install SOCward](LAB.md#fresh-installation) · [Changelog](CHANGELOG.md)
+**[Try the live demo](https://a22te.ch/socward)** · [Offline demo](#offline-demo) · [Watch the tour](docs/showcase/tour.gif) · [Install SOCward](LAB.md#fresh-installation) · [Changelog](CHANGELOG.md) · [Code assessment](#v29-code-assessment)
 
 ![Dashboard with a daily briefing, device count, security posture, free memory and host performance](docs/showcase/dashboard.png)
+
+## v2.9 code assessment
+
+Reversing two Wazuh records used to change the critical finding count for the same device. We reproduced the error and tested the fix. The assessment also walks through incomplete security scores, missed Suricata drops and conflicting capacity advice.
+
+**[Download the HTML assessment](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/code-assessment-v2.9.html)** and open it locally. It works offline. The evidence links open GitHub.
+
+[HTML source](docs/code-assessment-v2.9.html) · [Reviewed changes](https://github.com/a22tech/SOCward/compare/c7d3e2db98e69fc3aad8f5fcde5f4c48f4174c5d...d2553870f648510a6f8d16c6d4ab056478183dd9) · [Test run](https://github.com/a22tech/SOCward/actions/runs/52403854879)
 
 ## Live demo
 
@@ -32,7 +40,7 @@ Open **Security** and select **Suspicious certificate pattern**. The phone queri
 
 Select **Simulate block** in the investigation, then open **Notifications**. Choose **Blocked via dnsmasq** to review the rule under **DNS controls**. Marking the notification as read leaves the rule in place.
 
-On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a separate restricted account. A confirmed rule only affects clients using that resolver. If the result is uncertain, check the router before retrying.
+On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a separate restricted account. In v2.9, a notification confirms a saved rule. Verify the DNS response separately on a client using that resolver. If the result is uncertain, check the router before retrying.
 
 ### What would go offline if the switch went down?
 

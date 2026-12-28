@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SOCward v2.9 · Code assessment</title>
+<meta name="description" content="Maintainer review of SOCward v2.9. Compare monitoring decisions, inspect regression tests and see what still needs operator verification.">
+<style>
+:root{color-scheme:dark;--bg:#090d19;--card:#11182a;--inset:#0c1323;--line:#28334c;--ink:#f2f4ff;--muted:#b0bbd2;--purple:#b7aaff;--green:#61dec2;--amber:#f9c581;--tint:#252044;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header,footer{width:min(1120px,91%);margin:auto}
+header,footer,nav,.links,.brand,.kicker,.section-title,.checks{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer,.section-title{justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid var(--line)}
+.brand{font-size:23px;font-weight:800;letter-spacing:-1px;gap:9px;color:var(--ink);text-decoration:none}
+.brand svg{width:37px;height:37px}
+.brand b{color:var(--purple)}
+nav{gap:20px;font-size:14px}
+nav a,.links a{text-decoration:none}
+nav a{color:var(--muted)}
+a{color:var(--purple);text-underline-offset:4px;overflow-wrap:anywhere}
+a:hover,a:focus-visible{color:var(--ink);text-decoration:underline}
+a:focus-visible{outline:2px solid var(--purple);outline-offset:5px;border-radius:3px}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+h1,h2,h3{line-height:1.18;letter-spacing:-.032em}
+h1{font-size:clamp(39px,5.3vw,67px);margin:18px 0}
+h1 span{color:var(--purple);white-space:nowrap}
+h2{font-size:clamp(25px,3vw,34px)}
+h3{font-size:21px;letter-spacing:-.02em}
+p,li,footer,figcaption{color:var(--muted)}
+strong{color:var(--ink)}
+code,.tag,.kicker,.label,.num{font-family:var(--mono)}
+code{font-size:.91em;color:var(--ink);overflow-wrap:anywhere}
+.kicker,.label,.num{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--purple)}
+.hero{padding:55px 0 0;display:grid;grid-template-columns:1fr 300px;gap:40px;align-items:center}
+.hero p{font-size:18px;max-width:65ch}
+.hero aside{padding:19px 22px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.tag{color:var(--green);font-size:13px;font-weight:600}
+.tag:before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:currentColor}
+dl{margin:13px 0 0;font-size:14px}
+dl div{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}
+dt{color:var(--muted)}
+.checks{margin-top:32px;gap:0;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.checks div{flex:1;padding:20px 24px;border-left:1px solid var(--line)}
+.checks div:first-child{border:0}
+.checks strong{display:block;font:700 29px/1.3 var(--mono);letter-spacing:-1px}
+.checks span{font-size:14px;color:var(--muted)}
+section{margin-top:55px;scroll-margin-top:15px}
+.section-title{margin-bottom:20px}
+.section-title a,.links,figcaption,footer,.fine{font-size:14px}
+.section-title h2 .num{margin-right:10px;vertical-align:middle}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+article,.table-wrap,.process,.boundary{background:var(--card);border:1px solid var(--line);border-radius:14px}
+article{padding:25px;display:flex;flex-direction:column;gap:14px}
+article p{font-size:15px}
+.compare{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;background:var(--inset)}
+.compare div{padding:13px 16px}
+.compare div+div{border-left:1px solid var(--line)}
+.compare small{display:block;font:12px/1.4 var(--mono);color:var(--muted)}
+.compare strong{display:block;font-size:21px;letter-spacing:-.02em;color:var(--amber);margin-top:4px}
+.compare div+div strong{color:var(--green)}
+.links{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);gap:10px 19px}
+.links a:after{content:" ↗";font-size:.9em}
+figure{margin:18px 0 0}
+figcaption{margin-top:13px}
+.table-wrap{overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+th,td{padding:15px 20px;vertical-align:top}
+thead th{color:var(--purple);background:var(--inset);font:600 13px/1.5 var(--mono)}
+tbody tr{border-top:1px solid var(--line)}
+tbody th{width:24%;font-weight:600}
+td{color:var(--muted)}
+td:last-child{width:23%}
+td a{display:block}
+.process,.boundary{padding:24px}
+.process ol,.boundary ul{padding-left:22px;margin:16px 0 0}
+li{padding-left:4px;margin:9px 0;font-size:15px}
+li::marker{color:var(--purple)}
+.boundary{border-top:3px solid var(--amber)}
+.boundary li::marker{color:var(--amber)}
+.fine{margin-top:15px}
+footer{padding:22px 0 32px;margin-top:45px;border-top:1px solid var(--line)}
+@media(max-width:850px){
+.hero{grid-template-columns:1fr;gap:22px;padding-top:32px}
+.checks div{flex:0 0 50%;padding:14px}
+.checks div:nth-child(odd){border-left:0}
+.checks div:nth-child(n+3){border-top:1px solid var(--line)}
+.grid{grid-template-columns:1fr}
+section{margin-top:38px}
+nav{gap:10px 15px}
+}
+@media(max-width:680px){
+article,.process,.boundary{padding:18px}
+.compare div{padding:10px}
+.compare strong{font-size:17px}
+.hero p{font-size:16px}
+table,tbody,tr,th,td{display:block}
+thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tbody th,td:last-child{width:auto}
+th,td{padding:0}
+tr{padding:17px}
+tbody th{font-size:17px}
+td{margin-top:8px}
+td a{display:inline-block;margin-right:16px}
+}
+@media print{
+:root{color-scheme:light;--bg:#fff;--card:#fff;--inset:#f4f4fa;--line:#ccd1de;--ink:#101828;--muted:#344054;--purple:#4338a8;--green:#066450;--amber:#874705}
+body{font-size:11pt}
+main,header,footer{width:100%}
+nav,footer>a{display:none}
+.hero{padding-top:15px;display:block}
+.hero aside{margin-top:12px}
+h1{font-size:32pt}
+.grid{display:block}
+article,.process,.boundary{margin-bottom:10px}
+article,.process,.boundary,tr,.checks,.hero aside{break-inside:avoid}
+h2,.section-title{break-after:avoid}
+.table-wrap{overflow:visible}
+section{margin-top:22px}
+}
+</style>
+</head>
+<body id="top">
+<header>
+<a class="brand" href="https://github.com/a22tech/SOCward" aria-label="SOCward on GitHub"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14.6" fill="#080e1c" stroke="#a49bff" stroke-width="1.8"/>
+<path d="M16 5.5 25 9v6c0 5.2-3.1 8.7-9 12-5.9-3.3-9-6.8-9-12V9Z" fill="#4334eb" stroke="#eeeaff" stroke-width="1.35" stroke-linejoin="round"/>
+<path d="M16 7v18.3c5-3 7.6-6 7.6-10.3v-5Z" fill="#a49bff"/>
+<path d="m11.8 15.6 2.8 2.8 5.7-6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SOCward<b>.</b></span></a>
+<nav aria-label="Report sections"><a href="#cases">Before and after</a><a href="#changes">Code changes</a><a href="#tests">Test results</a><a href="#limits">Limits</a></nav>
+</header>
+<main>
+<div class="hero">
+<div><div class="kicker">Engineering · Maintainer review</div>
+<h1>Code assessment <span>v2.9</span></h1>
+<p>In v2.8, reversing the order of two hosts could change the number of critical findings shown for the same device. We reproduced that result and checked what else could mislead a lab owner.</p></div>
+<aside aria-label="Build evidence">
+<a class="tag" href="https://github.com/a22tech/SOCward/actions/runs/52403854879">Linux amd64 build passed</a>
+<dl><div><dt>Assessment</dt><dd>29 Dec 2026</dd></div>
+<div><dt>Baseline</dt><dd><a href="https://github.com/a22tech/SOCward/commit/c7d3e2db98e69fc3aad8f5fcde5f4c48f4174c5d">v2.8 · c7d3e2d</a></dd></div>
+<div><dt>Tested code</dt><dd><a href="https://github.com/a22tech/SOCward/commit/d2553870f648510a6f8d16c6d4ab056478183dd9">v2.9 · d255387</a></dd></div></dl></aside>
+</div>
+<div class="checks">
+<div><strong>399</strong><span>Web tests passed</span></div>
+<div><strong>15</strong><span>Python tests passed</span></div>
+<div><strong>19</strong><span>Upgrade fixtures</span></div>
+<div><strong>64</strong><span>Schema unchanged</span></div>
+</div>
+<p class="fine">This is the maintainers’ response to an external review of v2.8. The examples use synthetic data. The linked runs and tests let you check our conclusions.</p>
+<section id="cases"><div class="section-title"><h2><span class="num">01</span>Before and after</h2><a href="https://github.com/a22tech/SOCward/compare/c7d3e2db98e69fc3aad8f5fcde5f4c48f4174c5d...d2553870f648510a6f8d16c6d4ab056478183dd9">Compare the reviewed revisions ↗</a></div>
+<div class="grid">
+<article>
+<div class="label">Device identity · Wazuh</div>
+<h3>Whose findings are these?</h3>
+<p>Two hosts share the short name <code>db</code>. One has nine critical findings. The selected host has zero. We swapped their order in the index response and read the selected host twice.</p>
+<div class="compare"><div><small>v2.8 · two reads</small><strong>9, then 0</strong></div><div><small>v2.9 · two reads</small><strong>0 both times</strong></div></div>
+<p>The old lookup picked the first short-name match. SOCward now prefers a unique full name and checks that the current agent and device resolve to the same record. An ambiguous match shows <strong>Unknown</strong>.</p>
+<div class="links"><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/evidence.ts#L11">Name matching</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/Operations.tsx#L81">Device lookup</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/evidence.test.ts#L7">Collision test</a></div>
+</article>
+<article>
+<div class="label">Security posture · Missing data</div>
+<h3>Can four checks earn a perfect score?</h3>
+<p>Suricata was running, rules were loaded, no rules failed and all enrolled agents were active. The index returned no vulnerability records. We evaluated the same four passing checks in both versions.</p>
+<div class="compare"><div><small>v2.8 · 4 measured</small><strong>100 / 100</strong></div><div><small>v2.9 · 4 of 5</small><strong>Incomplete</strong></div></div>
+<p>Previously, missing checks dropped out of the denominator. The overview now names missing and failed checks separately. A score requires all five inputs. Its scope is still limited to reporting sources.</p>
+<div class="links"><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/evidence.ts#L24">Scoring logic</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/evidence.test.ts#L16">Missing data test</a></div>
+</article>
+<article>
+<div class="label">Packet capture · Suricata</div>
+<h3>Where did the dropped packets go?</h3>
+<p>Six readings arrived one minute apart. Packet counts grew by 1,000 per minute. The drop counter rose by 20 between the first and second minute, then stayed flat.</p>
+<div class="compare"><div><small>v2.8 · final interval</small><strong>0%</strong></div><div><small>v2.9 · final interval</small><strong>0.5%</strong></div></div>
+<p>The old calculation used only the last poll before saving a point. The new calculation keeps the previous chart point as its baseline. From minute one to minute five, the ratio is <strong>20 ÷ 4,000</strong>. A reset or a long gap starts a new window.</p>
+<div class="links"><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/api/operations.go#L27">Counter logic</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/api/socdata_test.go#L92">Six-reading test</a></div>
+</article>
+<article>
+<div class="label">Capacity · Proxmox</div>
+<h3>Which p95 should guide a resize?</h3>
+<p>We passed a continuous series of 100 values, from 1 to 100, through the guest advisor. The advisor and the capacity table used different array positions for the 95th percentile.</p>
+<div class="compare"><div><small>v2.8 · advisor</small><strong>96</strong></div><div><small>v2.9 · both views</small><strong>95</strong></div></div>
+<p>Both views now use nearest rank. They require at least 100 readings spanning 20 hours in the last day, no gap over one hour and a latest point no older than 15 minutes. A sparse series cannot support resize advice.</p>
+<div class="links"><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/evidence.ts#L43">Percentile logic</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/evidence.test.ts#L29">Coverage test</a></div>
+</article>
+</div>
+<p class="fine">We compared the TypeScript calculations directly for identity, scoring and p95. The packet example follows the old sampling logic and checks the corrected result in Go. These are controlled examples, not measurements of a production network.</p>
+</section>
+<section id="changes"><div class="section-title"><h2><span class="num">02</span>What changed in the code</h2></div>
+<div class="table-wrap">
+<table aria-label="Implementation changes and supporting evidence">
+<thead><tr><th scope="col">Area</th><th scope="col">Behavior and tradeoffs</th><th scope="col">Inspect on GitHub</th></tr></thead>
+<tbody>
+<tr><th scope="row">Backup coverage</th><td>The last backup can succeed while other guests have no reported job. Health now shows a cluster-wide warning and retains the last run result. A failed job keeps its more severe status.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/collector/proxmox/health_test.go#L213">Backup test</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/collector/proxmox/health.go#L372">Collector</a></td></tr>
+<tr><th scope="row">Storage selection</th><td>The planner requires a matching cluster and node, active storage, healthy status and recent free-space data. After upgrading, old samples may leave the selector empty until a new collection arrives.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/evidence.ts#L51">Pool selection</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/evidence.test.ts#L35">Cross-cluster test</a></td></tr>
+<tr><th scope="row">Sensor failures</th><td>A newly timestamped error no longer triggers recovery. The updated IDS helper also counts unreadable EVE records, so a parsing failure is visible even if the sample contains no alerts.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/api/socdata_test.go#L127">Recovery test</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/deploy/socward_test.py#L21">Malformed EVE test</a></td></tr>
+<tr><th scope="row">Notification identity</th><td>New monitoring events carry an ID and a type. A new MAC creates one detailed local record and a generic message for external recipients. Two observations in the same second can remain distinct.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/api/socdata_test.go#L112">Event test</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/notices.test.ts#L27">Inbox test</a></td></tr>
+<tr><th scope="row">Delivery backlog</th><td>The 240-delivery queue now counts overflow. Sends share a 15-second deadline per cycle. Unsent items stay queued and retries move behind them. Overflow is visible but skipped deliveries are still lost.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/api/socdata.go#L154">Queue and retries</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/api/socdata_test.go#L154">Deadline test</a></td></tr>
+<tr><th scope="row">Inventory consistency</th><td>One database transaction reads the inventory tables together. A collection finishing mid-read can no longer mix devices from one cycle with links from the next. A test forces a read error and checks that the next read works.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/store/inventory.go#L85">Read transaction</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/store/inventory_test.go#L184">Connection test</a></td></tr>
+<tr><th scope="row">DNS and audit history</th><td>A notification confirms that a rule was added or removed. Client resolution remains unverified. Unreadable audit data, monitoring history and inventory activity now produce explicit warnings instead of looking empty.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/notices.test.ts#L4">DNS wording test</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/api/socdata_test.go#L140">History test</a></td></tr>
+<tr><th scope="row">Triage and time</th><td>Investigate labels the limited sample. Numeric Wazuh levels use local priorities of P3 for 0–6, P2 for 7–11 and P1 for 12–15. The original level remains visible. Policy matrix now shows observation time and flags stale data.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/evidence.test.ts#L45">Priority test</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/Operations.tsx#L60">Policy view</a></td></tr>
+<tr><th scope="row">Refresh behavior</th><td>Failed secondary requests clear stale values. The next periodic load waits for the current batch to finish. A collapsed dashboard stops polling. Nine views omit chart series from the response, though the server still reads the history file.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/Operations.tsx#L105">Polling logic</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/SOCPage.tsx#L64">Response selection</a></td></tr>
+<tr><th scope="row">Operator guidance</th><td>Host cards distinguish missing readings from ambiguous node matches. Grouped map connections have accessible labels. Password sessions over remote HTTP show a warning in the sidebar.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/LabOverview.tsx#L62">Host readings</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/Topology.tsx#L1050">Map labels</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/web/src/Shell.tsx#L143">Session warning</a></td></tr>
+<tr><th scope="row">Sensor installation</th><td>The deployment guide now gives the checksum for the matching script. A test compares that digest with the file. The installer loads the full module instead of splitting Python source at a specific line of text.</td><td><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/deploy/socward_test.py#L7">Checksum test</a><a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/deploy/soc-sensor.py#L437">Guest program</a></td></tr>
+</tbody></table></div></section>
+<section id="tests"><div class="section-title"><h2><span class="num">03</span>What the builds checked</h2></div>
+<div class="table-wrap">
+<table aria-label="Test scope by revision">
+<thead><tr><th scope="col">Build check</th><th scope="col">v2.8</th><th scope="col">v2.9</th></tr></thead>
+<tbody>
+<tr><th scope="row">Web</th><td>20 tests in 5 selected files</td><td>399 tests in all 46 files</td></tr>
+<tr><th scope="row">Python</th><td>12 tests</td><td>15 tests</td></tr>
+<tr><th scope="row">Go</th><td>Selected packages and files</td><td>Selected tests plus the full store package</td></tr>
+<tr><th scope="row">Historical upgrades</th><td>Excluded from this build</td><td>19 synthetic release databases</td></tr>
+<tr><th scope="row">Binary and checksum</th><td>Passed · schema 64</td><td>Passed · schema 64</td></tr>
+<tr><th scope="row">Build records</th><td><a href="https://github.com/a22tech/SOCward/actions/runs/52354351950">v2.8 run ↗</a></td><td><a href="https://github.com/a22tech/SOCward/actions/runs/52403854879">v2.9 review run ↗</a></td></tr>
+</tbody></table></div>
+<p class="fine">The higher count primarily reflects existing tests that now run in CI. It measures the scope of these runs, not a percentage of code coverage. The v2.9 results refer to the tested application revision before publication of this report.</p>
+</section>
+<section id="limits"><div class="section-title"><h2><span class="num">04</span>How to verify the release</h2></div>
+<div class="grid">
+<div class="process"><h3>Trace a build</h3>
+<ol>
+<li>Find the source revision in the package’s <code>COMMIT</code> file. Compare it with the GitHub Actions run that produced the archive.</li>
+<li>Check <code>SHA256SUMS</code> against the extracted files. This checks file integrity. Use a trusted source for the package.</li>
+<li>Inspect the <a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/.github/workflows/lab.yml">workflow</a> and <a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/Dockerfile.lab">Linux build</a>. Pull requests targeting main now run the checks without publishing an update package.</li>
+<li>Review the <a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/internal/store/release_upgrade_test.go#L27">upgrade test</a>. The build allows only the 19 named synthetic database fixtures through its database exclusion rule.</li>
+</ol></div>
+<div class="boundary"><h3>What still needs a lab check</h3>
+<ul>
+<li>Restore a copy of your own backup in an isolated environment. Synthetic upgrades cannot establish that your backups are complete.</li>
+<li>Verify a DNS change from a client using the intended resolver. Confirm delivery at your notification destination.</li>
+<li>Refresh the IDS helper for unreadable EVE warnings. Older versions can still send samples. See the <a href="https://github.com/a22tech/SOCward/blob/d2553870f648510a6f8d16c6d4ab056478183dd9/deploy/SOC.md">sensor guide</a>.</li>
+<li>Check access through HTTPS and verify the updater’s local health endpoint. The sidebar warning does not change listener or proxy settings.</li>
+</ul></div></div>
+<p class="fine">This review covers selected monitoring and reliability changes. It does not certify the security of an installation, measure long-term performance or test every browser and integration.</p>
+</section>
+</main>
+<footer><span>SOCward · Code assessment · v2.9</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
