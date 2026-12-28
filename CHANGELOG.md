@@ -10,6 +10,12 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v2.10 - 2026-12-29
+
+### Sidebar
+
+- Removed the HTTP session warning below Notifications. The message could wrap across the sidebar and push navigation down. This display change leaves the connection, authentication and cookie settings unchanged. No configuration or sensor update is required.
+
 ## v2.9 - 2026-12-29
 
 **More reliable monitoring.** SOCward now tells you when it lacks the evidence to score security posture, match a device or recommend a resize. No database migration or sensor reinstall is required. Existing history is preserved. For new warnings about unreadable Suricata EVE records, optionally refresh the IDS helper using the verified script and instructions in deploy/SOC.md. Older helpers cannot report these warnings.
