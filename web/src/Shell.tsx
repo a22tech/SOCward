@@ -1,3 +1,4 @@
+import { NotificationCenter } from "./NotificationCenter";
 // The app frame: a sidebar with the pinned pages, Settings (every other page is
 // one click from there, decision 0044), the live-update state and log out.
 // Pages report their SSE state with useShellLive so the shell doesn't open a
@@ -12,7 +13,7 @@ import type { NavPage } from "./pages";
 import { SideTabs } from "./SideTabs";
 import { StartPageButton } from "./StartPageButton";
 import { TopBanner } from "./UpdateNotice";
-import { matches } from "./usePhone";
+import { matches, useMedia } from "./usePhone";
 import { showing } from "./showing";
 import { BackdropProvider, backdropStyle, useBackdrop } from "./backdrop";
 
@@ -64,6 +65,7 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
   onLoggedOut: () => void;
   children: ReactNode;
 }) {
+  const narrow = useMedia(DRAWER);
   const [live, setLive] = useState<Live>("");
   const [slim, setSlim] = useState(() => load("rackward.nav") === "slim");
   const [open, setOpen] = useState(false); // the drawer, on narrow screens
@@ -114,6 +116,7 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
             <a className="brand" href={href({ page: "root" })}>
               <Logo size={22} /> SOCward
             </a>
+            {narrow&&session.mode==="password"&&!session.demo&&!showing&&<NotificationCenter key={session.user} user={session.user??""} mobile/>}
             {live && <span className={`live live-${live}`} title="Live updates from the server"><span className="live-dot" /></span>}
           </header>
           <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />
@@ -134,6 +137,7 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
               </button>
             </div>
 
+            {!narrow&&session.mode==="password"&&!session.demo&&!showing&&<NotificationCenter key={session.user} user={session.user??""}/>}
             <SideTabs
               current={current}
               slim={slim}

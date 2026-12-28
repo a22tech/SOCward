@@ -13,10 +13,9 @@ export function DNSControl({s,initial}:{s:Snapshot;initial:string}){
    const r=await fetch("/api/soc/dns",{method:"POST",headers:{"X-Lab-Action":"dns","Content-Type":"application/json"},body:JSON.stringify({Domain:domain,Operation:operation,Confirm:confirm})});
    if(!r.ok)throw Error();
    const data=await r.json();
-   window.dispatchEvent(new Event("socward:dns-change"));
    show(operation+" / "+domain+" / "+data.Result+". Check the resolver and refresh Documentation.");
   }catch{show("Request failed or outcome unknown. Verify the router before retrying.")}
-  finally{type("");wait(false)}
+  finally{type("");wait(false);window.dispatchEvent(new Event("socward:dns-change"))}
  }
  return <details><summary>OpenWrt DNS controls &middot; {s.dnsEnabled?"Configured":"Disabled"}</summary>
  <p>Uses the configured dnsmasq resolver. A block covers this domain and all its subdomains. A restart can briefly interrupt DNS. Unblock only removes SOCward-managed entries.</p>
