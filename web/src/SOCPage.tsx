@@ -4,7 +4,7 @@ import {Icon} from "./Icons";
 import {SecurityTools} from "./Investigation";
 const tabs=["Overview","Network","Wi-Fi","Devices","Dependencies","Topology","Documentation","Infrastructure","Integrations","Wallboard"];
 import {DNSControl} from "./DNSControl";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { api, type HealthDTO } from "./api";
 import { PageBar, PageHeader } from "./Shell";
 import { useStream } from "./useStream";
@@ -58,17 +58,23 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
   choose(v);
   document.querySelector(".page-body.soc")?.scrollTo(0,0);
  };
+ const [healthMissing,setHealthMissing]=useState(false);
+ const current=useRef<AbortController|null>(null);
  const load=useCallback(async()=>{
+ current.current?.abort();
+ const request=new AbortController();
+ current.current=request;
  try{
- const res=await fetch("/api/soc",{cache:"no-store"});
+ const res=await fetch("/api/soc",{cache:"no-store",signal:request.signal});
  if(res.status===401){onLoggedOut();return}
  if(!res.ok)throw Error("SOC requires a password session.");
  const data:Snapshot=await res.json();
  const h=await api.health().catch(()=>null);
- setHealth(h?.items??[]);setSnap(data);setErr("");
- }catch(e){setErr(String(e))}
+ if(request.signal.aborted)return;
+ setHealthMissing(!h);setHealth(h?.items??[]);setSnap(data);setErr("");
+ }catch(e){if(!request.signal.aborted)setErr(String(e))}
  },[onLoggedOut]);
- useEffect(()=>{void load();const timer=setInterval(load,30000);return ()=>clearInterval(timer)},[load]);
+ useEffect(()=>{void load();const timer=setInterval(load,30000);return ()=>{clearInterval(timer);current.current?.abort()}},[load]);
  useEffect(()=>{
   const refresh=()=>void load();
   window.addEventListener("socward:dns-change",refresh);
@@ -96,6 +102,7 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  {security&&<a href="#/exposure">Attack surface ↗</a>}
  {!security&&<><a href="#/security">Security ↗</a><a href="#/security?tab=Investigate">Investigate ↗</a></>}
  </nav>}
+ {healthMissing&&!err&&<p role="status">Disk readings unavailable. Retrying automatically.</p>}
  {err && <p role="alert" className="error">{err}</p>}
  {!full&&related[tab]&&<nav aria-label="Related pages" className="sw-related">{related[tab]?.map(k=>{
  const page=pages.find(x=>x.page===k);
@@ -116,7 +123,7 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  {tab!=="Incident notebook"&&tab!=="DNS controls"&&<Operations s={snap} tab={tab} health={health} open={switchTab}/>}
  {(tab==="Overview"||full)&&<>
  <div className="soc-grid">
- {[[guests.filter(g=>g.Status==="running"&&age(g.At)<15).length+" / "+guests.length,"Running · fresh samples"],[warnings.length+" / "+disks.filter(h=>h.used_pct!=null && age(h.read_at)<35).length,"Disk warnings / measured"],[status?"—":offline.length+" / "+agents.length,"Disconnected / enrolled"]].map(([n,l])=><section className="card" key={l}><small>{l}</small><div className="soc-num">{n}</div></section>)}
+ {[[guests.filter(g=>g.Status==="running"&&age(g.At)<15).length+" / "+guests.length,"Running · fresh samples"],[healthMissing?"Unknown":warnings.length+" / "+disks.filter(h=>h.used_pct!=null && age(h.read_at)<35).length,"Disk warnings / measured"],[status?"—":offline.length+" / "+agents.length,"Disconnected / enrolled"]].map(([n,l])=><section className="card" key={l}><small>{l}</small><div className="soc-num">{n}</div></section>)}
  </div>
  <Overview s={snap} guests={guests.map(g=>g.Status==="running"&&age(g.At)<15)} agents={agents.map(a=>a.status==="active")} disks={disks} manager={!status}/>
  </>}

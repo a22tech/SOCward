@@ -1,0 +1,54 @@
+type Audit = { At: string; Domain: string; Operation: string; Result: string };
+type Delivery = {
+  ID: number; Incident: number; At: string; Title: string; Kind: string; State: string; Target: string;
+};
+export type Inbox = {
+  partial?: boolean;
+  feed?: { At: number; Text: string }[] | null;
+  dns?: Audit[] | null;
+  deliveries?: Delivery[] | null;
+};
+export type Notice = {
+  id: string; at: number; title: string; category: string; href: string;
+};
+
+// Keep local read markers small and independent of message length.
+function marker(key: string) {
+  let n = 2166136261;
+  for (const c of key) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+  return (n >>> 0).toString(36);
+}
+
+function dnsTitle(row: Audit) {
+  if (row.Operation === "block" && row.Result === "added") return "Blocked via dnsmasq";
+  if (row.Operation === "unblock" && row.Result === "removed") return "DNS block removed";
+  if (row.Result === "existing") return "DNS rule already exists";
+  return `DNS ${row.Operation} · ${row.Result}`;
+}
+
+export function notices(data: Inbox): Notice[] {
+  const items = new Map<string, Notice>();
+  function add(key: string, at: number, title: string, category: string, href: string) {
+    if (!Number.isFinite(at)) return;
+    const id = at + "-" + marker(key);
+    items.set(id, { id, at, title, category, href });
+  }
+  for (const n of data.deliveries ?? []) {
+    if (n.State === "cancelled") continue;
+    add("alert/" + n.ID + "/" + n.State, Date.parse(n.At), n.Title || n.Kind,
+      `Alert · ${n.Target} · ${n.State}`, n.Incident ? "#/alerts/" + n.Incident : "#/alerts");
+  }
+  for (const row of data.dns ?? []) {
+    const title = dnsTitle(row) + " · " + row.Domain;
+    add("dns/" + row.At + title, Date.parse(row.At), title, "DNS controls", "#/security?tab=DNS%20controls");
+  }
+  for (const row of data.feed ?? []) {
+    const health = /warning ≥|critical ≥|old snapshots|restarted|thin pool/i.test(row.Text);
+    const network = /New MAC|IP conflict|port activated/i.test(row.Text);
+    const config = row.Text.includes("configuration changes");
+    add("soc/" + row.Text, row.At * 1000, row.Text,
+      health ? "Health" : network ? "Network" : config ? "Configuration" : "Monitoring",
+      health ? "#/health" : network ? "#/map" : config ? "#/configs" : "#/security?tab=Activity");
+  }
+  return [...items.values()].sort((a,b) => b.at - a.at).slice(0,100);
+}

@@ -1039,6 +1039,12 @@ var ErrTargetFromConfig = errors.New("this target is defined in config.yaml: edi
 
 // TargetList describes every target (config.yaml's and the UI's).
 func (l *Loop) TargetList(ctx context.Context) []TargetInfo {
+	out, _ := l.TargetListChecked(ctx)
+	return out
+}
+
+// TargetListChecked distinguishes an empty directory from a failed lookup.
+func (l *Loop) TargetListChecked(ctx context.Context) ([]TargetInfo, error) {
 	l.init()
 	out := []TargetInfo{} // never nil: the UI reads targets.length
 	add := func(name, service, from string) {
@@ -1058,16 +1064,18 @@ func (l *Loop) TargetList(ctx context.Context) []TargetInfo {
 		add(name, Service(url), FromConfig)
 	}
 	if l.TargetStore != nil {
-		if ts, err := l.TargetStore.AlertTargets(ctx); err == nil {
-			for _, t := range ts {
-				if _, cfg := l.Targets[t.Name]; !cfg {
-					add(t.Name, t.Service, FromUI)
-				}
+		ts, err := l.TargetStore.AlertTargets(ctx)
+		if err != nil {
+			return out, err
+		}
+		for _, t := range ts {
+			if _, cfg := l.Targets[t.Name]; !cfg {
+				add(t.Name, t.Service, FromUI)
 			}
 		}
 	}
 	slices.SortFunc(out, func(a, b TargetInfo) int { return strings.Compare(a.Name, b.Name) })
-	return out
+	return out, nil
 }
 
 // SaveTarget adds or replaces a UI target (its URL sealed).

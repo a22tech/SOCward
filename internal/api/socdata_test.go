@@ -4,6 +4,8 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"math"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -51,5 +53,37 @@ func TestRecentIncidents(t *testing.T) {
 	}
 	if got := recentIncidents(batch, batch, 1767225601); len(got) != 100 {
 		t.Fatal(len(got))
+	}
+}
+
+func TestHistoryGuard(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "history")
+	m, e := loadHistory(path)
+	if e != nil || m.States == nil {
+		t.Fatal(e)
+	}
+	for _, raw := range []string{"{", "null", "{}", `{"Series":{},"States":{"a":42}}`} {
+		if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := loadHistory(path); err == nil {
+			t.Fatal("accepted", raw)
+		}
+	}
+	if err := os.WriteFile(path, []byte(`{"Series":{},"States":{"a":"OK"},"Last":123}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if m, e := loadHistory(path); e != nil || m.Last != 123 || m.States["a"] != "OK" {
+		t.Fatal(e)
+	}
+}
+func TestMissingCollector(t *testing.T) {
+	m := socMemory{Channels: []string{"soc-ntfy"}}
+	m.init()
+	for _, at := range []int64{0, 800, 0, 0, 800} {
+		m.sensorHealth("ids", at, 900)
+	}
+	if len(m.Pending) != 2 || m.States["stale/ids"] != "OK" {
+		t.Fatal(m.Pending)
 	}
 }

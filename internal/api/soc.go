@@ -6,6 +6,7 @@ import (
 	"github.com/Bestbow35/rackward/internal/lab"
 	"net/http"
 	"os"
+	"time"
 )
 
 const labSignal = "/var/lib/rackward/.lab-request"
@@ -14,6 +15,10 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if s.auth.cfg.Mode != AuthPassword || s.auth.cfg.Demo || s.auth.user(r) == "" {
 		writeError(w, 403, "Password session required")
+		return
+	}
+	if r.URL.Path == "/api/soc/status" && r.Method == "GET" && r.URL.Query().Get("notifications") == "1" {
+		s.notificationCenter(w, r)
 		return
 	}
 	if r.URL.Path == "/api/soc/dns" {
@@ -58,4 +63,43 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 		delete(answer, "wazuh")
 	}
 	writeJSON(w, 200, answer)
+}
+
+// Reuse existing bounded records. Do not send history series, message bodies,
+// credentials or raw delivery errors to the bell.
+func (s *server) notificationCenter(w http.ResponseWriter, r *http.Request) {
+	type delivery struct {
+		ID, Incident               int64
+		At                         time.Time
+		Title, Kind, State, Target string
+	}
+	history := latestFeed.Load()
+	if history == nil {
+		history = &feedSummary{}
+	}
+	partial := history.Last < socNow()-180
+	var audit []dnsRecord
+	if !socRead(auditFile, &audit) {
+		audit = nil
+		if _, err := os.Stat(auditFile); !os.IsNotExist(err) {
+			partial = true
+		}
+	}
+	var sent []delivery
+	if db, ok := s.data.(AlertData); ok {
+		rows, err := db.Notifications(r.Context(), 60)
+		if err != nil {
+			partial = true
+		}
+		for _, n := range rows {
+			at := n.CreatedAt
+			if !n.SentAt.IsZero() {
+				at = n.SentAt
+			}
+			sent = append(sent, delivery{n.ID, n.IncidentID, at, n.Title, n.Kind, n.State, n.Target})
+		}
+	} else {
+		partial = true
+	}
+	writeJSON(w, 200, map[string]any{"feed": history.Feed, "dns": audit[:min(len(audit), 50)], "deliveries": sent, "partial": partial})
 }

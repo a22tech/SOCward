@@ -1,5 +1,13 @@
 # SOCward changelog
 
+## v2.8 - 2026-12-28
+
+- Open Notifications from the sidebar or mobile bell in password mode. Review up to 100 recent monitoring events, alert deliveries and OpenWrt DNS actions. Follow a row to its source or mark all as read. Read markers are local to the browser and account.
+- DNS results reflect the router response. A rule change is not proof that every client uses the resolver.
+- Protect unreadable SOC history at startup, retain queued notifications on failed destination lookups, and report missing samples from previously active sensors.
+- Show unavailable disk readings and discard superseded refreshes. Align the systemd unit with the installer.
+- Keep the one-click update on database schema 64. CI rejects a different schema until migration and rollback are reviewed. No database or sensor upgrade is needed for v2.8.
+
 ## v2.7.1 - 2026-12-28
 
 - Match the active sidebar indicator to the purple SOCward theme on desktop and mobile.

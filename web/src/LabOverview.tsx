@@ -71,6 +71,7 @@ function Gauge({label,n}:{label:string;n?:number|null}){
  return <div>{label} · {fmt(n,"%")}{n!=null&&<div className="lab27-meter"><span style={{width:Math.min(100,Math.max(0,n))+"%",background:n>=90?"#f08392":n>=80?"#e6ae60":"#47bda8"}}/></div>}</div>
 }
 export function LabOverview({dashboard=false,health=[]}:{dashboard?:boolean;health?:HealthDTO[]}){
+ const [healthMissing,setHealthMissing]=useState(false);
  const [homeHealth,setHomeHealth]=useState<HealthDTO[]>([]);
  if(dashboard)health=homeHealth;
  const [s,update]=useState<Snapshot>(),[unavailable,error]=useState(false);
@@ -79,13 +80,14 @@ export function LabOverview({dashboard=false,health=[]}:{dashboard?:boolean;heal
  useEffect(()=>{
   let live=true;
   const abort=new AbortController();
-  const load=async()=>{try{
+  let loading=false;
+  const load=async()=>{if(loading)return;loading=true;try{
    const r=await fetch("/api/soc",{cache:"no-store",signal:abort.signal});
    if(!r.ok)throw Error();
    const body:Snapshot=await r.json();
    if(live){update(body);error(false)}
-   if(dashboard){const h=await api.health().catch(()=>null);if(live)setHomeHealth(h?.items??[])}
-  }catch{if(live)error(true)}};
+   if(dashboard){const h=await api.health().catch(()=>null);if(live){setHomeHealth(h?.items??[]);setHealthMissing(!h)}}
+  }catch{if(live)error(true)}finally{loading=false}};
   void load();const timer=setInterval(load,60000);
   return ()=>{live=false;clearInterval(timer);abort.abort()};
  },[dashboard]);
@@ -97,6 +99,7 @@ export function LabOverview({dashboard=false,health=[]}:{dashboard?:boolean;heal
  const changes=[...(s.feed??[]),...(s.drift??[])].filter(r=>r.At>=now-period*3600).sort((a,b)=>b.At-a.At);
  const events=signals(s,now);
  return <div className="lab27">
+ {dashboard&&healthMissing&&<p role="status">Disk readings unavailable. Retrying automatically.</p>}
  {dashboard&&<section className="card"><div className="lab27-tools"><h2>Daily briefing</h2>{toggle}
  <select aria-label="Activity period" value={period} onChange={e=>periodSet(+e.target.value)}><option value="24">24 hours</option><option value="168">7 days</option></select>
  <a href="#/soc">Command center</a><a href="#/map">Network map</a><a href="#/health">Health</a><a href="#/security">Security</a><a href="#/soc?tab=Topology">Topology</a></div>

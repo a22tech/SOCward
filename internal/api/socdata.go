@@ -226,6 +226,9 @@ func socSave(path string, v any) error {
 	}
 	defer os.Remove(tmp.Name())
 	_, e = tmp.Write(data)
+	if e == nil {
+		e = tmp.Sync()
+	}
 	err := tmp.Close()
 	if e != nil {
 		return e
@@ -266,4 +269,39 @@ func recentIncidents(current, previous []Incident, now int64) []Incident {
 		}
 	}
 	return out
+}
+
+// A missing history is a first start. Never write a fresh history over a
+// file we couldn't read, including a partially decoded JSON document.
+func loadHistory(path string) (socMemory, error) {
+	var m socMemory
+	b, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return m, err
+	}
+	if err == nil {
+		var saved *socMemory
+		if e := json.Unmarshal(b, &saved); e != nil {
+			return socMemory{}, e
+		}
+		if saved == nil || saved.States == nil || saved.Series == nil {
+			return socMemory{}, errors.New("incomplete SOC history")
+		}
+		m = *saved
+	}
+	m.init()
+	return m, nil
+}
+
+// Unconfigured collectors are optional. Once seen, a missing sample must be visible.
+func (m *socMemory) sensorHealth(name string, at, now int64) {
+	key := "stale/" + name
+	if at <= 0 && m.States[key] == "" {
+		return
+	}
+	status := "OK"
+	if at <= 0 || now-at > 180 {
+		status = "sensor stale"
+	}
+	m.state(now, key, status, name, true)
 }

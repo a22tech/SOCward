@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Bestbow35/rackward/internal/alert"
@@ -22,6 +23,14 @@ import (
 const socPath = "/var/lib/rackward/soc-history.json"
 
 var socSensorLock sync.Mutex
+
+// A read-only copy avoids decoding seven days of metrics on every bell poll.
+type feedSummary struct {
+	Feed []socEntry
+	Last int64
+}
+
+var latestFeed atomic.Pointer[feedSummary]
 
 func (s *server) socSensor(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("sensor")
@@ -108,8 +117,19 @@ func socDetails(ctx context.Context, d Data, out map[string]any) {
 }
 func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 	var m socMemory
-	socRead(socPath, &m)
-	m.init()
+	for {
+		initial, err := loadHistory(socPath)
+		if err == nil {
+			m = initial
+			break
+		}
+		slog.Error("SOC history unreadable, monitoring paused to preserve data", "err", err)
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(time.Minute):
+		}
+	}
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
 	for {
@@ -117,12 +137,17 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 			return nil
 		}
 		now := socNow()
-		m.Channels = nil
 		active := map[string]bool{}
-		for _, t := range l.TargetList(ctx) {
-			if (t.Service == "ntfy" || t.Service == "discord" || t.Service == "telegram") && t.Name == "soc-"+t.Service {
-				m.Channels = append(m.Channels, t.Name)
-				active[t.Name] = true
+		targets, targetErr := l.TargetListChecked(ctx)
+		if targetErr != nil {
+			slog.Warn("SOC notification targets unavailable, retaining pending deliveries")
+		} else {
+			m.Channels = nil
+			for _, t := range targets {
+				if (t.Service == "ntfy" || t.Service == "discord" || t.Service == "telegram") && t.Name == "soc-"+t.Service {
+					m.Channels = append(m.Channels, t.Name)
+					active[t.Name] = true
+				}
 			}
 		}
 		for k, p := range m.Series {
@@ -226,7 +251,8 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 			Error  string
 			Agents []struct{ ID, Name, Status string }
 		}
-		if socRead("/run/rackward-lab/wazuh.json", &w) && now-w.At <= 180 && w.Error == "" {
+		wRead := socRead("/run/rackward-lab/wazuh.json", &w) && w.At > 0
+		if wRead && now-w.At <= 180 && w.Error == "" {
 			m.state(now, "wazuh-api", "OK", "Wazuh API", true)
 			for _, a := range w.Agents {
 				v := a.Status
@@ -238,7 +264,9 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 				m.state(now, "agent/"+a.ID, v, "Wazuh · "+a.Name, true)
 			}
 		}
-		if w.At > 0 && w.Error != "Manager not configured" && (w.Error != "" || now-w.At > 180) {
+		if wRead && w.Error == "Manager not configured" {
+			delete(m.States, "wazuh-api")
+		} else if (!wRead && m.States["wazuh-api"] != "") || (wRead && (w.Error != "" || now-w.At > 180)) {
 			m.state(now, "wazuh-api", "offline", "Wazuh API", true)
 		}
 		var ids socSample
@@ -259,6 +287,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 		}
 		m.operations(ctx, now)
 		m.Last = now
+
 		if err := socSave(socPath, &m); err != nil {
 			slog.Warn("SOC history unavailable", "err", err)
 			select {
@@ -268,29 +297,32 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 				continue
 			}
 		}
-		queue := m.Pending
-		m.Pending = nil
-		for _, p := range queue {
-			if !active[p.Target] {
-				continue
-			}
-			if p.Due > now {
-				m.Pending = append(m.Pending, p)
-				continue
-			}
-			if e := l.SendSOC(ctx, p.Target, p.Text); e != nil {
-				p.Attempts++
-				p.Due = now + int64(60*p.Attempts)
-				if p.Attempts < 4 {
+		latestFeed.Store(&feedSummary{Feed: append([]socEntry(nil), m.Feed...), Last: now})
+		if targetErr == nil {
+			queue := m.Pending
+			m.Pending = nil
+			for _, p := range queue {
+				if !active[p.Target] {
+					continue
+				}
+				if p.Due > now {
 					m.Pending = append(m.Pending, p)
-				} else {
-					m.log(now, "Delivery failed · "+p.Target)
+					continue
+				}
+				if e := l.SendSOC(ctx, p.Target, p.Text); e != nil {
+					p.Attempts++
+					p.Due = now + int64(60*p.Attempts)
+					if p.Attempts < 4 {
+						m.Pending = append(m.Pending, p)
+					} else {
+						m.log(now, "Delivery failed · "+p.Target)
+					}
 				}
 			}
-		}
-		if len(queue) > 0 {
-			if err := socSave(socPath, &m); err != nil {
-				slog.Warn("SOC queue save failed", "err", err)
+			if len(queue) > 0 {
+				if err := socSave(socPath, &m); err != nil {
+					slog.Warn("SOC queue save failed", "err", err)
+				}
 			}
 		}
 		select {

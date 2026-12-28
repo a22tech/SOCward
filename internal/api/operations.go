@@ -79,10 +79,11 @@ func (m *socMemory) operations(ctx context.Context, now int64) {
 	}
 	for _, name := range []string{"ids", "index", "pve"} {
 		var s socSample
-		if !socRead(socSensorFile(name), &s) {
+		if !socRead(socSensorFile(name), &s) || s.At <= 0 {
+			m.sensorHealth(name, 0, now)
 			continue
 		}
-		m.state(now, "stale/"+name, condition(now-s.At > 180, "sensor stale"), name, true)
+		m.sensorHealth(name, s.At, now)
 		if now-s.At > 180 {
 			continue
 		}
