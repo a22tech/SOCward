@@ -130,6 +130,18 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 				delete(m.Series, k)
 			}
 		}
+		for _, host := range proxmox.SOCHosts() {
+			if host.Status != "online" || now-host.At.Unix() > 900 {
+				continue
+			}
+			id := host.Cluster + "/" + host.Node
+			if host.CPU != nil {
+				m.sample("hostcpu/"+id, host.At.Unix(), 100*(*host.CPU))
+			}
+			if host.Mem != nil && host.MaxMem != nil && *host.MaxMem > 0 {
+				m.sample("hostram/"+id, host.At.Unix(), 100*float64(*host.Mem)/float64(*host.MaxMem))
+			}
+		}
 		guests := proxmox.SOCGuests()
 		names := map[string]string{}
 		for _, g := range guests {
