@@ -1,5 +1,12 @@
 # SOCward changelog
 
+## v2.7 - 2026-12-28
+
+- Dashboard adds a briefing, health summaries and guest resources above saved Home applications. Existing layout links and editing remain available.
+- Security has its own sidebar entry. Command center retains Overview, links to Security and Investigate, and accepts previous bookmarks. Review Suricata alerts and Wazuh monitor alerts and findings in one searchable feed.
+- Health shows Proxmox node and guest usage, history and a local simulation of guest allocations. The planner cannot change Proxmox. CPU package temperature and load require the updated optional host sensor. Missing readings remain unknown.
+- The existing network map, topology exports and service checks remain in place.
+
 ## v2.6 - 2026-12-28
 
 - Keep the sidebar stable when opening unpinned pages. Pin them under Settings / General.
