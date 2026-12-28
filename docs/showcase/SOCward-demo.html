@@ -1,0 +1,341 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline';img-src blob:;form-action 'none'"><title>SOCward · Orion Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080d19;color:#eff1ff;font:14px/1.5 "Segoe UI",system-ui,sans-serif;--line:#232d43;--muted:#99a7c0;--v:#b1a3ff;--g:#50d9b3;--o:#ffb36b;--r:#ff879d;color-scheme:dark}button,input,textarea,select{font:inherit;color:inherit;background:#141d31;border:1px solid #303b54;border-radius:9px;padding:8px 13px;cursor:pointer}input,textarea{cursor:text;width:100%}textarea{min-height:84px}button:hover,select:hover{background:#242d49;border-color:#7065bb}button:focus-visible,input:focus-visible{outline:2px solid var(--v)}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:550}button svg,svg.i{width:18px;height:18px;flex-shrink:0}.plain,nav button,.tabs button{background:transparent;border-color:transparent}.plain{color:var(--v);padding:5px}.on,button.on{color:#cec5ff;background:#272346;border-color:#443979}.primary{background:#7454ec;color:white;border-color:#917cff}.primary:hover{background:#8262ff}aside{width:222px;position:fixed;inset:0 auto 0 0;background:#0b1120;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:23px 15px;overflow:auto;z-index:4}.brand{display:flex;align-items:center;gap:9px;font-size:22px;letter-spacing:-1px;font-weight:800;margin:0 10px 32px}.brand svg{width:34px}.brand span{color:var(--v)}nav button{display:flex;width:100%;justify-content:start;padding:11px 13px;margin:4px 0;color:#b9c3d9;font-size:14px;gap:13px}nav button.on{box-shadow:inset 3px 0 #a88dff}.cap{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:1.55px;text-transform:uppercase;margin:26px 13px 10px}main{margin-left:222px}header,.row,.pair,.flex{display:flex;align-items:center;gap:12px}.row,header,.pair{justify-content:space-between}header{padding:0 3vw;height:66px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}.wrap{max-width:1510px;margin:auto;padding:30px 3vw 60px}h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.1vw,34px);letter-spacing:-1px}h2{font-size:17px;letter-spacing:-.3px}h3{font-size:14px}small,.muted,p{color:var(--muted);font-size:12px}p{font-size:13px;margin:4px 0 10px}small{display:block;font-weight:400}.grid,.stats,.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px;align-items:start}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles{grid-template-columns:repeat(auto-fit,minmax(225px,1fr))}.wide{grid-column:1/-1}.panel,.metric{min-width:0;background:linear-gradient(125deg,#111a2e,#0e1526);border:1px solid var(--line);border-radius:15px;padding:20px;box-shadow:0 5px 16px #0001}.metric{display:block;text-align:left;width:100%;font-weight:500;overflow:hidden;padding:17px}.metric strong,.big{font-size:28px;letter-spacing:-1px;line-height:1.3}.metric .row{margin:11px 0}.metric .flex{color:#c6cfe2}.metric svg.spark{width:42%;height:39px}.icon,.tag{display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,currentColor 10%,transparent);color:var(--v);border-radius:9px;padding:8px;flex-shrink:0}.tag{font-size:11px;font-weight:600;white-space:nowrap;padding:4px 9px;border-radius:7px}.green{color:var(--g)}.amber{color:var(--o)}.red{color:var(--r)}.blue{color:#72bdff}.pair{padding:15px 0;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}.pair:last-child{border:0}.grow{flex:1;min-width:0}.pair small{margin-top:3px}.panel>.row:first-child{margin-bottom:10px}.tabs,.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tabs{margin:18px 0;border-bottom:1px solid var(--line);padding-bottom:12px}.tabs button{color:#afbcd4}.tabs .on{color:#cec5ff}.seg{display:flex;gap:2px;background:#090f1d;padding:3px;border-radius:9px}.seg button{padding:4px 8px;font-size:11px}.track{height:6px;background:#293349;border-radius:8px;overflow:hidden;margin-top:6px}.track i{display:block;height:100%;border-radius:8px}.meter{width:19%;min-width:55px}.chart{width:100%;height:auto;display:block;margin:10px 0}.chart text{fill:#8c9bbb;font-size:11px}.scroller{overflow:auto}table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,th{padding:12px 10px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted)}dialog{width:min(525px,96vw);background:#10182a;color:inherit;border:1px solid #35405d;border-radius:16px;padding:23px}dialog::backdrop{background:#030611bb}dialog h2{font-size:20px}dialog .row{margin-bottom:13px}label{display:block;margin:14px 0;color:#bbc6dc}label input,label textarea{margin-top:5px}.hint{background:#191d38;border:1px solid #35345b;padding:14px;border-radius:10px;margin:14px 0;color:#d9d4ff}.mobile{display:none}.node{padding:14px;background:#151e33;border:1px solid #4d4983;border-radius:10px;display:inline-block}.branch{margin:10px 0 0 20px;padding:4px 0 4px 20px;border-left:1px solid #5f5895}.edit{border:1px dashed var(--v)}.edit>.actions{margin-bottom:15px}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#39335d;padding:12px 20px;border-radius:10px;z-index:8}#toast:empty{display:none}
+@media(max-width:1150px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}}@media(max-width:850px){aside{display:none;box-shadow:10px 0 80px #000b}aside.open{display:flex}main{margin:0}.mobile{display:inline-flex}.wrap{padding:20px 4vw}.panel{padding:15px}}@media(max-width:570px){.stats,.grid{gap:10px}.metric{padding:12px}.metric strong{font-size:21px}.metric .flex{gap:6px;font-size:12px}.metric .icon{padding:5px}.metric small{font-size:11px}.desktop{display:none}.row,.pair{flex-wrap:wrap;gap:8px}.meter{width:28%}.pair .grow{min-width:110px}.pair button{font-size:12px}.tabs{flex-wrap:nowrap;overflow:auto}.tabs button{white-space:nowrap}header{height:54px}.branch{margin-left:7px;padding-left:9px}.panel>.row{align-items:flex-start}}
+
+#toast{max-width:95vw;width:max-content;background:#272245;border:1px solid #7765ce;box-shadow:0 6px 25px #0006;padding:7px 12px;bottom:max(15px,env(safe-area-inset-bottom))}#toast:empty{border:0}#toast button{color:#e6dfff}#toast .plain{text-align:left;white-space:normal}#toast .flex{gap:4px}#dns-rule:focus{outline:2px solid #ab99ff;outline-offset:4px;border-radius:8px}.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#28324a;border:1px solid #28324a;border-radius:13px;overflow:hidden;margin-top:16px}.overview button{display:block;text-align:left;background:#10182a;border:none;border-radius:0;padding:13px 15px;min-width:0}.overview button:hover{background:#1b2440}.overview b{font-size:17px;display:block;margin:3px 0}.overview small{font-size:11.5px}.overview .flex{gap:7px;color:#c4cce1}.overview svg{color:#b4a7ff;width:15px}.sheet{background:#070b17;overflow:auto;max-height:73vh;border:1px solid #384364;border-radius:12px}.sheet svg{display:block;width:100%;height:auto}.sheet.actual svg{width:auto}.actions input[type=checkbox]{width:auto;accent-color:#927bff}.review{line-height:1.75}.review summary{cursor:pointer;color:var(--v);padding:10px 0}.review td{white-space:normal;vertical-align:top;min-width:135px}.review td:last-child{min-width:240px}.review table{font-size:13px}.overview+div{margin-top:14px}
+@media(max-width:980px){.overview{grid-template-columns:1fr 1fr}}@media(max-width:520px){.overview button{padding:10px}.overview b{font-size:15px}.overview .flex{font-size:12px}.sheet:not(.actual) svg{min-width:680px}}
+.canvas{margin:12px 0 18px;border:1px solid #293550;border-radius:16px;background:radial-gradient(#25304a 1px,transparent 1px) 0 0/19px 19px,#090f1d;padding:25px}.hostNode{max-width:510px;margin:auto;background:linear-gradient(135deg,#1d2340,#101929);padding:19px;border-radius:14px;border:1px solid #7462d6}.ramstrip{display:flex;gap:3px;height:12px;border-radius:4px;overflow:hidden;margin:17px 0 9px}.wire{height:30px;width:50%;border-right:2px solid #766eaa}.machines{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;position:relative;padding-top:25px}.machines:before{content:"";position:absolute;top:0;left:calc(12.5% - 6px);right:calc(12.5% - 6px);height:2px;background:#766eaa}.machine{display:block;position:relative;text-align:left;background:#10192d;border-top:3px solid var(--identity);padding:16px;word-break:break-word}.machine strong{display:block;font-size:16px;margin:12px 0 4px}.machine .track{margin-top:13px}.machine svg{color:var(--identity)}.machine.picked{outline:2px solid var(--identity);outline-offset:3px;background:#1a2038}.machine.off{border-style:dashed;background:#101420;color:#9aa3ba}.machine:nth-child(-n+4):before{position:absolute;content:"";height:24px;width:2px;background:#766eaa;top:-28px;left:50%}.num{flex:1;min-width:90px}.num input{width:100%}.planfoot{margin-top:14px}.event{background:none;border:0;border-bottom:1px solid #26314a;border-radius:0;text-align:left;width:100%;display:flex;gap:18px;padding:12px 5px}.event>span:nth-child(2){width:92px}.event small{margin-top:4px}.filters{display:flex;gap:12px;margin:10px 0}.tabs{gap:4px}nav button{padding:9px 11px}.tabs button{padding:7px 10px}.tabs button.on{border-color:#5a498e}.panel+.panel{margin-top:15px}.grid>.panel{margin-top:0}.grid+.panel{margin-top:16px}.tabs+.grid{margin-top:0}.panel .pair .grow{overflow-wrap:anywhere}
+@media(max-width:1100px){.machines{grid-template-columns:repeat(2,minmax(0,1fr))}.machines:before{left:calc(25% - 4px);right:calc(25% - 4px)}.machine:nth-child(n+3):before{display:none}.canvas{padding:18px}}
+@media(max-width:650px){.canvas{padding:12px}.machine,.hostNode{padding:11px}.machines{gap:12px}.machine strong{font-size:14px}.machine .flex{gap:3px;font-size:11px}.machine small{font-size:11px}.machine svg{display:none}.machine .tag{padding:2px 5px}.event{display:grid;grid-template-columns:1fr auto;gap:6px}.event>span:nth-child(2){width:auto;display:flex;gap:6px}.event>span:last-child{display:none}.filters{flex-wrap:wrap}.filters select{width:100%}.hostNode .row{font-size:12px}dialog{padding:15px}.wrap{overflow-wrap:anywhere}}
+nav button{position:relative;padding:8px 10px;gap:11px}nav button.on{box-shadow:none;background:#242044;color:#f1eeff}nav button.on:before{content:'';position:absolute;left:-10px;width:3px;top:8px;bottom:8px;border-radius:0 3px 3px 0;background:#a49bff}
+.uptime{display:flex;gap:2px}.uptime i{width:4px;height:24px;background:#42bfaa;border-radius:2px}.uptime .miss{background:#ffbf65}
+.orionmap{position:relative;width:920px;margin:auto;height:555px;background:radial-gradient(#303950 1px,transparent 1px) 0 0/19px 19px}
+.tile{position:absolute;background:#131c2d;border:1px solid #394562;border-top:3px solid #9588ff;border-radius:12px;width:250px;padding:5px;box-shadow:0 10px 24px #02051260}
+.tile button{display:block;width:100%;text-align:left;color:#dddff9;padding:7px}.tile small{display:block;margin-top:6px}.tile span i{margin-left:auto;background:#46dbad;width:8px;height:8px;border-radius:50%}.ports{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;padding:6px}.ports i{height:8px;border-radius:1px}@media(max-width:850px){.uptime{display:none}}
+
+.notice{display:block;width:100%;text-align:left;padding:15px;margin-bottom:9px}.notice small{display:block;margin-bottom:5px}button:disabled{opacity:.55;cursor:default}
+</style><body><aside></aside><main></main><dialog></dialog><div id="toast" role="status"></div>
+<script>
+const $=q=>document.querySelector(q),D=$('dialog'),icons=[
+'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4H6v4 M12 12h6v4',
+'M3 3h18v7H3z M3 14h18v7H3z M6 6.5h2 M6 17.5h2',
+'M2 12h5l3-9 4 18 3-9h5',
+'M12 2l9 4v5q0 7-9 11Q3 18 3 11V6Z M8 12l3 3 5-6',
+'M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5',
+'M5 2h10l4 4v16H5z M9 10h6 M9 14h6 M9 18h4',
+'M3 6h4m4 0h10M3 18h11m4 0h3M3 12h8m4 0h6M7 4h4v4H7zM11 10h4v4h-4zM14 16h4v4h-4z',
+'M3 6h18M3 12h18M3 18h18','M5 5l14 14M19 5L5 19','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2','M12 3L2 20h20zM12 9v4m0 3v.4','M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3','M10 3a7 7 0 1 1 0 14 7 7 0 1 1 0-14M15 15l6 6']
+const I=n=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`,
+B=(label,fn,c='')=>`<button class="${c}" onclick="${fn}">${label}</button>`,
+tag=(t,c='')=>`<span class="tag ${c}">${t}</span>`,
+box=(h,body,act='')=>`<section class="panel"><div class="row"><h2>${h}</h2>${act}</div>${body}</section>`,
+line=(title,desc='',right='',ic=null,c='')=>`<div class="pair">${ic===null?'':`<span class="icon ${c}">${I(ic)}</span>`}<div class="grow"><b>${title}</b><small>${desc}</small></div>${right}</div>`,
+grid=(...x)=>'<div class="grid">'+x.join('')+'</div>',esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),
+bar=n=>`<div class="track"><i style="width:${n}%;background:var(--${n>=90?'r':n>=80?'o':'g'})"></i></div>`,
+nav=['Dashboard','Network','Infrastructure','Health','Security','Services','Documentation','Settings','Command center'],
+tabs=[[],['Map','Wi-Fi','VLANs','IP addresses','Switch ports','Internet','Floor plans','Topology'],['Inventory','Guests','Rack'],['Overview','Capacity advisor','Backups','Power','Updates'],['Security posture','Alerts & findings','Attack surface','Policy matrix','Incident notebook','DNS controls','Overview','Agents & sensors','Changes & activity'],['Applications','Domains'],['Lab journal','Configs','Recovery plan'],['Integrations','Notifications','Appearance','Updates','Changelog','Advanced'],['Overview','Network','Wi-Fi','Devices','Dependencies','Topology','Documentation','Infrastructure','Security','Investigate','Integrations','Wallboard']],
+names=['Daily briefing','Host performance','Guest health','Quick access'],fresh=()=>({order:[0,1,2,3],hidden:[],wide:[2,3],notes:[],closed:false,blocked:false,accepted:false,full:true,extras:{},alerts:false}),
+key='demo';let s=fresh();
+let page=0,tab=0,edit=false,range='24h',period='7d',metric='CPU',drag,timeout,filter='All',reserve=2
+function save(){}
+function clearToast(){clearTimeout(timeout);$('#toast').innerHTML=''}
+function toast(t,action=''){
+clearToast();let el=$('#toast')
+el.innerHTML='<div class="flex">'+(action?B(esc(t)+'　<b>View rule →</b>',action,'plain'):esc(t))+B('✕','clearToast()','plain')+'</div>'
+el.onmouseenter=el.onfocusin=()=>clearTimeout(timeout)
+el.onmouseleave=el.onfocusout=()=>{clearTimeout(timeout);timeout=setTimeout(clearToast,5000)}
+timeout=setTimeout(clearToast,action?12000:3400)}
+function showRule(){clearToast();if(page!==4||tab!==5)jump(4,5);else D.close();let el=$('#dns-rule');el.focus();el.scrollIntoView({block:'center',behavior:'smooth'})}
+let origin=null;function jump(p,t=p===4?6:0){const prev=[page,tab];go(p,t);if(prev[0]!==p||prev[1]!==t){origin=prev;render()}}
+function go(p,t=p===4?6:0){origin=null;D.close();page=p;tab=t;edit=false;render();scrollTo(0,0)}
+function pop(title,body){D.innerHTML=`<div class="row"><h2>${title}</h2>${B(I(9),'D.close()','plain')}</div>`+body;D.showModal();D.scrollTop=0}
+function link(t,p,a=p===4?6:0){return B(t,`jump(${p},${a})`,'plain')}
+function seg(opts,v,k){return '<div class="seg">'+opts.map(x=>B(x,`${k}='${x}';render()`,x===v?'on':'plain')).join('')+'</div>'}
+function baseline(i){go([8,1,5,7][i])}
+function render(){queueMicrotask(()=>{let el=$('.tabs button.on');if(el&&el.parentElement.scrollWidth>el.parentElement.clientWidth)el.parentElement.scrollLeft=Math.max(0,el.offsetLeft-50)})
+save()
+$('aside').className=''
+$('aside').innerHTML=`<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14.6" fill="#080e1c" stroke="#a49bff" stroke-width="1.8"/>
+<path d="M16 5.5 25 9v6c0 5.2-3.1 8.7-9 12-5.9-3.3-9-6.8-9-12V9Z" fill="#4334eb" stroke="#eeeaff" stroke-width="1.35" stroke-linejoin="round"/>
+<path d="M16 7v18.3c5-3 7.6-6 7.6-10.3v-5Z" fill="#a49bff"/>
+<path d="m11.8 15.6 2.8 2.8 5.7-6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><div>SOCward<span>.</span></div></div>${sidebar()}`
+$('main').innerHTML=`<header><div class="flex">${B(I(8),`$('aside').classList.add('open')`,'mobile plain')}<span class="desktop">${s.full?'Orion Lab':'Starter lab'}　 / </span><b>${nav[page]}</b></div><div class="flex">${noticeButton(true)}${B(I(13)+' Search','search()','plain')}${tag('Demo')}</div></header><div class="wrap">${origin?B("← "+(tabs[origin[0]][origin[1]]||nav[origin[0]]),"go("+origin.join(",")+")","plain"):""}<div class="row"><div><h1>${page?nav[page]:'Dashboard'}</h1>${page?'':'<p>Monday, 28 December　·　Last visit 7 days ago</p>'}</div>${page?'':B(I(7)+(edit?'Done':'Customize'),'edit=!edit;render()',edit?'primary':'')}</div><div class="${page?'tabs':''}">${(page===4?[6,1,7,8,0,2,3,4,5]:tabs[page].map((_,i)=>i)).map(i=>B(tabs[page][i],'go('+page+','+i+')',i===tab?'on':'')).join('')}</div>${[dashboard,network,infra,health,security,services,docs,settings,command][page]()}</div>`
+}
+document.addEventListener('click',e=>{if(e.target.closest('main')&&!e.target.closest('.mobile'))$('aside').classList.remove('open')})
+function search(){pop('Find a page or device','<input placeholder="Search the lab" oninput="results(this.value)" autofocus><div id="matches"></div>');results('')}
+function results(q){$('#matches').innerHTML=nav.flatMap((n,i)=>[link(n,i),...tabs[i].map((t,j)=>link(n+' / '+t,i,j))]).concat(devices().map((d,i)=>B(d[0]+' · '+d[1],`device(${i})`,'plain'))).filter(x=>x.split('>')[1].toLowerCase().includes(q.toLowerCase())).map(x=>'<div>'+x+'</div>').join('')||'No matches'}
+
+function curve(n,w,h,off=0){return Array.from({length:48},(_,i)=>[i*w/47,h*(1-(.34+.1*Math.sin(i*.48+n)+.065*Math.sin(i*1.52+n)+.05*Math.cos(i*3+n)+(i%17===7?.23:0)+off))])}
+function spark(n){return `<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline points="${curve(n,100,40).join(' ')}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`}
+function score(){return s.full?100-(s.accepted?0:8)-(s.blocked?0:10):null}
+function dashboard(){
+const stats=s.full?[['Devices','31','2 new this week',1,'blue',1],['Security posture',score()+'/100',score()===100?'Checks passed':'Review open issues',4,'',4],['Available RAM','4 GiB','15 of 19 GiB used',12,'green',3],['Storage pool','32%','237 GiB free · local-lvm',2,'green',3]]:[['Devices','5','1 new this week',1,'blue',1],['Wi-Fi','2','Connected clients',1,'green',1,1],['Services','2','Responding',5,'green',5],['Router','Online','OpenWrt',2,'',1,5]]
+return ''+'<div class="stats">'+stats.map(([l,v,d,i,c,p,t],j)=>B(`<div class="flex"><span class="icon ${c}">${I(i)}</span>${l}</div><div class="row"><strong>${v}</strong><span class="${c||'icontext'}" style="display:contents;color:${c?'':'var(--v)'}">${spark(j)}</span></div><small>${d}</small>`,`jump(${p},${t||0})`,'metric')).join('')+'</div>'+
+(edit?'<div class="hint actions">Drag cards or use the arrows. '+B('Reset layout','Object.assign(s,{order:[0,1,2,3],wide:[2,3],hidden:[]});render()')+s.hidden.filter(i=>s.full||i===0||i===3).map(i=>B('+ '+names[i],`toggle('hidden',${i})`)).join('')+'</div>':'')+
+'<div class="grid">'+s.order.filter(i=>!s.hidden.includes(i)&&(s.full||i===0||i===3)).map(i=>`<div class="${s.wide.includes(i)?'wide ':''}${edit?'edit':''}" draggable="${edit}" ondragstart="drag=${i}" ondragover="event.preventDefault()" ondrop="move(drag,${i})">${edit?'<div class="actions">'+B('↑','shiftCard('+i+',-1)')+B('↓','shiftCard('+i+',1)')+B(s.wide.includes(i)?'Half':'Full',`toggle('wide',${i})`)+B('Hide',`toggle('hidden',${i})`)+'</div>':''}${[brief,chart,guestTable,quick][i]()}</div>`).join('')+'</div>'}
+function toggle(k,i){s[k]=s[k].includes(i)?s[k].filter(j=>j!==i):s[k].concat(i);render()}
+function shiftCard(i,n){const a=[...document.querySelectorAll('.edit')].map(e=>Number(e.getAttribute('ondragstart').split('=')[1]));move(i,a[a.indexOf(i)+n])}
+function move(i,j){if(!edit||j==null||!s.order.includes(i))return;let a=s.order.indexOf(i),b=s.order.indexOf(j);[s.order[a],s.order[b]]=[j,i];render()}
+function brief(){return box('Daily briefing','<p>'+(period==='7d'?'Since your last visit':('Last '+period))+' · selected highlights</p>'+
+(s.full?line(s.blocked?'DNS block recorded':'Suspicious TLS activity','Guest phone · 32 min ago',B('Investigate →','investigate()','plain'),4,s.blocked?'green':'red')+line('Suricata disk at 86%','Log growth · about 7 days left',link('View health',3),11,'amber'):'')+
+line('New device discovered',s.full?'Smart speaker · IoT · 4h ago':'Raspberry Pi · 4h ago',B('View device','device(2)','plain'),1,'blue')+
+(period==='24h'?'':line('Router configuration changed','OpenWrt · 3 days ago',link('Compare',6,1),6))+(period==='30d'&&s.full?line('Access point updated','Firmware · 18 days ago',link('Journal',6),10):'')+
+(s.notes.length?line('Latest note',esc(s.notes[0].text),link('Journal',6),6):''),seg(['24h','7d','30d'],period,'period'))}
+function quick(){return box('Quick access','<div class="actions">'+B('Network map','baseline(1)','plain')+link('Topology →',1,7)+link('Switch ports →',1,4)+(s.full?link('Plan a VM →',3,1)+link('Backups →',3,2)+link('DNS controls →',4,5):link('Connect services →',7))+link('Lab journal →',6)+'</div>')}
+function chart(){let temp=metric==='Temp',ram=metric==='RAM',end=temp?54:ram?79:24,points=curve(['1h','24h','7d','30d'].indexOf(range)+end,448,148,ram?.34:temp?.13:0);points[47][1]=148-end*1.48
+return box('Host performance',`<div class="row">${seg(['CPU','RAM','Temp'],metric,'metric')}<b>${end}${temp?' °C':'%'} now</b></div><svg class="chart" viewBox="0 0 500 190"><defs><linearGradient id="grad" x2="0" y2="1"><stop stop-color="#9174ff" stop-opacity=".45"/><stop offset="1" stop-color="#9174ff" stop-opacity="0"/></linearGradient></defs><g transform="translate(36 12)">${[0,25,50,75,100].map(v=>`<path d="M0 ${v*1.48}h448" stroke="#29324a" stroke-dasharray="4 4"/><text x="-33" y="${v*1.48+4}">${100-v}${temp?'°':'%'}</text>`).join('')}<polygon points="0,148 ${points.join(' ')} 448,148" fill="url(#grad)"/><polyline points="${points.join(' ')}" fill="none" stroke="#ab97ff" stroke-width="2.5"/>${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===47?4:5}" fill="${i===47?'#cabfff':'transparent'}"><title>${Math.round(100-y/1.48)}${temp?'°C':'%'}</title></circle>`).join('')}<text y="170">−${range}</text><text x="420" y="170">Now</text></g></svg>${line('hv-01 · Proxmox','Load 1.8 / 1.5 / 1.2 · 54 °C',page===0?link('See health →',3):tag('Online','green'),2,'green')}`,seg(['1h','24h','7d','30d'],range,'range'))}
+let guests=[['Wazuh','VM 201',18,88,21],['Suricata IDS','VM 202',7,47,86],['Media server','VM 203',1,82,null],['SOCward','LXC 210',3,14,12]]
+function guestTable(){return box('Guest health',guests.map(([n,id,...x],i)=>line(n,id,x.map((v,j)=>`<div class="meter"><small>${['CPU','RAM','Disk'][j]} ${v===null?'—':v+'%'}</small>${bar(v||0)}</div>`).join('')+B('Details','guest('+i+')','plain'),2,i===1?'amber':'')).join(''),link('Capacity advisor →',3,1))}
+function guest(i){let [n,id,c,r,d]=guests[i];pop(n,line(id,'Running on hv-01',tag('Online','green'))+line('CPU',c+'%')+line('Memory',r+'% of '+[8,3,4,1][i]+' GiB')+line('Root disk',d===null?'No guest agent measurement':d+'% used')+(i===1?'<div class="hint">9.5 GiB free · logs growing by 1.35 GiB per day. At this rate the disk could fill in about 7 days.</div>'+line('/var/log/suricata','Review log retention and rotation',link('Journal',6)):'')+B('Plan capacity →','selected='+i+';jump(3,1)','plain'))}
+function oldHealth(){if(!s.full)return box('Router uptime',line('OpenWrt','12 days · connected',tag('Online','green'))+link('Add host monitoring →',7))
+if(!tab)return grid(chart(),box('Needs attention',line('Suricata IDS','86% of root disk used',B('Details','guest(1)'),11,'amber')+line('Wazuh','88% RAM in latest sample',B('Details','guest(0)'),12,'amber')+line('Media server','Guest disk unknown',B('Details','guest(2)'),2)+line('Host storage','local-lvm · 237 GiB available',link('Plan VM',3,1),2,'green')))+guestTable()
+return box(tabs[3][tab],[null,null,line('Wazuh · VM 201','Yesterday · 02:00',tag('Completed','green'))+line('Suricata · VM 202','8 days ago',tag('Review','amber')),line('hv-01','Connect a UPS for power readings',link('Integrations',7)),line('OpenWrt','25.12.5 · installed')+line('SOCward','v2.8',link('Changelog',7,4))][tab])}
+function devices(){return s.full?[['OpenWrt','10.42.99.1','Router','Gi1/0/1'],['CORE-01','10.42.99.2','Cisco Catalyst 9200','48 ports'],['Smart speaker','10.42.20.185','IoT','Wi-Fi'],['Atlas AP','10.42.99.172','Access point','Gi1/0/7'],['Wireless controller','10.42.99.3','Mobility Express','Virtual IP'],['hv-01','10.42.99.20','Proxmox VE','Gi1/0/9'],['Guest phone','10.42.10.86','Primary','Wi-Fi'],['Studio PC','10.42.10.24','Windows','Gi1/0/3']]:[['OpenWrt','10.42.1.1','Router','WAN'],['NAS','10.42.1.2','Storage','LAN 1'],['Raspberry Pi','10.42.1.3','Linux','LAN 2'],['Phone','10.42.1.4','Client','Wi-Fi'],['Laptop','10.42.1.5','Client','Wi-Fi']]}
+function device(i){let [n,ip,k,port]=devices()[i];pop(n,line(k,ip,tag('Online','green'),1)+line('Connection',port,link('Map',1))+(s.full&&i===5?line('Hardware','8 threads · 19 GiB · 54 °C',link('Health',3))+line('Storage','SMART passed · 237 GiB free')+line('Guests','3 VMs · 1 container',link('Guests',2,1)):'')+(s.full&&i===6?line('Recent activity','Suspicious TLS',B('Investigate','investigate()')):'')+`<label>Where is it and what does it do?<textarea id="info" maxlength="400" placeholder="Location, purpose or useful details">${esc(s.extras[n]||'')}</textarea></label>`+B('Save details',`s.extras['${n}']=$('#info').value;D.close();save();toast('Details saved')`,'primary'))}
+function list(){return devices().map(([n,ip,k,p],i)=>line(n,ip+' · '+k+' · '+p,B('Open','device('+i+')','plain'),i===5?2:1)).join('')}
+let vlans=['10 Primary','20 IoT','30 Guest','40 Security','50 AD','60 Apps','99 Management','220 RSPAN']
+function network(){if(tab===7)return topologySheet();if(!tab)return mapView();
+if(tab===1)return box('Wireless clients',s.full?line('Guest phone','ORION-LAN · −54 dBm · 5 GHz',B('Details','device(6)'))+line('Smart speaker','ORION-IOT · −66 dBm · 2.4 GHz',B('Details','device(2)'))+line('Atlas AP','Controller 10.42.99.3',B('Open AP','device(3)')):line('Phone','Home · −61 dBm')+line('Laptop','Home · −49 dBm'))
+if(tab===2)return box('VLANs',s.full?vlans.map((n,i)=>line(n,i===7?'Mirror traffic':'10.42.'+n.split(' ')[0]+'.0/24',i<4?link('Policy matrix',4,3):'')).join(''):line('Default LAN','10.42.1.0/24'))
+if(tab===3)return box('IP addresses · sample',list())
+if(tab===4)return box('Port usage',s.full?[[1,'OpenWrt','Trunk'],[3,'Studio PC','Access · 10'],[7,'Atlas AP','Trunk · 10, 20, 30, 99'],[9,'Proxmox','Trunk · 40, 50, 60, 99, 220'],[10,'Suricata','SPAN · 220']].map(([n,k,d])=>line('Gi1/0/'+n+'　'+k,d,tag('1 Gbps','green'),1)).join(''):line('LAN 1','NAS')+line('LAN 2','Raspberry Pi'))
+return tab===5?box('Internet',line('Current WAN traffic','42.8 Mbps down · 6.1 Mbps up')+line('OpenWrt','900 Mbps down · 500 Mbps up',tag('Online','green'))):box('Floor plans',line('Optional layout','Add a room to your demo',B('Add room','room()'))+esc(s.room||''))}
+function planDevice(){pop('Planned device','<label>Device and port<input id="new" maxlength="80" placeholder="Windows Server · VLAN 50"></label>'+B('Save plan',`s.planned=$('#new').value;D.close();render()`))}
+function room(){pop('Room','<input id="room" placeholder="Office" maxlength="80">'+B('Save',`s.room=$('#room').value;D.close();render()`))}
+function infra(){if(tab===0)return box('Hardware inventory · sample',list(),link('Port usage',1,4));if(!s.full)return box('Infrastructure',link('Add server monitoring',7));return tab===1?guestTable():box('Lab rack',line('U4　CORE-01','Cisco Catalyst 9200',B('Open','device(1)'))+line('U3　OpenWrt','Gateway',B('Open','device(0)'))+line('U2　hv-01','Proxmox',B('Open','device(5)'))+line('U1　Available','1U'))}
+const base=guests.map(([name,id,cpu,pct,disk],i)=>({name,id,cpu,pct,disk,ram:[8,3,4,1][i],cores:[4,2,2,1][i],size:[129,75,5,8][i],on:true}))
+let scenario=structuredClone(base),selected=0
+const fmt=n=>String(+n.toFixed(2)),sum=k=>scenario.reduce((a,x)=>a+(x.on?x[k]:0),0)
+function planner(){
+let x=scenario[selected],orig=base[selected],ram=sum('ram'),vc=sum('cores'),free=19-ram-2,storage=237-scenario.slice(4).reduce((a,b)=>a+b.size,0)
+const changes=scenario.map((d,i)=>[d,base[i]]).filter(([a,b])=>!b||a.on!==b.on||a.ram!==b.ram||a.cores!==b.cores)
+const low=scenario.filter((d,i)=>d.on&&base[i]&&d.ram<base[i].ram*base[i].pct/100)
+let field=(k,l,min,max,step=1)=>`<label class="num">${l}<input type="number" step="${step}" min="${min}" max="${max}" value="${x[k]}" onblur="adjust('${k}',this)" onkeydown="if(event.key==='Enter')this.blur()"></label>`
+return `<div class="row"><p>Try a change on the map. Only this simulation changes. Leaving the preview clears the plan.</p><div class="actions">${B('Reset plan','resetPlan()')}${scenario.length<8?B('+ Plan VM','newVM()','primary'):''}</div></div>
+<div class="canvas"><div class="hostNode"><div class="row"><div class="flex"><span class="icon">${I(2)}</span><div><h2>hv-01</h2><small>Proxmox VE · 8 threads · 19 GiB</small></div></div>${tag(scenario.filter(d=>d.on).length+' running','green')}</div>
+<div class="ramstrip">${scenario.map((d,i)=>d.on?`<span title="${esc(d.name)} · ${d.ram} GiB" style="flex:${d.ram};background:${palette[i]}"></span>`:'').join('')}<span style="flex:2;background:#677592" title="Host reserve"></span><span style="flex:${Math.max(free,0)};background:#243148"></span></div>
+<div class="row"><small>${fmt(ram)} GiB assigned + 2 GiB reserved</small><b class="${free<0?'red':'green'}">${fmt(Math.abs(free))} GiB ${free<0?'over':'spare'}</b></div></div>
+<div class="wire"></div><div class="machines">${scenario.map((d,i)=>`<button class="machine ${selected===i?'picked':''} ${d.on?'':'off'}" style="--identity:${palette[i]}" onclick="selected=${i};render()" aria-pressed="${selected===i}"><span class="row"><span class="flex">${I(2)} ${d.id}</span>${tag(d.on?'On':'Off',d.on?'green':'amber')}</span><strong>${esc(d.name)}</strong><small>${d.cores} vCPU · ${d.ram} GiB RAM</small><small>${d.size} GiB disk · ${i<4?'existing':'planned'}</small><div class="track"><i style="width:${d.on?Math.min(d.ram/19*100,100):0}%;background:var(--identity)"></i></div></button>`).join('')}</div></div>`+
+grid(box(esc(x.name),'<p>'+x.id+' · '+(orig?'Baseline '+orig.ram+' GiB RAM · '+fmt(orig.ram*orig.pct/100)+' GiB in use':'New guest · disk stays allocated when off')+'</p>'+
+(!orig?`<input aria-label="Planned name" maxlength="32" value="${esc(x.name).replaceAll('"','&quot;')}" onchange="scenario[selected].name=this.value.trim()||'New VM';render()">`:'')+
+'<div class="actions">'+field('ram','RAM · GiB',.5,64,.5)+field('cores','vCPU',1,32)+(!orig?field('size','Disk · GiB',1,2048):'')+'</div>'+
+'<div class="actions">'+B(x.on?'Simulate shutdown':'Simulate start','scenario[selected].on=!scenario[selected].on;render()','primary')+(orig?B('Restore guest','scenario[selected]={...base[selected]};render()'):B('Remove from plan','scenario.splice(selected,1);selected=0;render()'))+'</div>',tag('Simulation')),
+box('Before → after',line('Guest memory','Powered-on allocations',tag('16 → '+fmt(ram)+' GiB'))+line('RAM after host reserve','19 GiB total · 2 GiB reserve',tag('1 → '+fmt(free)+' GiB',free<0?'red':'green'))+line('Assigned vCPU','8 host threads · CPU load depends on workload',tag('9 → '+vc))+line('Pool headroom','Full planned disks · 20 GiB reserve',tag('217 → '+(storage-20)+' GiB',storage<20?'red':'green'))))+
+'<div class="planfoot">'+box('Plan review',line('Current host sample','15 GiB used · 4 GiB available. Allocation budget is separate from measured use. No predicted CPU load or RAM usage.',tag(changes.length+(changes.length===1?' change':' changes')))+
+(low.length?line('Below recent memory use',low.map(d=>esc(d.name)).join(', '),tag('Review','amber')):'')+
+(free<0||storage<20?line('Reserve exceeded','Reduce the proposed allocation.',tag('Over budget','red')):'')+
+changes.map(([d,o])=>line(esc(d.name),o?('Running · '+o.ram+' GiB · '+o.cores+' vCPU'):'New VM · '+d.size+' GiB disk',tag((d.on?'On':'Off')+' · '+d.ram+' GiB · '+d.cores+' vCPU'))).join('')+'<p>Turning off a guest releases its RAM budget and vCPU allocation. Existing disks remain on the storage pool.</p>')+'</div>'
+}
+const palette=['#a997ff','#4fd6bd','#74bafa','#f7b76c','#f18ab7','#d6cf7c','#6ed2ff','#ff997b']
+function resetPlan(){scenario=structuredClone(base);selected=0;render()}
+function adjust(k,input){if(!input.value||!input.checkValidity()){input.value=scenario[selected][k];toast('Enter a value within the allowed range.');return}scenario[selected][k]=Number(input.value);let id=selected;setTimeout(()=>{if(selected===id&&page===3&&tab===1&&!document.activeElement?.matches('input'))render()},130)}
+function newVM(){if(scenario.length>=8)return;scenario.push({name:'New VM',id:'Plan '+(1+Math.max(0,...scenario.slice(4).map(x=>Number(x.id.split(' ')[1])))),cores:2,size:32,ram:2,on:true});selected=scenario.length-1;render()}
+function health(){if(tab===1)return planner();if(tab)return oldHealth()
+return `<div class="overview">${[['CPU','24%','Load 1.8 / 1.5 / 1.2','CPU'],['Memory','15 / 19 GiB','4 GiB available','RAM'],['CPU temperature','54 °C','Host sensor · 1 min ago','Temp'],['local-lvm','237 GiB free','32% used · thin pool','Pool']].map(([l,v,d,k])=>B('<small>'+l+'</small><b>'+v+'</b><small>'+d+'</small>',k==='Pool'?'jump(3,1)':`metric='${k}';render()`)).join('')}</div>`+oldHealth()+grid(box('Storage checks',line('Host disk · SMART','Latest sample 2 min ago',tag('Passed','green'))+line('Thin pool · data / metadata','local-lvm',tag('32% / 2%'))+line('Guest file systems','7 measured · 1 warning',B('Review','guest(1)'))),box('Protection',line('Backups','1 record needs review',link('Backups',3,2))+line('Certificates','Next expiry in 62 days',tag('Current','green'))+line('Power & software','UPS and version coverage',link('Power',3,3)+link('Updates',3,4))))}
+let scope='All',needle=''
+const events=[
+['10:28:04','Suricata','Alert','Suspicious certificate pattern','Guest phone','P2','SID 2026888 · flow 321 · training.example.org'],
+['10:28:01','Wazuh','Finding','DNS query for training.example.org','Guest phone','Level 5','DNS telemetry · 10.42.10.86 · same hostname as the TLS sample'],
+['09:45:12','Wazuh','Monitor alert','Log volume above the daily threshold','ids-01','High','Log growth · 1.35 GiB per day · root disk at 86%'],
+['08:42:50','Suricata','Alert','TLS handshake failure','Studio PC','P3','SID 2029340 · 10.42.10.24 · connection attempt only'],
+['07:13:52','Wazuh','Finding','Firewall configuration modified','OpenWrt','Level 3','Sample event · changed source zone'],
+['06:04:09','Wazuh','Finding','Agent service started','ids-01','Level 3','Agent 001 · now active']]
+function eventList(){
+return events.map(([time,src,kind,title,who,severity,detail],i)=>{if((scope!=='All'&&scope!==src+' '+kind)&&scope!==src)return ''
+if(!events[i].join(' ').toLowerCase().includes(needle.toLowerCase()))return ''
+return `<button class="event" onclick="evidence(${i})"><small>${time}</small><span>${tag(src,src==='Suricata'?'blue':'')}<small>${kind}</small></span><span class="grow"><b>${title}</b><small>${who} · ${detail.split(' · ')[0]}</small></span>${tag(severity,i===0||i===2?'amber':'')}<span>›</span></button>`}).join('')||'<p>No events match this filter.</p>'}
+function evidence(i){if(!i)return investigate()
+let [time,src,kind,title,who,level,detail]=events[i]
+pop(title,line(src+' · '+kind,time+' · '+who,tag(level))+line('Evidence',detail)+[null,B('Related TLS alert','investigate()'),B('Check disk','guest(1)'),B('Device','device(7)'),link('Compare changes',6,1),link('Agent status',4,7)][i])}
+function combined(){return box('Alerts & findings',`<div class="row"><p>Latest 24 hours · six sample events · newest first</p><div class="actions">${tag('48,216 Suricata rules loaded','green')}${tag('0 failed · 0 skipped')}</div></div><div class="filters"><select aria-label="Source and type" onchange="scope=this.value;$('#events').innerHTML=eventList()">${['All','Suricata','Wazuh','Wazuh Monitor alert','Wazuh Finding'].map(x=>'<option '+(x===scope?'selected':'')+'>'+x+'</option>').join('')}</select><input placeholder="Filter by device, domain, SID or event" value="${esc(needle).replaceAll('"','&quot;')}" oninput="needle=this.value;$('#events').innerHTML=eventList()"></div><div id="events">${eventList()}</div>`,B('Indicator lookup','lookup()','primary'))}
+function lookup(){pop('Indicator lookup','<p>Preview a domain or IP locally. Nothing is submitted to external providers.</p><input id="indicator" value="training.example.org" maxlength="253" aria-label="Indicator" oninput="previewLookup()"><div id="result"></div>');previewLookup()}
+function previewLookup(){let q=$('#indicator').value.trim().toLowerCase(),matched=events.filter(x=>q&&x.join(' ').toLowerCase().includes(q))
+$('#result').innerHTML=(q?line(esc(q),matched.length+' matching sample events',matched.length?B('View events',`needle=$('#indicator').value.trim();scope='All';go(4,1)`):''):'<p>Enter an indicator.</p>')+'<div class="actions">'+['VirusTotal','urlscan.io','ANY.RUN','Browserling','ScanMalware'].map(x=>B(x,`$('#tool').textContent='${x} · Preview only · '+$('#indicator').value`)).join('')+'</div><p id="tool"></p>'+(q==='training.example.org'?B('DNS controls','showRule()'):'')}
+function agents(){return box('Wazuh agents',line('001 · ids-01','Last heartbeat · 12 seconds ago',tag('Active','green'))+line('002 · Studio PC','Last heartbeat · 19 seconds ago',tag('Active','green'))+line('Media server','Unmatched by name · review coverage',tag('Unknown')),tag('2 / 2 connected','green'))}
+function changes(){return box('Config changes',line('OpenWrt · Firewall','Source zone changed · all → primary',link('Compare',6,1))+s.notes.filter(n=>n.incident&&n.text.includes('simulated DNS')).map(n=>line(esc(n.text),n.at,B('View rule','showRule()'))).join(''),link('All configs',6,1))}
+function activity(){return box('Activity',s.notes.slice(0,4).map(n=>line(esc(n.text),n.at,link('Journal',6))).join('')+line('Suricata IDS started','06:04 · VM 202',B('Guest','guest(1)'))+line('Smart speaker joined','05:50 · IoT',B('Device','device(2)')),link('Journal',6))}
+function security(){
+if(tab===6)return combined()+grid(agents(),changes(),activity(),box('Sensor coverage',line('Suricata','2,445,781 packets · 124 drops',tag('1 min ago','green'))+line('Wazuh indexer','2,148 findings · 1 monitor alert',tag('1 min ago','green'))+line('Proxmox host','Latest resource sample',tag('2 min ago','green')),link('Details',4,7)))
+if(tab===1)return combined()
+if(tab===7)return grid(agents(),box('Vulnerability records',line('ids-01','Critical / high','0 / 3')+line('Studio PC','Critical / high','1 / 4')),box('Suricata',line('Last packet','12 seconds ago',tag('Running','green'))+line('Packets per second','Current sample','427')+line('Kernel drop ratio','Since startup','0.043%')),box('Wazuh indexer',line('Latest finding','32 minutes ago')+line('Last sample','1 minute ago',tag('Reporting','green'))))
+if(tab===8)return grid(changes(),activity())
+return oldSecurity()}
+
+
+function oldSecurity(){
+if(tab===4)return notebook(true)
+if(tab===5)return box('DNS controls',line('OpenWrt','Local simulation only',tag('Demo'))+'<div id="dns-rule" tabindex="-1">'+dns()+'<small>dnsmasq · /training.example.org/ · includes subdomains</small></div><h3 style="margin-top:25px">Rule history</h3>'+s.notes.filter(n=>n.incident&&/^(Blocked|Unblocked) training.example.org in simulated DNS$/.test(n.text)).map(n=>line(esc(n.text),n.at,link('Journal',6))).join(''))
+if(!s.full)return box('Router visibility',line('OpenWrt','DNS controls available',link('Open',4,5))+link('Connect monitoring →',7))
+if(!tab)return grid(box('Security posture',`<strong class="big">${score()} / 100</strong><p>4 of 5 checks measured · illustrative scoring</p>${bar(score())}`+line('Coverage gap','Media server device protection unknown')+'<p>Start at 100. Subtract the shown weights for open issues. Accepted risks and unknowns are excluded.</p>',link('Attack surface',4,2)),box('Needs attention',(!s.blocked?line('Suspicious domain · −10','Observed on Guest phone',B('Investigate','investigate()'),4,'red'):'')+(!s.accepted?line('Forwarded service · −8','TCP 443 → reverse proxy',B('Review','go(4,2)'),1,'amber'):'')+(score()===100?'No open measured issues.':'')+line('Accepted risks',s.accepted?'Reverse proxy · 443':'None',s.accepted?B('Reopen','s.accepted=false;render()'):'')))
+if(tab===2)return box('Attack surface',line('WAN → reverse proxy','Configured forward · TCP 443 · external reachability unverified',B(s.accepted?'Reopen':'Accept risk',`s.accepted=!s.accepted;log(s.accepted?'Accepted proxy exposure':'Reopened proxy review');render()`))+line('Router UI','Management VLAN only',link('View policies',4,3)))
+let zones=['Primary','IoT','Guest','Security','Internet']
+return box('Network policy matrix','<p>Source rows → destination columns. Select a cell for the sample policy.</p><div class="scroller"><table><tr><th>From / to</th>'+zones.map(z=>'<th>'+z+'</th>').join('')+'</tr>'+zones.slice(0,4).map((z,i)=>'<tr><th>'+z+'</th>'+zones.map((q,j)=>{let v=i===j?'Local':j===4?'Allow':i===0&&j===3?'Limited':i===3?'Unknown':'Deny';return '<td>'+B(tag(v,({Allow:'green',Deny:'red',Limited:'amber'})[v]||''),`policy('${z}','${q}','${v}')`,'plain')+'</td>'}).join('')+'</tr>').join('')+'</table></div>')}
+function policy(a,b,v){pop(a+' → '+b,line(v,({Allow:'Allow outbound to WAN',Deny:'Inter-zone forwarding denied by default',Limited:'Allow TCP 8080 to dashboard only',Local:'Traffic within the same zone',Unknown:'No matching rule in sample'})[v])+link('View configuration',6,1))}
+function investigate(){pop('Alert investigation',tag('P2 · Suricata','amber')+'<h2>Suspicious certificate pattern</h2><p>One signal for review. Device compromise is unconfirmed.</p>'+line('Guest phone → 203.0.113.8','10.42.10.86 · TCP 443 · ASN unknown',B('Device','device(6)'))+line('training.example.org','DNS query → TLS SNI · 6 observations in 6 min')+line('TLS 1.3','Certificate issuer unavailable · sample flow 321')+line('Wazuh · 1 related finding','Same client · DNS query',B('View pivot',`pop('Wazuh pivot','<p>Search the sample time window for client 10.42.10.86 and training.example.org.</p>'+B('Return','investigate()'))`))+'<p>External tools · preview only, no data sent</p><div class="actions">'+['VirusTotal','urlscan.io','ANY.RUN','Browserling','ScanMalware'].map(x=>B(x,`tool('${x}')`)).join('')+'</div><div id="tool"></div><div class="hint">'+dns()+'</div>'+B('Add to incident notebook','note(true)','primary'))}
+function tool(x){$('#tool').textContent=x+' · Domain preview for training.example.org · no lookup performed.'}
+function dns(){return line('training.example.org',s.blocked?'Simulated block active':'Demo domain',B(s.blocked?'Undo block':'Simulate block','block()'))}
+function block(){s.blocked=!s.blocked;recordDNS();log((s.blocked?'Blocked ':'Unblocked ')+'training.example.org in simulated DNS',true);D.close();render();toast(s.blocked?'Blocked training.example.org':'Removed block for training.example.org','showRule()')}
+function log(text,incident=false){s.notes.unshift({text,incident,at:new Date().toLocaleString('en-GB')});s.notes=s.notes.slice(0,100);save()}
+function note(incident){pop(incident?'Incident note':'Lab note',`<p>Cleared on reload. Use sample data.</p><textarea id="note" maxlength="1200" placeholder="What changed? What should you check next time?">${incident&&s.full?'Guest phone · training.example.org · Suricata flow 321 — ':''}</textarea>`+B('Save note',`let t=$('#note').value.trim();if(t){log(t,${incident});go(${incident?'4,4':'6,0'})}`,'primary'))}
+function notebook(incident){return box(incident?'Incident notebook':'Lab journal',s.notes.filter(n=>!incident||n.incident).map(n=>line(esc(n.text),n.at,n.incident&&n.text.includes('training.example.org')?B('DNS controls →','showRule()','plain'):tag(n.incident?'Incident':'Note'))).join('')+(incident?(s.full?line('Review suspicious TLS','Guest phone · open evidence',B('Investigate','investigate()')):'Record your first incident.'):line('Office network updated','3 days ago · detected by OpenWrt',link('Compare',6,1))+(s.full?line('AP firmware updated','18 days ago · automatic'):'')),B('+ Add note','note('+incident+')','primary'))}
+function docs(){return tab===0?notebook(false):tab===1?box('Configuration history',line('OpenWrt · 3 days ago','Firewall · sample change',tag('+1 −1'))+'<pre class="red">− source zone: all</pre><pre class="green">+ source zone: primary</pre><p>Previous value retained for reference. No restore action in this preview.</p>'):box('Recovery plan',line('1　Restore gateway','OpenWrt · check LAN and DNS')+line('2　Check infrastructure',s.full?'Verify switch uplink and Proxmox storage':'Verify NAS and Raspberry Pi')+line('3　Verify monitoring','Review connected services',link('Applications',5)))}
+function settings(){return [()=>box('Integrations',(s.full?['OpenWrt','Cisco SNMP','Proxmox','Wazuh','Suricata']:['OpenWrt']).map(n=>line(n,'Sample integration',tag('Connected','green'))).join(''),tag('5 online','green')),()=>box('Notifications',['ntfy','Discord','Telegram'].map(n=>line(n,'Simulation only',B(s[n]?'Enabled':'Disabled',`s['${n}']=!s['${n}'];render()`))).join('')),()=>box('Appearance',line('Dashboard layout','Move, resize or hide widgets',B('Customize','go(0);edit=true;render()'))),()=>box('Updates',line('SOCward v2.8','Offline demo · updates disabled',link('Changelog',7,4))),()=>box('Changelog',line('v2.8 · Notifications','Open Notifications to review simulated DNS changes, disk warnings and network events.')+line('v2.7.1 · Purple navigation marker','Sidebar active state follows the theme')+line('v2.7','Unified dashboard, security workspace, host trends and capacity planning')+line('v2.6','Navigation and settings refinements')),()=>box('Advanced',line('Demo data','Reload to reset the demo.',B('Reset demo',`if(confirm('Reset this demo?')){location.reload()}`)))][tab]()}
+function blank()        {return {ID:"planned:"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2),Name:"",Kind:"Server",IP:"",VLAN:"",Parent:"",Port:"",Details:"",X:0,Y:0}}
+const ports=(ip            )=>(ip?.switches??[]).flatMap(sw=>(sw.ports??[]).map(p=>({...p,sw:sw.name,swid:sw.id})));
+const tags=(p                                )=>p.all?"all":p.tagged?.join(",")||"";
+function member(ip                     ,id       ){
+ const vs=new Set        ();
+ for(const v of ip?.vlans??[])if(v.devices?.some(d=>d.id===id))vs.add(String(v.id));
+ for(const n of ip?.subnets??[])if(n.vlan&&n.ips?.some(i=>i.devices?.some(d=>d.id===id)))vs.add(String(n.vlan));
+ return [...vs].join(", ");
+}
+function layout(l    ,plans          ,clients=true){
+ const boxes=new Map            (),adj=new Map                                   ();
+ const link=(a       ,b       ,label       )=>{const list=adj.get(a)??[];list.push({id:b,label});adj.set(a,list)};
+ const base={via:"",parent:"",planned:false,x:0,y:0,detail:""};
+ const rank=(k       )=>["router","switch","server","nas","ap"].indexOf(k)<0?6:["router","switch","server","nas","ap"].indexOf(k);
+ const visible=[...l.topo.nodes].sort((a,b)=>rank(a.kind)-rank(b.kind));
+ for(const d of visible){
+  if(!clients&&d.kind==="client"&&!plans.some(p=>p.Parent===d.id)&&!l.devices.some(g=>g.parent_id===d.id))continue;
+  boxes.set(d.id,{...base,id:d.id,name:d.name||d.id,ip:d.mgmt_ip||"",kind:d.kind,state:d.no_data?"stale":d.status||"unknown",vlan:member(l.ip,d.id),detail:d.model_name||d.model||""});
+ }
+ for(const e of l.topo.links??[]){
+  link(e.a.device_id,e.b.device_id,e.a.interface||e.b.interface);
+  link(e.b.device_id,e.a.device_id,e.b.interface||e.a.interface);
+ }
+ for(const w of l.topo.wireless??[])link(w.ap_id,w.device_id,"Wi-Fi "+(w.band||""));
+ const seen=new Set        ();
+ for(const root of boxes.values()){
+  if(seen.has(root.id))continue;
+  const queue=[root];seen.add(root.id);
+  for(const node of queue)for(const edge of adj.get(node.id)??[]){
+   const child=boxes.get(edge.id);if(!child||seen.has(edge.id))continue;
+   seen.add(edge.id);child.parent=node.id;child.via=edge.label;queue.push(child);
+  }
+ }
+ for(const g of l.devices)if(g.parent_id&&g.guest_kind&&!boxes.has(g.id))boxes.set(g.id,{...base,id:g.id,name:g.name,kind:g.guest_kind,state:g.status||"unknown",ip:g.mgmt_ip||"",vlan:member(l.ip,g.id),parent:g.parent_id,via:g.guest_id||"Guest"});
+ for(const p of plans)boxes.set(p.ID,{...base,id:p.ID,name:p.Name,kind:p.Kind,ip:p.IP,state:"planned",parent:p.Parent,via:p.Port,vlan:p.VLAN,detail:p.Details,planned:true});
+ const children=new Map              ();
+ for(const b of boxes.values()){
+  if(!boxes.has(b.parent))b.parent="";
+  const group=children.get(b.parent)??[];group.push(b);children.set(b.parent,group);
+ }
+ let col=0,depth=0;
+ const placed=new Set        ();
+ function place(b    ,row       ){
+  if(placed.has(b.id))return;
+  placed.add(b.id);depth=Math.max(depth,row);
+  const start=col;
+  for(const c of children.get(b.id)??[])place(c,row+1);
+  if(start===col)col++;
+  b.x=28+(start+col-1)*119;b.y=row*175;
+ }
+ for(const root of children.get("")??[])place(root,0);
+ for(const b of boxes.values())if(!placed.has(b.id)){b.parent="";place(b,0)}
+ const width=Math.max(1500,col*238+30);
+ for(const b of boxes.values())b.x+=(width-col*238-30)/2;
+ return {nodes:[...boxes.values()],boxes,width,height:(depth+1)*175};
+}
+
+
+let clients=false,future=true,actual=false
+function overview(){
+const cards=[
+[3,'Health','2 to review','Storage · memory',3,0,'amber'],[2,'Backups','1 flagged','2 backup records',3,2,'amber'],[6,'Configurations','1 tracked','OpenWrt · 3 days ago',6,1,''],[4,'Priority alerts','1 to review','P2 · Guest phone',4,1,'amber'],
+[2,'Running guests','4 / 4','Fresh samples · 2 min ago',2,1,'green'],[3,'Disk warnings','1 / 7','Suricata · 86% used',3,0,'amber'],[4,'Disconnected agents','0 / 2','2 enrolled · 2 active',4,1,'green'],[10,'SOC health','93 / 100','13 of 14 operational checks',3,0,''],
+[1,'WAN ↓ / ↑','42.8 / 6.1 Mbps','Current traffic · 1 min ago',1,5,'blue'],[1,'IP conflicts','0','9 VLANs · address plan',1,3,'green'],[4,'Wazuh coverage','2 / 3','Hosts matched by name',4,1,'amber'],[1,'Network links','5 active','Peak port load · 62%',1,4,'blue']]
+return '<div class="overview">'+cards.map(([i,l,v,d,p,t,c])=>B('<span class="flex">'+I(i)+l+'</span><b class="'+c+'">'+v+'</b><small>'+d+'</small>',`jump(${p},${t})`)).join('')+'</div>'+
+'<div class="grid">'+box('Suricata',line('48,216 rules loaded','0 failed · 0 skipped · 1 min ago',tag('Running','green'))+line('124 kernel drops · 2,445,781 packets','Since startup · logs 15.6 GiB · +1.35 GiB/day',B('Disk →','guest(1)','plain')),link('Alerts & findings →',4,1))+
+box('Wazuh · last 24 hours',line('1 monitor alert · 2,148 findings','Indexer · 1 min ago',tag('Reporting','green'))+line('2 active agents','Suricata IDS · Studio PC',link('Coverage →',4,7)),link('View evidence →',4,1))+'</div>'+
+'<div class="row actions">'+B('Network map','baseline(1)','plain')+link('Topology ↓',1,7)+link('Alert delivery',7,1)+link('Recent activity',6)+link('Security overview',4,6)+'</div>'
+}
+function topologySheet(){
+const full=s.full,ds=devices(),id=i=>'d'+i
+const nodes=ds.map(([name,mgmt_ip],i)=>({id:id(i),name,mgmt_ip,status:'up',kind:(full?['router','switch','client','ap','controller','server','client','client']:['router','nas','server','client','client'])[i]}))
+const links=(full?[[0,1,'eth1'],[1,3,'Gi1/0/7'],[3,4,'Management'],[1,5,'Gi1/0/9'],[1,7,'Gi1/0/3'],[3,2,'ORION-IOT'],[3,6,'ORION-LAN']]:[[0,1,'LAN 1'],[0,2,'LAN 2'],[0,3,'Wi-Fi'],[0,4,'Wi-Fi']]).map(([a,b,k])=>({a:{device_id:id(a),interface:k},b:{device_id:id(b)}}))
+const vms=full?guests.map(([name,guest_id],i)=>({id:'g'+i,parent_id:id(5),name,guest_kind:i===3?'lxc':'vm',guest_id,status:'up',mgmt_ip:['10.42.40.10','10.42.40.11','','10.42.40.12'][i]})):[]
+const data={topo:{nodes,links},devices:vms,ip:{vlans:[...nodes,...vms].map(d=>({id:full?(d.mgmt_ip.split('.')[2]||60):1,devices:[d]}))}}
+const plans=s.planned?[{...blank(),Name:s.planned,Parent:id(full?1:0),Port:'Planned'}]:[]
+const g=layout(data,future?plans:[],clients),w=g.width,top=365,end=top+g.height,h=end+202
+const txt=(x,y,t,size=13,c='#e1e9fa')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${c}">${esc(t)}</text>`
+function band(y,title,rows,i,height=248){let width=(w-64)/3;return `<g transform="translate(${20+i*(width+12)} ${y})"><rect width="${width}" height="${height}" rx="12" fill="#0e162a" stroke="#39486d"/>${txt(17,27,title,16,'#b2a5ff')}<path d="M16 40 H${width-16}" stroke="#2f3c5a"/><g font-family="monospace" xml:space="preserve">${rows.map((r,j)=>txt(17,61+j*20,r,12)).join('')}</g></g>`}
+let svg=`<svg id="blueprint" xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Arial, sans-serif"><rect width="100%" height="100%" fill="#070b17"/>${txt(22,40,'SOCward.   Network architecture',23)}${txt(w-240,38,g.nodes.length+' nodes  /  Simulated data',14)}`
+svg+=band(64,'01   VLAN & IP plan',['VLAN  NETWORK             GATEWAY          DHCP',...(full?[1,10,20,30,40,50,60,99,220]:[1]).map(v=>v===220?'220   RSPAN · Layer 2 only':String(v).padEnd(6)+('10.42.'+v+'.0/24').padEnd(20)+('10.42.'+v+'.1').padEnd(17)+(v===1?'—':'.100–249'))],0)
+svg+=band(64,'02   Trunks & ports',full?['PORT       NATIVE   TAGGED                 CONNECTION','Gi1/0/1    1        10,20,30,40,50,60,99   OpenWrt','Gi1/0/3    10       —                      Studio PC','Gi1/0/7    99       10,20,30               Aironet','Gi1/0/9    99       40,50,60,220           hv-01','Gi1/0/10   —        220                    SPAN']:['LAN 1    NAS','LAN 2    Raspberry Pi'],1)
+svg+=band(64,'03   Key addresses',g.nodes.filter(b=>b.ip&&b.kind!=='client').map(b=>b.name.padEnd(24)+b.ip.padEnd(20)+'VLAN '+b.vlan),2)
+for(let b of g.nodes){let a=g.boxes.get(b.parent);if(!a)continue;svg+=`<path d="M${a.x+105} ${a.y+top+94} V${b.y+top-55} H${b.x+105} V${b.y+top}" stroke="#8297bd" fill="none" stroke-width="1.5" stroke-dasharray="${b.planned?'6 5':'none'}"/>`}
+for(let b of g.nodes){const x=b.x,y=b.y+top,c=b.planned?'#b4a1ff':['vm','lxc','nas','server'].includes(b.kind)?'#4ddbb0':'#72bfff'
+svg+=`<g transform="translate(${x} ${y})"><title>${esc(b.name)}</title>${b.via?'<rect x="23" y="-41" rx="6" width="164" height="24" fill="#121c33" stroke="#344664"/><g text-anchor="middle">'+txt(105,-25,b.via,12)+'</g>':''}<rect width="210" height="94" fill="#0e192c" rx="12" stroke="${c}" stroke-width="1.6" stroke-dasharray="${b.planned?'6 5':'none'}"/>${txt(14,21,b.kind.toUpperCase(),11,c)}<g text-anchor="end">${txt(197,21,b.state.toUpperCase(),11,c)}</g>${txt(14,44,b.name.slice(0,22),15)}${txt(14,63,b.ip||'—')}${txt(14,81,b.vlan?'VLAN '+b.vlan:'',12,'#a3adbe')}</g>`}
+svg+=band(end,'04   Services & platforms',full?['UP   OpenWrt','UP   Proxmox','UP   Wazuh','UP   SOCward']:['UP   OpenWrt','UP   NAS'],0,180)+band(end,'05   Segmentation · explicit rules',full?['Primary → Security   TCP 8080 to dashboard','Guest → Primary      Deny','IoT → Primary        Deny']:['No rules reported'],1,180)+band(end,'06   Status & legend',['Blue      Network / client','Green     Compute / guest','Dashed    Planned only','Line      Primary connection','Sample inventory · '+links.length+' mapped links'],2,180)+'</svg>'
+return `<div class="actions"><label><input type="checkbox" ${clients?'checked':''} onchange="clients=this.checked;render()"> Include clients</label><label><input type="checkbox" ${future?'checked':''} onchange="future=this.checked;render()"> Include planned</label>${B(actual?'Fit width':'Actual size','actual=!actual;render()')}${B('Download SVG','exportDiagram(false)')}${B('Download PNG','exportDiagram(true)','primary')}${B('+ Plan device','planDevice()')}${B('Network map','baseline(1)','plain')}</div><p>Private export with simulated addresses, hostnames and your planned device. Primary paths shown once.</p><div class="sheet ${actual?'actual':''}">${svg}</div>`}
+async function exportDiagram(png){
+const blob=new Blob([new XMLSerializer().serializeToString($('#blueprint'))],{type:'image/svg+xml;charset=utf-8'})
+function saveAs(data,ext){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download='SOCward-topology.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+if(!png)return saveAs(blob,'svg')
+const u=URL.createObjectURL(blob)
+try{let img=new Image();img.src=u;await img.decode();let c=document.createElement('canvas'),r=Math.min(2,12000/img.width,12000/img.height,Math.sqrt(24000000/(img.width*img.height)));c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?saveAs(b,'png'):toast('Use SVG for this diagram.'))}catch{toast('PNG unavailable. Use SVG instead.')}finally{URL.revokeObjectURL(u)}
+}
+
+
+
+const inbox = [
+  {title:'Suricata IDS · disk at 86%', category:'Health', time:'09:16', target:[3,0]},
+  {title:'OpenWrt configuration changes', category:'Configuration', time:'08:40', target:[6,1]},
+  {title:'New MAC · Smart speaker', category:'Network', time:'05:50', target:[1,0], read:true}
+]
+const unreadCount = () => inbox.filter(item => !item.read).length
+function noticeButton(mobile=false) {
+  const count = unreadCount()
+  const bell = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10a7 7 0 0 1 14 0v5l2 3H3l2-3zM10 21h4"/></svg>'
+  return B(bell+(mobile?'':'Notifications')+(count?tag(count):''),'openInbox()',mobile?'mobile plain':'plain').replace('<button ', '<button aria-label="Notifications, '+count+' unread" ')
+}
+function openInbox(only=false) {
+  clearToast()
+  const count = unreadCount()
+  const rows = inbox.map((item,i) => {
+    if (only && item.read) return ''
+    return '<button class="notice" onclick="followNotice('+i+')"><small>'+item.category+' · '+item.time+'</small>'+
+      (item.read?'':'<span class="green">● </span>')+item.title+'</button>'
+  }).join('')
+  pop('Notifications','<div class="row">'+
+    B(only?'Show all':'Unread ('+count+')','openInbox('+!only+')',only?'primary':'')+
+    '<button onclick="readInbox('+only+')" '+(count?'':'disabled')+'>Mark all as read</button></div>'+
+    (rows||'<p>All caught up.</p>')+'<p>Simulated events · Reload to reset</p>')
+}
+function followNotice(i) {
+  inbox[i].read=true
+  go(...inbox[i].target)
+}
+function readInbox(only) {
+  inbox.forEach(item=>item.read=true)
+  render()
+  openInbox(only)
+}
+function recordDNS() {
+  inbox.unshift({
+    title:(s.blocked?'Blocked via dnsmasq':'DNS block removed')+' · training.example.org',
+    time:new Date().toLocaleTimeString('en-GB'), category:'DNS controls', target:[4,5]
+  })
+  inbox.splice(100)
+}
+
+function sidebar(){
+let items=[['',0],['Dashboard',0,0,0],['Command center',8,0,12],['Security',4,6,4],['Network'],['Map',1,0,1],['IP addresses',1,3,6],['Exposure',4,2,11],['Topology',1,7,5],['Infrastructure'],['Inventory',2,0,2],['Racks',2,2,5],['Services',5,0,12],['Health',3,0,3],['Backups',3,2,6],['Manage'],['Documentation',6,0,6],['Configs',6,1,2],['Integrations',7,0,1],['Settings',7,2,7]]
+let active=items.find(a=>a[1]===page&&a[2]===tab)||items.find(a=>a[0]&&a[1]===page)
+return '<nav>'+noticeButton()+items.slice(1).map(a=>a.length===1?'<div class="cap">'+a[0]+'</div>':B(I(a[3])+a[0],'go('+a[1]+','+a[2]+')',a===active?'on':'')).join('')+'</nav><div style="padding:18px 10px;margin-top:auto"><small>SOCward v2.8</small></div>'}
+function view(fn,t){let old=tab;tab=t;try{return fn()}finally{tab=old}}
+function command(){return [()=>overview()+grid(brief(),chart())+guestTable(),()=>view(network,4)+view(network,2),()=>view(network,1),()=>box('Devices',list()),mapView,topologySheet,()=>view(docs,1),()=>view(health,0),()=>view(security,6),()=>view(security,1),()=>view(settings,0),()=>overview()+guestTable()][tab]()}
+function services(){
+return box(tab?'Domains':'Service monitoring',['SOCward','Wazuh','Proxmox VE','OpenWrt','Grafana','Media server'].map((n,i)=>{
+let url=n.split(' ')[0].toLowerCase()+'.example.org',ms=[12,48,17,5,36,22][i],status=i===1?'99.87%':'100%'
+return line(tab?url:n,(tab?n:url)+' · HTTPS · '+ms+' ms','<div class="flex"><span class="uptime">'+Array.from({length:44},(_,k)=>'<i'+(i===1&&k===19?' class="miss"':'')+'></i>').join('')+'</span>'+tag(status,'green')+B('Details','serviceInfo('+i+')','plain')+'</div>',5,'green')}).join(''),tag('Last 30 days'))}
+function serviceInfo(i){pop(['SOCward','Wazuh','Proxmox VE','OpenWrt','Grafana','Media server'][i],line('HTTPS · 443','Last check 18 seconds ago',tag('200 OK','green'))+line('Certificate','Valid for 62 days')+line('Response time','24 hours',spark(i))+line('Last interruption',i===1?'12 days ago · 56 minutes':'None in 30 days'))}
+function mapView(){
+let tile=(i,x,y,body='')=>'<div class="tile" style="left:'+x+'px;top:'+y+'px">'+B('<span class="flex">'+I(i===5?2:1)+'<b>'+devices()[i][0]+'</b><i></i></span><small>'+devices()[i][1]+' · '+devices()[i][2]+'</small>','device('+i+')','plain')+body+'</div>'
+return box('Network map','<div class="scroller"><div class="orionmap"><svg width="920" height="555" style="position:absolute;inset:0"><path fill="none" stroke="#766bc0" stroke-width="2" d="M460 86V280H157V325M460 280V325M460 280H763V325M157 390V470"/>'+[[460,117,1],[157,280,3],[460,280,5],[763,280,7]].map(([x,y,i])=>'<rect x="'+(x-40)+'" y="'+(y-12)+'" rx="6" width="80" height="24" fill="#191f34" stroke="#393d61"/><text x="'+x+'" y="'+(y+4)+'" fill="#cec9ff" text-anchor="middle" font-size="12">'+devices()[i][3]+'</text>').join('')+'</svg>'+tile(0,335,19)+tile(1,335,151,'<div class="ports">'+Array.from({length:48},(_,k)=>'<i style="background:'+([0,2,6,8,9].includes(k)?'#42c5ad':'#353f54')+'"></i>').join('')+'</div>')+tile(3,32,325)+tile(5,335,325,guests.map(([n,id],i)=>B('● '+n+' · '+id,'guest('+i+')','plain')).join(''))+tile(7,638,325)+'<div class="tile" style="left:32px;top:455px">'+B('Wireless clients →','jump(1,1)','plain')+'</div></div></div>'+(s.planned?line(esc(s.planned),'Planned device'):''),'<div class="actions">'+link('Topology',1,7)+B('+ Plan device','planDevice()')+'</div>')}
+
+
+render()
+</script></body></html>

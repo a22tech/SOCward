@@ -1,41 +1,70 @@
 <p align="center"><img src="web/public/socward.svg" width="82" alt="SOCward shield"></p>
 
-# SOCward v2.6
+# SOCward
 
-Try **Command center / Security / Run simulation** to explore synthetic TLS, DNS and host evidence without contacting third parties. Search release history under **Settings / Changelog**. [Refresh both guest sensors](deploy/SOC.md) after upgrading.
+**SOCward is a self-hosted dashboard for monitoring, documenting and securing a home lab.** It connects your device inventory and network map with Proxmox resource usage, Suricata alerts and Wazuh findings.
 
-**Plan, document and monitor a home lab in one place.** Follow an IDS alert to an asset, its switch port and the firewall policies around it.
+When a phone triggers a network alert, you can look up the device, check which domain it contacted and see whether other clients made the same request. When you need another VM, you can try different memory allocations before changing anything on the host.
 
-[Home lab guide](HOME-LAB.md) · [Installation and migration](LAB.md) · [Sensor guide](deploy/SOC.md) · [Changelog](CHANGELOG.md) · [Linux builds](https://github.com/a22tech/SOCward/actions/workflows/lab.yml)
+[Try the offline demo](#offline-demo) · [Watch the tour](docs/showcase/tour.gif) · [Install SOCward](LAB.md#fresh-installation) · [Changelog](CHANGELOG.md)
 
-[Security policy](SECURITY.md) | [Roadmap](ROADMAP.md) | [Contributing](CONTRIBUTING.md)
+![Dashboard with a daily briefing, device count, security posture, free memory and host performance](docs/showcase/dashboard.png)
 
-## Review changes and capacity
+## Offline demo
 
-Documentation shows observed configuration revisions, previous masked files, diffs and a filtered timeline export. Infrastructure shows guest RAM and CPU percentiles and local database usage. [Optional OpenWrt DNS actions](deploy/DNS.md) require a separate restricted account. All existing network collectors remain read-only.
+[Download SOCward-demo.html](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/showcase/SOCward-demo.html) and open it in a browser. Explore **Orion Lab**, a fictional network with sample devices and events. The demo runs offline, simulates changes and resets on reload. No server, credentials or sensors required.
 
-## Investigate a Suricata alert
+## Showcases
 
-Choose **Investigate** on an alert to inspect the packet, TLS server name, certificate, DNS queries, other clients and nearby Wazuh findings. Read the [sensor update and privacy notes](deploy/SOC.md#alert-investigation) before enabling the extra data. Third-party lookups are optional.
+### Why did a guest phone trigger an alert?
 
-## Start with the Command center
+![Suricata investigation linking a guest phone to a DNS query, TLS connection and Wazuh finding](docs/showcase/alert.png)
 
-| View | What you can investigate |
+Open **Security** and select **Suspicious certificate pattern**. The phone queried `training.example.org` and used the same name in a TLS connection. Check the six observations and the related Wazuh finding before deciding whether the device needs further investigation.
+
+### Did the DNS block take effect?
+
+![Notifications showing a confirmed dnsmasq block, a disk warning and a router configuration change](docs/showcase/notifications.png)
+
+Select **Simulate block** in the investigation, then open **Notifications**. Choose **Blocked via dnsmasq** to review the rule under **DNS controls**. Marking the notification as read leaves the rule in place.
+
+On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a separate restricted account. A confirmed rule only affects clients using that resolver. If the result is uncertain, check the router before retrying.
+
+### What would go offline if the switch went down?
+
+![Network map connecting an OpenWrt router to a Cisco switch, an access point, a Proxmox host and a desktop](docs/showcase/map.png)
+
+Open **Map** and follow the three links from **CORE-01**. The access point, Studio PC and Proxmox host share that switch. The host also runs the lab’s monitoring tools. Use **Topology** to include planned devices and export a diagram as SVG or PNG.
+
+### Can the Wazuh VM use another 2 GiB?
+
+![Capacity advisor showing a proposed increase from 8 to 10 GiB that exceeds the host budget by 1 GiB](docs/showcase/planner.png)
+
+Open **Health → Capacity advisor**, select **Wazuh** and change RAM from 8 to 10 GiB. The dashboard shows 4 GiB available right now, but existing allocations and the host reserve leave just 1 GiB to assign. The simulation flags the shortfall without changing Proxmox.
+
+## Set up your own lab
+
+1. [Install on Linux](LAB.md#fresh-installation) or [migrate from Rackward](LAB.md#moving-from-rackward-lab6). Sign in with a password to use **Command center** and **Notifications**.
+2. Follow the [home lab guide](HOME-LAB.md) to map devices, document VLANs and plan changes. Connect your sources under **Integrations**.
+3. [Set up optional sensors](deploy/SOC.md) for Suricata, Wazuh and Proxmox. Review the [investigation and privacy notes](deploy/SOC.md#alert-investigation) before enabling additional evidence collection.
+
+**Upgrading?** Check the [release notes](CHANGELOG.md) for your version or search **Settings → Changelog** for sensor and migration steps.
+
+<details>
+<summary>Explore more features</summary>
+
+| Area | What you can do |
 | --- | --- |
-| Overview | Lab status, tool shortcuts, digital rack, applications and integration health |
-| Topology | Generate an SVG or PNG architecture sheet from Map, with optional dashed plans |
-| Documentation | IP assignments, change journal, versioned inventory, network timeline and configuration exports |
-| Wi-Fi | Controller clients by SSID, signal and rates when available |
-| Investigate | Search recent signals by host, IP, source or rule, then inspect matching inventory and configurations |
-| Security | Suricata capture, Wazuh agent status, findings, alert totals and vulnerability counts |
-| Network | OpenWrt zone rules, changes, Cisco MAC tables by VLAN, port rates, PoE and wireless station data where available |
-| Infrastructure | Proxmox guests, filesystem capacity and forecasts, backups, TLS, optional storage and snapshots |
-| Devices | Asset context, sensor matches, services, rack position and network paths |
-| Dependencies | Interactive outage impact for devices and services |
-| Integrations | Reporting status, errors, setup instructions and connection management |
-| Wallboard | Full-screen operations view |
+| Notifications | Filter unread events and follow alerts, recoveries and DNS changes back to their source. Read status stays in the current browser for your account. |
+| Network | Review OpenWrt zone rules, Cisco switch ports, VLANs, PoE and Wi-Fi clients where available. |
+| Inventory and racks | Locate hardware, inspect services and trace device dependencies. |
+| Health and services | Review guest history, storage forecasts, backups, uptime and TLS checks. |
+| Documentation | Compare masked configuration revisions and export a filtered timeline of changes. |
+| Security | Search recent events, review agent coverage and record incident notes. |
 
-The original discovery, inventory, topology, racks, service checks, logs and configuration history remain available. Existing start pages and navigation choices are preserved.
+</details>
+
+[Linux builds](https://github.com/a22tech/SOCward/actions/workflows/lab.yml) · [Security policy](SECURITY.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
 ## Data boundaries
 
