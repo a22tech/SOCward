@@ -6,7 +6,7 @@
 
 When a phone triggers a network alert, you can look up the device, check which domain it contacted and see whether other clients made the same request. When you need another VM, you can try different memory allocations before changing anything on the host.
 
-**[Try the live demo](https://a22te.ch/socward)** · [Offline demo](#offline-demo) · [Watch the tour](docs/showcase/tour.gif) · [Install SOCward](LAB.md#fresh-installation) · [Changelog](CHANGELOG.md) · [Code assessment](#v29-code-assessment)
+**[Try the live demo](https://a22te.ch/socward)** · [Offline demo](#offline-demo) · [Watch the tour](docs/showcase/tour.gif) · [Install SOCward](LAB.md#fresh-installation) · [Changelog](CHANGELOG.md) · [Code Assessment v2.9](https://a22te.ch/socward-code-assessment-v2-9)
 
 ![Dashboard with a daily briefing, device count, security posture, free memory and host performance](docs/showcase/dashboard.png)
 
@@ -14,7 +14,7 @@ When a phone triggers a network alert, you can look up the device, check which d
 
 Reversing two Wazuh records used to change the critical finding count for the same device. We reproduced the error and tested the fix. The assessment also walks through incomplete security scores, missed Suricata drops and conflicting capacity advice.
 
-**[Download the HTML assessment](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/code-assessment-v2.9.html)** and open it locally. It works offline. The evidence links open GitHub.
+**[Read the assessment on a22te.ch](https://a22te.ch/socward-code-assessment-v2-9)** to compare the results and follow links to the code and regression tests.
 
 [HTML source](docs/code-assessment-v2.9.html) · [Reviewed changes](https://github.com/a22tech/SOCward/compare/c7d3e2db98e69fc3aad8f5fcde5f4c48f4174c5d...d2553870f648510a6f8d16c6d4ab056478183dd9) · [Test run](https://github.com/a22tech/SOCward/actions/runs/52403854879)
 
