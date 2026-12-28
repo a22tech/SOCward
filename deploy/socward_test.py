@@ -37,7 +37,7 @@ class TestTelemetry(unittest.TestCase):
                 parse(bad)
 
     def test_version(self):
-        for v in [b"rackward v1.20.0-socward.2 (built unknown)", b"SOCward v2.1", b"SOCward v3"]:
+        for v in [b"rackward v1.20.0-socward.2 (built unknown)", b"SOCward v2.1", b"SOCward v2.7.1 (built test)", b"SOCward v3"]:
             self.assertTrue(sensor["supported"](v))
         self.assertFalse(sensor["supported"](b"rackward v1.20.0-lab.6"))
         self.assertFalse(sensor["supported"](b"rackward v2.1"))

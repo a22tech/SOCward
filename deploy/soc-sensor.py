@@ -120,7 +120,7 @@ def log_sizes(root):
         return {}
 
 def supported(version):
-    return bool(re.match(rb'^(?:rackward v1\.20\.0-socward\.\d+|SOCward v\d+(?:\.\d+)?)(?:\s|$)', version))
+    return bool(re.match(rb'^(?:rackward v1\.20\.0-socward\.\d+|SOCward v\d+(?:\.\d+){0,2})(?:\s|$)', version))
 
 def thin_status(text):
     pools=[]
