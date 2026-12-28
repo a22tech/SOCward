@@ -4,6 +4,19 @@ import lab
 sensor=runpy.run_path(str(Path(__file__).with_name("soc-sensor.py")))
 
 class TestTelemetry(unittest.TestCase):
+    def test_cpu_thermal_sensor(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            chip=Path(root)/'hwmon0'
+            chip.mkdir()
+            self.assertIsNone(sensor['host_thermal'](Path(root)))
+            (chip/'name').write_text('coretemp')
+            (chip/'temp1_label').write_text('Package id 0')
+            (chip/'temp1_input').write_text('53000')
+            self.assertEqual(sensor['host_thermal'](Path(root)),53)
+            (chip/'name').write_text('nvme')
+            self.assertIsNone(sensor['host_thermal'](Path(root)))
+
     def test_wazuh5(self):
         for doc in [{'wazuh.rule.title':['Example'],'wazuh.rule.id':7,'wazuh.agent.name':'node','wazuh.rule.level':'high'},
                     {'wazuh':{'rule':{'title':'Example','id':'7','level':'high'},'agent':{'name':'node'}}}]:

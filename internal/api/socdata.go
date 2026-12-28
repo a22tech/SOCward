@@ -40,6 +40,9 @@ type FindingSummary struct {
 }
 
 type socSample struct {
+	HostNode                                   string
+	HostTemp                                   *float64
+	HostLoad                                   []float64
 	RulesLoaded, RulesFailed                   *int64
 	MonitorAlerts                              []FindingSummary
 	Events                                     []FindingSummary

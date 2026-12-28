@@ -50,6 +50,7 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if r.URL.Path != "/api/soc/status" {
+		answer["hosts"] = proxmox.SOCHosts()
 		socDetails(r.Context(), s.data, answer)
 		dnsStatus(answer)
 	} else {

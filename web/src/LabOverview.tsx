@@ -1,0 +1,120 @@
+import {useEffect,useState} from "react";
+import {api,type HealthDTO} from "./api";
+import {Capacity,type Host,type Snapshot,type Guest} from "./SOCPage";
+import {History,Plot,local} from "./SOCInsights";
+import {signals} from "./triage";
+import {budget,type Allocation} from "./budget";
+
+const gib=1073741824;
+const fmt=(x?:number|null,u=" GiB")=>x==null||!Number.isFinite(x)?"Unknown":x.toLocaleString("en-GB",{maximumFractionDigits:2})+u;
+const fresh=(t:string)=>Math.abs(Date.now()-Date.parse(t))<900000;
+const keyOf=(g:Guest)=>g.Cluster+"/"+g.VMID;
+
+function allocation(g:Guest):Allocation{
+ return {id:g.Type+" "+g.VMID,name:g.Name||String(g.VMID),on:g.Status!=="stopped",
+ ram:g.MaxMem?g.MaxMem/gib:null,cores:g.MaxCPU??null,disk:g.MaxDisk?g.MaxDisk/gib:null,used:g.Mem==null?null:g.Mem/gib};
+}
+function Planner({host,guests,health}:{host:Host;guests:Guest[];health:HealthDTO[]}){
+ const base=guests.map(allocation);
+ const [draft,set]=useState<Allocation[]>(base);
+ const [selected,select]=useState(0),[reserve,keep]=useState(2),[pool,pick]=useState("");
+ const pools=health.filter(h=>h.kind==="storage"&&typeof h.detail?.avail==="number"&&Math.abs(Date.now()-Date.parse(h.read_at))<2100000);
+ const chosen=pools.find(h=>JSON.stringify([h.device_id,h.name])===pool);
+ const available=chosen?Number(chosen.detail?.avail)/gib:null;
+ const max=host.MaxMem?host.MaxMem/gib:null;
+ const pre=budget(base,max,reserve,available),post=budget(draft.map((g,i)=>({...g,used:base[i]?.used??null})),max,reserve,available);
+ const guest=draft[selected];
+ const modify=(patch:Partial<Allocation>)=>set(old=>old.map((g,i)=>selected===i?{...g,...patch}:g));
+ const field=(k:"ram"|"cores"|"disk",label:string)=>guest&&<label>{label}<input type="number" min={k==="ram"?0.001:1} step={k==="ram"?"any":1} value={guest[k]??""} onChange={e=>{
+ const n=e.currentTarget.valueAsNumber;modify({[k]:Number.isFinite(n)&&n>0&&(k==="ram"||Number.isInteger(n))?n:null});
+ }}/></label>;
+ return <section className="card lab27-plan">
+ <div className="lab27-tools"><h3>Capacity advisor</h3><span>Simulation only · no Proxmox writes</span>
+ <button onClick={()=>{set(base);select(0);keep(2);pick("")}}>Reset plan</button>
+ <button onClick={()=>{select(draft.length);set([...draft,{name:"New VM",id:"Plan "+(draft.length+1),on:true,ram:2,cores:2,disk:32,used:null,planned:true}])}}>+ Plan VM</button></div>
+ <div className="lab27-host"><b>{host.Node}</b> · {fmt(max)} · {fmt(host.MaxCPU," threads")}
+ <div className="lab27-meter">{draft.map((g,i)=>g.on&&g.ram&&max?<span key={g.id} style={{width:100*g.ram/max+"%",background:colors[i%colors.length]}} title={g.name+" · "+fmt(g.ram)}/>:null)}</div>
+ {fmt(post.ram)} assigned · {fmt(post.spare)} after reserve</div>
+ <div className="lab27-nodes">{draft.map((g,i)=><button key={g.id} aria-pressed={i===selected} onClick={()=>select(i)} style={{borderTopColor:colors[i%colors.length]}}>
+ <small>{g.id} · {g.on?"On":"Off"}</small><strong>{g.name}</strong><small>{fmt(g.ram)} · {fmt(g.cores," vCPU")}</small>
+ <small>Disk · {fmt(g.disk)}</small></button>)}</div>
+ {guest&&<><h4>{guest.name} · {guest.id}</h4><div className="lab27-tools">
+ <button onClick={()=>modify({on:!guest.on})}>{guest.on?"Simulate shutdown":"Simulate start"}</button>
+ {field("ram","RAM (GiB)")}{field("cores","vCPU")}{guest.planned&&field("disk","New disk (GiB)")}
+ <button onClick={()=>{if(guest.planned){set(draft.filter((_,i)=>i!==selected));select(0)}else modify(base[selected]!)}}>{guest.planned?"Remove planned VM":"Restore guest"}</button></div></>}
+ <div className="lab27-tools"><label>Host reserve (GiB)<input type="number" min="0" step="any" value={Number.isFinite(reserve)?reserve:""} onChange={e=>keep(e.currentTarget.valueAsNumber)}/></label>
+ <label>Target storage<select value={pool} onChange={e=>pick(e.target.value)}><option value="">Select a pool for this node</option>{pools.map(h=>{
+ const k=JSON.stringify([h.device_id,h.name]);return <option key={k} value={k}>{h.device_name} · {h.name} · {fmt(Number(h.detail?.avail)/gib)} free</option>
+ })}</select></label></div>
+ <div className="lab27-stats">{([["RAM after reserve",pre.spare,post.spare," GiB"],["Assigned vCPU",pre.cores,post.cores,""],["Free storage",available,post.remaining," GiB"]] as const).map(([label,a,b,u])=><div key={label}>{label}<strong>{fmt(a,u)} → {fmt(b,u)}</strong></div>)}</div>
+ {(post.spare!=null&&post.spare<0||post.remaining!=null&&post.remaining<0)&&<p role="alert">Plan exceeds the selected resource budget.</p>}
+ {post.pressure.map(g=><p key={g.id} role="alert">{g.name} · planned RAM below measured use of {fmt(g.used)}.</p>)}
+ <small>Estimates use configured allocations. Only stopped guests release RAM and vCPU. Planned disks count at full size even when off. Verify pool access. This local plan resets on allocation changes or when leaving the view.</small>
+ </section>;
+}
+const colors=["#a99afa","#50cdb9","#70aeff","#efb375","#ff89ac"];
+function HostCard({host,s,health,dashboard}:{host:Host;s:Snapshot;health:HealthDTO[];dashboard:boolean}){
+ const [hours,set]=useState(24);
+ const guests=(s.guests??[]).filter(g=>g.Cluster===host.Cluster&&g.Node===host.Node).sort((a,b)=>a.VMID-b.VMID);
+ const id=host.Cluster+"/"+host.Node;
+ const sensor=s.pve as (Snapshot["pve"] & {HostNode?:string;HostTemp?:number;HostLoad?:number[]})|undefined;
+ const sample=sensor&&sensor.HostNode===host.Node&&s.hosts?.filter(h=>h.Node===host.Node).length===1&&Math.abs(Date.now()/1000-sensor.At)<180?sensor:undefined;
+ if(!fresh(host.At)||host.Status!=="online")return <p>{id} · {host.Status} · last sample {local(host.At)} · planning unavailable</p>;
+ return <><section className="card"><div className="lab27-tools"><h3>{id}</h3><small>{local(host.At)}</small>
+ <select aria-label="Performance history" value={hours} onChange={e=>set(+e.target.value)}><option value="1">1 hour</option><option value="24">24 hours</option><option value="168">7 days</option></select></div>
+ <div className="lab27-stats"><div>CPU<strong>{fmt(host.CPU==null?null:host.CPU*100,"%")}</strong><Plot points={s.series?.["hostcpu/"+id]??[]} label="CPU" hours={hours}/></div>
+ <div>RAM in use<strong>{fmt(host.Mem==null?null:host.Mem/gib)} / {fmt(host.MaxMem?host.MaxMem/gib:null)}</strong><Plot points={s.series?.["hostram/"+id]??[]} label="RAM" hours={hours}/></div>
+ <div>CPU package<strong>{fmt(sample?.HostTemp," °C")}</strong>Load · 1 / 5 / 15 min<strong>{sample?.HostLoad?.map(n=>fmt(n,"")).join(" / ")||"Unknown"}</strong>{!sample&&<small>Requires a recent matching host sensor.</small>}</div></div></section>
+ {!dashboard&&(guests.every(g=>fresh(g.At))?<Planner key={JSON.stringify(guests.map(g=>[g.VMID,g.Status,g.MaxMem,g.MaxCPU,g.MaxDisk]))} host={host} guests={guests} health={health}/>:<p>Waiting for fresh guest inventory.</p>)}</>;
+}
+function Gauge({label,n}:{label:string;n?:number|null}){
+ return <div>{label} · {fmt(n,"%")}{n!=null&&<div className="lab27-meter"><span style={{width:Math.min(100,Math.max(0,n))+"%",background:n>=90?"#f08392":n>=80?"#e6ae60":"#47bda8"}}/></div>}</div>
+}
+export function LabOverview({dashboard=false,health=[]}:{dashboard?:boolean;health?:HealthDTO[]}){
+ const [homeHealth,setHomeHealth]=useState<HealthDTO[]>([]);
+ if(dashboard)health=homeHealth;
+ const [s,update]=useState<Snapshot>(),[unavailable,error]=useState(false);
+ const [period,periodSet]=useState(24);
+ const [compact,collapse]=useState(()=>{try{return dashboard&&localStorage.getItem("socward:briefing-hidden")==="yes"}catch{return false}});
+ useEffect(()=>{
+  let live=true;
+  const abort=new AbortController();
+  const load=async()=>{try{
+   const r=await fetch("/api/soc",{cache:"no-store",signal:abort.signal});
+   if(!r.ok)throw Error();
+   const body:Snapshot=await r.json();
+   if(live){update(body);error(false)}
+   if(dashboard){const h=await api.health().catch(()=>null);if(live)setHomeHealth(h?.items??[])}
+  }catch{if(live)error(true)}};
+  void load();const timer=setInterval(load,60000);
+  return ()=>{live=false;clearInterval(timer);abort.abort()};
+ },[dashboard]);
+ const toggle=dashboard?<button type="button" onClick={()=>{collapse(!compact);try{localStorage.setItem("socward:briefing-hidden",compact?"no":"yes")}catch{ /* Browser storage is optional. */ }}}>{compact?"Show dashboard":"Applications only"}</button>:null;
+ if(compact)return toggle;
+ if(unavailable)return <p>Monitoring sample unavailable. <a href="#/sources">Check integrations</a></p>;
+ if(!s)return null;
+ const guests=s.guests??[],now=Date.now()/1000;
+ const changes=[...(s.feed??[]),...(s.drift??[])].filter(r=>r.At>=now-period*3600).sort((a,b)=>b.At-a.At);
+ const events=signals(s,now);
+ return <div className="lab27">
+ {dashboard&&<section className="card"><div className="lab27-tools"><h2>Daily briefing</h2>{toggle}
+ <select aria-label="Activity period" value={period} onChange={e=>periodSet(+e.target.value)}><option value="24">24 hours</option><option value="168">7 days</option></select>
+ <a href="#/soc">Command center</a><a href="#/map">Network map</a><a href="#/health">Health</a><a href="#/security">Security</a><a href="#/soc?tab=Topology">Topology</a></div>
+ <div className="lab27-stats"><a href="#/health">Running · fresh<strong>{guests.filter(g=>fresh(g.At)&&g.Status==="running").length} / {guests.length}</strong></a>
+ <a href="#/security?tab=Investigate">Priority signals · 24 h<strong>{events.filter(e=>e.priority<=2).length} in sample</strong></a>
+ <a href="#/security">Active agents<strong>{s.wazuh&&!s.wazuh.error&&Math.abs(now-s.wazuh.at)<180?(s.wazuh.agents??[]).filter(a=>a.status==="active").length+" / "+(s.wazuh.agents??[]).length:"Unknown"}</strong></a></div>
+ {events.slice(0,2).map((r,i)=><p key={i}><a href="#/security?tab=Investigate">{r.source} · {r.title}</a></p>)}
+ <small>Recent activity · sampled history</small>{changes.slice(0,4).map((r,i)=><p key={i}><a href="#/soc?tab=Documentation">{local(r.At)} · {r.Text}</a></p>)}
+ {!changes.length&&<p>No changes in the available sample.</p>}</section>}
+ {(s.hosts??[]).map(h=><HostCard key={JSON.stringify([h.Cluster,h.Node])} host={h} s={s} dashboard={dashboard} health={health}/>)}
+ {!!guests.length&&<div className="lab27-stats">{guests.map(g=>{
+ const fs=health.filter(h=>h.kind==="filesystem"&&h.detail?.node===g.Node&&Number(h.detail?.vmid)===g.VMID&&!guests.some(v=>v.Node===g.Node&&v.VMID===g.VMID&&g.Cluster!==v.Cluster));
+ return <section className="card" key={keyOf(g)}><h3>{g.Name||g.VMID}</h3><small>{g.Node} · {g.Type} {g.VMID} · {fresh(g.At)?g.Status:"Stale"}</small>
+ {fresh(g.At)&&g.Status==="running"&&<><Gauge label="CPU" n={g.CPU==null?null:g.CPU*100}/><Gauge label="RAM" n={g.Mem!=null&&g.MaxMem?100*g.Mem/g.MaxMem:null}/>
+ {fs.map(h=><Gauge key={h.name} label={h.name} n={Math.abs(Date.now()-Date.parse(h.read_at))<2100000?h.used_pct:null}/>)}
+ {!fs.length&&<a href="#/health/space">{dashboard?"Disk health":"Disk unknown"}</a>}
+ <History s={s} id={keyOf(g)} fs={fs}/></>}</section>
+ })}</div>}
+ {!dashboard&&guests.length>0&&<Capacity s={s}/>}
+ </div>;
+}

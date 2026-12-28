@@ -39,7 +39,7 @@ export function Overview({s,guests,agents,disks,manager}:{s:Insights;guests:bool
  {fs.filter(d=>d.used_pct!>=80).map(d=><div role="alert" key={diskKey(d)} className="soc-warning">{d.used_pct!>=90?"Critical":"Warning"} · {d.device_name} {d.name} · {d.used_pct!.toFixed(1)} %</div>)}
  </>
 }
-function Plot({points,label,hours}:{points:Point[];label:string;hours:number}){
+export function Plot({points,label,hours}:{points:Point[];label:string;hours:number}){
  const end=Date.now()/1000,span=hours*3600;
  const p=points.filter(v=>v.At>end-span);
  if(p.length<2)return <small>{label} · collecting samples</small>;

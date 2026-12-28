@@ -21,6 +21,26 @@ const heat=(p:Port)=>p.In==null||p.Out==null||!p.Speed?"#8896ab":Math.max(p.In,p
 const norm=(s:string)=>s.toLowerCase().split(".")[0]!;
 const pair=(n:Net,a:string,b:string)=>(n.Rules??[]).filter(r=>[a,"*"].includes(r.From)&&[b,"*"].includes(r.To));
 function Row({a,b,warn=false}:{a:ReactNode;b:ReactNode;warn?:boolean}){return <div className="soc-agent"><span>{a}</span><strong className={warn?"op-warn":""}>{b}</strong></div>}
+function Posture({s}:{s:Snapshot}){
+ const agents=s.wazuh;
+ const index=fresh(s.index)?s.index:undefined;
+ const ids=fresh(s.ids)?s.ids:undefined;
+ const checks:[string,boolean|undefined][]=[
+  ["Suricata is stopped",ids?.Running??undefined],
+  ["No rules loaded",ids?.RulesLoaded==null?undefined:ids.RulesLoaded>0],
+  ["Rule load failures",ids?.RulesFailed==null?undefined:ids.RulesFailed===0],
+  ["Non-active agents",agents&&fresh({At:agents.at})&&!agents.error&&agents.agents?.length?agents.agents.every(a=>a.status==="active"):undefined],
+  ["Critical vulnerabilities reported",index?.Vulns&&Object.keys(index.Vulns).length?Object.values(index.Vulns).every(v=>(v.critical??0)===0):undefined]
+ ];
+ const known=checks.filter(([,ok])=>ok!==undefined);
+ const failed=known.filter(([,ok])=>!ok);
+ return <Panel title="Security posture">
+ <strong className="op-big">{known.length?Math.round(100*(known.length-failed.length)/known.length)+" / 100":"Unknown"}</strong>
+ <p>{known.length} of {checks.length} checks measured · equal weight · unknowns excluded</p>
+ {failed.map(([text])=><p className="op-warn" key={text}>{text}</p>)}
+ <small>Checks engine status, loaded rules, failed rules, active agents and reported critical vulnerabilities. Partial coverage can raise the score.</small>
+ </Panel>
+}
 function Panel({title,children}:{title:string;children:ReactNode}){return <section className="card op-panel"><h3>{title}</h3>{children}</section>}
 function Trend({s,k,unit}:{s:Snapshot;k:string;unit:string}){
  const points=s.series?.[k]?.slice(-360)??[],last=points.at(-1);
@@ -118,19 +138,26 @@ export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapsh
  <Panel title="DHCP and address conflicts"><a href="#/ipam">Open IPAM</a>{ip?.conflicts?.map(c=><Row key={c.ip} a={c.ip} b={c.devices.map(d=>d.name).join(" / ")} warn/>)}
  {ip?.subnets?.map(x=>{const total=x.pools?.reduce((a,p)=>a+p.count,0)??0,free=x.free?.filter(p=>p.in_pool).reduce((a,p)=>a+p.count,0)??0;
  return <Row key={x.cidr} a={x.cidr+" · "+(x.name??"")} b={total?free+" / "+total+" pool addresses free":x.used+" known addresses"} warn={total>0&&free/total<=.1}/>})}</Panel></>;
+ if(tab==="Activity")return <Panel title="Configuration changes"><a href="#/configs">Compare configurations</a>
+ {s.drift?.map((e,i)=><Row key={i} a={local(e.At)} b={e.Text}/>)}{!s.drift?.length&&<p>No observed changes since baseline.</p>}</Panel>;
+ if(tab==="Policy matrix")return <>{nets.some(n=>n.Zones?.length)?nets.filter(n=>n.Zones?.length).map(n=><Matrix key={n.Name} n={n} s={s}/>):<p>No zone policy reported. Connect OpenWrt to populate the matrix.</p>}</>;
+ if(tab==="Alerts & findings")return <>
+ <Panel title="Suricata engine">
+ <p>{ids?.RulesLoaded??"Unknown"} rules loaded · {ids?.RulesFailed??"Unknown"} failed</p>
+ <small>Samples over 24 hours · up to 100 Suricata hits and 15 records per Wazuh stream.</small>
+ {!ids&&<p>No fresh Suricata sample.</p>}
+ {!index?.Events&&<p>Wazuh findings unavailable.</p>}
+ {!index?.MonitorAlerts&&<p>Wazuh monitor alerts unavailable.</p>}
+ </Panel>
+ <Triage s={s} devices={dev} compact={false} eventsOnly open={open}/></>;
  if(tab==="Security")return <>
+ <Posture s={s}/>
+ <div className="sw-tools"><button onClick={()=>open("Alerts & findings")}>Alerts &amp; findings · {ids?.RulesLoaded??"Unknown"} rules loaded</button><button onClick={()=>open("Investigate")}>Investigate</button></div>
  <div className="soc-grid"><Panel title="Sensor coverage">{[["Suricata",ids],["Wazuh indexer",index],["Proxmox host",pve]].map(([name,v])=>{const sensor=v as ExtraSensor|undefined;return <Row key={String(name)} a={String(name)} b={sensor?.Error||(sensor?local(sensor.At):"No fresh sample")} warn={!sensor||!!sensor.Error}/>})}
  <Row a="Last indexed finding" b={index?.LastEvent?local(index.LastEvent):"Unknown"} warn={!!index?.LastEvent&&now()-index.LastEvent>60*s.idleMinutes}/>
  <Row a="Last observed packet activity" b={ids&&s.lastTraffic?local(s.lastTraffic):"Unknown"} warn={!!s.lastTraffic&&now()-s.lastTraffic>60*s.idleMinutes}/>
  <small>Packets per second</small><Trend s={s} k="pps" unit=" pps"/><small>Kernel drop ratio</small><Trend s={s} k="drop-rate" unit="%"/></Panel>
  <Panel title="Wazuh · vulnerability records"><small>Critical / high by agent</small>{index?.Vulns?Object.entries(index.Vulns).map(([name,v])=><Row key={name} a={name} b={(v.critical??0)+" / "+(v.high??0)} warn={!!v.critical}/>):<p>Requires index access and an updated sensor.</p>}{index?.Vulns&&Object.keys(index.Vulns).length===0&&<p>No agent buckets reported.</p>}</Panel></div>
- <Panel title="Suricata rules and alerts">
- <p>Engine rules loaded: {ids?.RulesLoaded??"Unavailable"} &middot; Failed: {ids?.RulesFailed??"Unavailable"}</p>
- <small>{!ids?"Stale or missing sensor. ":""}Up to 100 sampled hits over 24 hours. Rule counts require suricatasc and socket access.</small>
- <IncidentList s={s} devices={dev} rows={s.ids?.Incidents}/></Panel>
- <div className="soc-grid">{(["MonitorAlerts","Events"] as const).map(k=><Panel key={k} title={k==="Events"?"Wazuh findings":"Wazuh monitor alerts"}>
- <small>Latest 15 / 24 hours</small>
- {index?.[k]?.length?index[k].map((x,i)=><Row key={i} a={<>{x.Title}<br/><small>{x.Time} {x.Host}</small></>} b={x.Level}/>):<p>{index?.[k]?"No matching records.":"No sample. Check sensor version and index permissions."}</p>}</Panel>)}</div>
  <Panel title="Agent coverage"><small>Present clients and servers without a unique agent name match. Review exceptions before treating these as gaps.</small>
  <p>{missing.length} / {hosts.length} unmatched</p><div className="soc-scroll">{missing.map(d=><Row key={d.id} a={<a href={"#/device/"+d.id}>{d.name}</a>} b={d.mgmt_ip}/>)}</div></Panel>
  {nets.filter(n=>n.Zones?.length).map(n=><Matrix key={n.Name} n={n} s={s}/>)}

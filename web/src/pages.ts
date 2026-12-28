@@ -6,7 +6,7 @@ import type { IconName } from "./Icons";
 
 export type NavPage =
   | "home" | "map" | "racks" | "floors" | "domains" | "ipam" | "exposure" | "models"
-  | "services" | "soc" | "health" | "backups" | "power" | "updates" | "configs" | "alerts" | "logs" | "media"
+  | "services" | "security" | "soc" | "health" | "backups" | "power" | "updates" | "configs" | "alerts" | "logs" | "media"
   | "notes" | "recovery" | "assets" | "labels" | "showcase"
   | "start" | "sources" | "account";
 
@@ -28,7 +28,8 @@ const page = (p: NavPage, label: string, icon: IconName, group: PageGroup, about
 
 export const pages: PageInfo[] = [
   page("soc", "Command center", "command", "Overview", "Network traffic, security, guest resources and wallboard."),
-  page("home", "Home", "home", "Overview", "Every web app in the lab, one click away."),
+  page("home", "Dashboard", "home", "Overview", "Daily briefing, resource usage and saved applications."),
+  page("security", "Security", "lock", "Overview", "Alerts, findings, investigations, agents and DNS controls."),
   page("map", "Map", "map", "Network", "The live topology: devices, cables, what's up."),
   page("racks", "Racks", "rack", "Network", "Your racks, what's mounted where, and the patching."),
   page("floors", "Floor plans", "floor", "Network", "Wall jacks, access points and Wi-Fi coverage."),
@@ -63,7 +64,7 @@ export function pageInfo(p: string): PageInfo | undefined {
 
 /** What the sidebar shows until someone chooses (decision 0049). */
 export const defaultNav: NavPage[] = [
-  "soc", "home", "map", "racks", "exposure", "configs", "notes", "services", "backups", "power", "updates", "alerts", "logs", "media", "sources",
+  "soc", "home", "security", "map", "racks", "exposure", "configs", "notes", "services", "backups", "power", "updates", "alerts", "logs", "media", "sources",
 ];
 
 /** Always at the bottom of the sidebar (with a login), so never one of its tabs. */

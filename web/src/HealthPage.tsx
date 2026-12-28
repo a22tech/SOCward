@@ -156,6 +156,7 @@ export function HealthTable({ items, showDevice = false }: { items: HealthDTO[];
   );
 }
 
+import { LabOverview } from "./LabOverview";
 export function HealthPage({ tab, onLoggedOut }: { tab?: "space"; onLoggedOut: () => void }) {
   const [items, setItems] = useState<HealthDTO[] | null>(null);
   const [counts, setCounts] = useState<HealthBadge | null>(null);
@@ -205,6 +206,7 @@ export function HealthPage({ tab, onLoggedOut }: { tab?: "space"; onLoggedOut: (
             </button>
           </span>
         </PageHeader>
+        {!space && !problems && <LabOverview health={items??[]}/>}
         {err && <p className="error">{err}</p>}
         {items && items.length === 0 && (
           <section className="card">

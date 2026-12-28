@@ -18,3 +18,26 @@ func TestSOCReading(t *testing.T) {
 		t.Fatal(rows)
 	}
 }
+
+func TestSOCNodeSample(t *testing.T) {
+	defer hostCache.Delete("unit")
+	defer socCache.Delete("unit")
+	at := time.Now()
+	sampleHosts("unit", []byte(`{"data":[{"node":"node1","status":"online","maxcpu":8,"mem":12,"maxmem":23,"cpu":0.1}]}`), at)
+	sampleSOC("unit", []byte(`{"data":[{"type":"qemu","vmid":11,"node":"node1","maxcpu":4,"maxdisk":99,"status":"stopped"}]}`), at)
+	found := false
+	for _, h := range SOCHosts() {
+		if h.Cluster == "unit" {
+			found = h.Node == "node1" && *h.MaxCPU == 8 && *h.MaxMem == 23 && *h.Mem == 12
+		}
+	}
+	if !found {
+		t.Fatal("host fields missing")
+	}
+	for _, g := range SOCGuests() {
+		if g.Cluster == "unit" && *g.MaxCPU == 4 && *g.MaxDisk == 99 {
+			return
+		}
+	}
+	t.Fatal("stopped guest allocation missing")
+}

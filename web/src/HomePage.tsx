@@ -496,6 +496,7 @@ interface Toast {
   undo?: () => void;
 }
 
+import { LabOverview } from "./LabOverview";
 export function HomePage({ onLoggedOut, layout }: { onLoggedOut: () => void; layout?: string }) {
   // Decision 0109: a layout opened by URL is this tab's; otherwise this browser's choice.
   const [picked, setPicked] = useState(() => layout ?? chosenHomeLayout());
@@ -1555,7 +1556,7 @@ export function HomePage({ onLoggedOut, layout }: { onLoggedOut: () => void; lay
         home-head-${look.header_style} ${look.card_size ? `home-cards-${look.card_size}` : ""} ${cardVars.cls} ${edit ? "home-editing" : ""} ${drawer && edit ? "home-drawer-open" : ""}
         ${drag ? `dnd-dragging dnd-dragging-${drag.kind}` : ""}`} style={cardVars.style}>
         <PageHeader
-          title={look.title || "Home"}
+          title={look.title || "Dashboard"}
           sub={
             s && (
               <>
@@ -1619,6 +1620,7 @@ export function HomePage({ onLoggedOut, layout }: { onLoggedOut: () => void; lay
             </button>
           )}
         </PageHeader>
+        {!edit && !q && layout===undefined && <LabOverview dashboard/>}
 
         {edit && (
           <div className="home-editbar" role="toolbar" aria-label="Edit Home">

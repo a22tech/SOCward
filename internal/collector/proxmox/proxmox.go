@@ -270,7 +270,9 @@ func (c *Collector) Fetch(ctx context.Context) (collector.Raw, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	sampleSOC(c.name, raw[FileResources], time.Now())
+	at := time.Now()
+	sampleSOC(c.name, raw[FileResources], at)
+	sampleHosts(c.name, raw[FileNodes], at)
 	maps.Copy(raw, healthRaw)
 	if len(failed) > 0 {
 		sort.Strings(failed)
