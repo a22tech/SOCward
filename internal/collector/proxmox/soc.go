@@ -13,7 +13,8 @@ type SOCGuest struct {
 	VMID                              int
 	Name, Node, Type, Status, Cluster string
 	CPU                               *float64
-	Mem, MaxMem                       *int64
+	Mem, MaxMem, MaxDisk              *int64
+	MaxCPU                            *int
 	At                                time.Time
 }
 
@@ -60,6 +61,52 @@ func SOCGuests() []SOCGuest {
 			return rows[i].Cluster < rows[j].Cluster
 		}
 		return rows[i].VMID < rows[j].VMID
+	})
+	return rows
+}
+
+// SOCHost is the numeric subset of the existing /nodes response.
+type SOCHost struct {
+	Cluster, Node, Status string
+	At                    time.Time
+	CPU                   *float64
+	MaxCPU                *int
+	Mem, MaxMem           *int64
+}
+
+var hostCache sync.Map
+
+func sampleHosts(cluster string, raw []byte, at time.Time) {
+	var envelope struct{ Data []SOCHost }
+	if json.Unmarshal(raw, &envelope) != nil {
+		return
+	}
+	hosts := []SOCHost{}
+	for _, h := range envelope.Data {
+		if h.Node == "" {
+			continue
+		}
+		h.Cluster, h.At = cluster, at
+		hosts = append(hosts, h)
+	}
+	hostCache.Store(cluster, hosts)
+}
+
+func SOCHosts() []SOCHost {
+	rows := []SOCHost{}
+	hostCache.Range(func(_, value any) bool {
+		for _, h := range value.([]SOCHost) {
+			if time.Since(h.At) < time.Hour {
+				rows = append(rows, h)
+			}
+		}
+		return true
+	})
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].Cluster != rows[j].Cluster {
+			return rows[i].Cluster < rows[j].Cluster
+		}
+		return rows[i].Node < rows[j].Node
 	})
 	return rows
 }
