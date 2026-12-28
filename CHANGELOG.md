@@ -32,7 +32,7 @@ so the same notes work in Settings and What's new. -->
 
 - Inventory tables are read together in one database transaction so a collection finishing during the read cannot mix two inventory cycles.
 
-- Failed secondary requests clear their data and show a retry notice. Collapsed dashboards stop polling. Trends and inventory activity report read failures.
+- Failed secondary requests clear their data and show a retry notice. Collapsed dashboards stop polling. Tabs without charts, including Investigate, omit time series from the response. Policy matrix shows the collection time and warns when stale. Trends and inventory activity report read failures.
 - Map connections to grouped clients have accessible names. SOC summary timestamps use browser local time.
 - The deployment guide corrects the sensor checksum and explains the update helper's loopback requirement. The Linux build runs the full web and database store test suites. Regression checks cover the guide, monitoring calculations, backup coverage, notification identity and navigation. The package now includes a COMMIT file with its source revision.
 

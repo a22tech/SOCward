@@ -13,9 +13,11 @@ See the [roadmap and version policy](ROADMAP.md). Keep changes compatible with i
 
 - **Read-only integrations.** Collectors only read: they never start, stop or reconfigure
   anything, and the shared HTTP client refuses non-GET requests unless a collector allow-lists
-  one (a login, or a JSON-RPC read). The one exception is the opt-in actions in `internal/actions`,
-  off by default, with credentials of their own
-  ([decision 0042](docs/decisions/0042-m26-opt-in-actions.md)); collectors never import them.
+  one (a login, or a JSON-RPC read). The optional actions in [internal/actions](internal/actions)
+  are disabled by default and have separate credentials. See [decision 0042](docs/decisions/0042-m26-opt-in-actions.md).
+  The opt-in [OpenWrt DNS controls](internal/api/dnschange.go) are another write path, documented in
+  [SOCward integrations](deploy/SOC.md). Keep both outside collectors. Test audit failures and rollback
+  with synthetic data before changing any write path.
 - **Collectors report; they never decide.** A collector returns what its source sees and
   nothing else: no store writes, no merging, no guessing. Merging happens in `internal/correlate`,
   storing in `internal/store`, diffing in `internal/diff`.

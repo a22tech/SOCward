@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"math"
@@ -147,5 +148,32 @@ func TestNullHistoryIsUnavailable(t *testing.T) {
 	}
 	if _, err := loadHistory(path); err == nil {
 		t.Fatal("null was accepted as monitoring history")
+	}
+}
+
+func TestDeliveryBudget(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	m := socMemory{Channels: []string{"slow", "other", "last"}}
+	m.enqueue(1, "example")
+	active := map[string]bool{"slow": true, "other": true, "last": true}
+	calls := 0
+	m.deliver(ctx, 1, active, func(c context.Context, target, _ string) error {
+		if _, ok := c.Deadline(); !ok {
+			t.Fatal("missing deadline")
+		}
+		calls++
+		if target == "slow" {
+			return context.DeadlineExceeded
+		}
+		cancel()
+		return c.Err()
+	})
+	if calls != 2 || len(m.Pending) != 3 || m.Pending[0].Attempts != 0 || m.Pending[1].Attempts != 0 || m.Pending[2].Target != "slow" || m.Pending[2].Attempts != 1 {
+		t.Fatal(m.Pending)
+	}
+	m.deliver(context.Background(), 2, active, func(context.Context, string, string) error { return nil })
+	if len(m.Pending) != 1 || m.Pending[0].Due != 61 {
+		t.Fatal(m.Pending)
 	}
 }

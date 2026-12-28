@@ -2,6 +2,8 @@ name: SOCward Linux amd64
 on:
   push:
     branches: [main, 'review/**']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +33,7 @@ jobs:
           sha256sum rackward source.tar.gz LICENSE THIRD_PARTY_NOTICES.txt LAB.md COMMIT > SHA256SUMS
           tar -czf ../socward-linux-amd64.tar.gz rackward SHA256SUMS source.tar.gz LICENSE THIRD_PARTY_NOTICES.txt LAB.md COMMIT
       - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
         with:
           name: socward-linux-amd64
           path: socward-linux-amd64.tar.gz

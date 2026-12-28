@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"encoding/json"
@@ -158,6 +159,39 @@ func (m *socMemory) enqueue(now int64, msg string) {
 		}
 		m.Pending = append(m.Pending, socPush{target, msg, 0, now})
 	}
+}
+
+// Limit total time spent in the monitoring loop. Defer retries behind
+// unsent messages so one slow destination cannot monopolize every cycle.
+func (m *socMemory) deliver(ctx context.Context, now int64, active map[string]bool, send func(context.Context, string, string) error) {
+	sendCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	queue := m.Pending
+	m.Pending = nil
+	var retries []socPush
+	for _, p := range queue {
+		if !active[p.Target] {
+			continue
+		}
+		if p.Due > now || sendCtx.Err() != nil {
+			m.Pending = append(m.Pending, p)
+			continue
+		}
+		if err := send(sendCtx, p.Target, p.Text); err != nil {
+			if ctx.Err() != nil {
+				m.Pending = append(m.Pending, p)
+				continue
+			}
+			p.Attempts++
+			p.Due = now + int64(60*p.Attempts)
+			if p.Attempts < 4 {
+				retries = append(retries, p)
+			} else {
+				m.record(now, "delivery", "Delivery failed · "+p.Target)
+			}
+		}
+	}
+	m.Pending = append(m.Pending, retries...)
 }
 func (m *socMemory) sample(k string, t int64, v float64) {
 	p := m.Series[k]

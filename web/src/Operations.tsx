@@ -57,6 +57,7 @@ export function useHeat(active:boolean){
 function Matrix({n,s}:{n:Net;s:Snapshot}){
  const zones=n.Zones??[];const [focus,set]=useState<string[]>([]);
  return <Panel title={n.Name+" · Zone policy"}>
+ <p className={fresh(n,900)?"muted small":"op-warn"}>{fresh(n,900)?"Observed":"Stale or invalid sample"} · {local(n.At)}</p>
  <small>Explicit forwarding and accept rules. Select a cell to inspect it. Defaults, rule order and custom chains can change effective access.</small>
  <div className="op-table"><table><thead><tr><th>From ↓ To →</th>{zones.map(b=><th key={b}>{b}</th>)}</tr></thead><tbody>
  {zones.map(a=><tr key={a}><th>{a}</th>{zones.map(b=>{
@@ -161,6 +162,8 @@ export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapsh
  <p>{ids?.RulesLoaded??"Unknown"} rules loaded · {ids?.RulesFailed??"Unknown"} failed</p>
  <small>Samples over 24 hours · up to 100 Suricata hits and 15 records per Wazuh stream.</small>
  {!ids&&<p>No fresh Suricata sample.</p>}
+ {ids?.Error&&<p className="op-warn">{ids.Error}</p>}
+ {index?.Error&&<p className="op-warn">{index.Error}</p>}
  {!index?.Events&&<p>Wazuh findings unavailable.</p>}
  {!index?.MonitorAlerts&&<p>Wazuh monitor alerts unavailable.</p>}
  </Panel>

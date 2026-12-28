@@ -61,12 +61,13 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  };
  const [healthMissing,setHealthMissing]=useState(false);
  const current=useRef<AbortController|null>(null);
+ const omitSeries=["Activity","DNS controls","Investigate","Alerts & findings","Incident notebook","Policy matrix","Dependencies","Topology","Documentation"].includes(tab);
  const load=useCallback(async()=>{
  current.current?.abort();
  const request=new AbortController();
  current.current=request;
  try{
- const res=await fetch("/api/soc",{cache:"no-store",signal:request.signal});
+ const res=await fetch(omitSeries?"/api/soc?series=0":"/api/soc",{cache:"no-store",signal:request.signal});
  if(res.status===401){onLoggedOut();return}
  if(!res.ok)throw Error("SOC requires a password session.");
  const data:Snapshot=await res.json();
@@ -74,7 +75,7 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  if(request.signal.aborted)return;
  setHealthMissing(!h);setHealth(h?.items??[]);setSnap(data);setErr("");
  }catch(e){if(!request.signal.aborted)setErr(String(e))}
- },[onLoggedOut]);
+ },[onLoggedOut,omitSeries]);
  useEffect(()=>{void load();const timer=setInterval(load,30000);return ()=>{clearInterval(timer);current.current?.abort()}},[load]);
  useEffect(()=>{
   const refresh=()=>void load();

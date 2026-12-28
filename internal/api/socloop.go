@@ -303,33 +303,10 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 			}
 		}
 		latestFeed.Store(&feedSummary{Feed: append([]socEntry(nil), m.Feed...), Last: now})
-		if targetErr == nil {
-			sendCtx, cancelSend := context.WithTimeout(ctx, 15*time.Second)
-			queue := m.Pending
-			m.Pending = nil
-			for _, p := range queue {
-				if !active[p.Target] {
-					continue
-				}
-				if p.Due > now || sendCtx.Err() != nil {
-					m.Pending = append(m.Pending, p)
-					continue
-				}
-				if e := l.SendSOC(sendCtx, p.Target, p.Text); e != nil {
-					p.Attempts++
-					p.Due = now + int64(60*p.Attempts)
-					if p.Attempts < 4 {
-						m.Pending = append(m.Pending, p)
-					} else {
-						m.record(now, "delivery", "Delivery failed · "+p.Target)
-					}
-				}
-			}
-			cancelSend()
-			if len(queue) > 0 {
-				if err := socSave(socPath, &m); err != nil {
-					slog.Warn("SOC queue save failed", "err", err)
-				}
+		if targetErr == nil && len(m.Pending) > 0 {
+			m.deliver(ctx, now, active, l.SendSOC)
+			if err := socSave(socPath, &m); err != nil {
+				slog.Warn("SOC queue save failed", "err", err)
 			}
 		}
 		select {

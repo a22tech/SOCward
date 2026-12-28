@@ -57,6 +57,9 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/api/soc/status" {
 		answer["hosts"] = proxmox.SOCHosts()
 		socDetails(r.Context(), s.data, answer)
+		if r.URL.Query().Get("series") == "0" {
+			delete(answer, "series")
+		}
 		dnsStatus(answer)
 	} else {
 		delete(answer, "guests")
