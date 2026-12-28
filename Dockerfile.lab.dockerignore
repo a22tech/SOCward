@@ -3,6 +3,26 @@
 **/*.env
 **/secret.key
 **/*.db*
+# Only the tracked, synthetic upgrade fixtures are needed by internal/store.
+!testdata/store/synthetic-releases/v1.0.2.db.gz
+!testdata/store/synthetic-releases/v1.1.0.db.gz
+!testdata/store/synthetic-releases/v1.10.0.db.gz
+!testdata/store/synthetic-releases/v1.15.0.db.gz
+!testdata/store/synthetic-releases/v1.16.1.db.gz
+!testdata/store/synthetic-releases/v1.17.0.db.gz
+!testdata/store/synthetic-releases/v1.18.0.db.gz
+!testdata/store/synthetic-releases/v1.19.0.db.gz
+!testdata/store/synthetic-releases/v1.2.0.db.gz
+!testdata/store/synthetic-releases/v1.2.1.db.gz
+!testdata/store/synthetic-releases/v1.20.0.db.gz
+!testdata/store/synthetic-releases/v1.3.0.db.gz
+!testdata/store/synthetic-releases/v1.3.1.db.gz
+!testdata/store/synthetic-releases/v1.3.2.db.gz
+!testdata/store/synthetic-releases/v1.4.0.db.gz
+!testdata/store/synthetic-releases/v1.5.1.db.gz
+!testdata/store/synthetic-releases/v1.5.3.db.gz
+!testdata/store/synthetic-releases/v1.8.0.db.gz
+!testdata/store/synthetic-releases/v1.9.0.db.gz
 node_modules
 web/node_modules
 web/dist
