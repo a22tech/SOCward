@@ -55,6 +55,8 @@ func dnsStatus(out map[string]any) {
 	var rows []dnsRecord
 	if socRead(auditFile, &rows) {
 		out["dnsAudit"] = rows
+	} else if _, err := os.Stat(auditFile); !os.IsNotExist(err) {
+		out["dnsAuditError"] = true
 	}
 	var total int64
 	for _, ext := range []string{"", "-wal", "-shm"} {

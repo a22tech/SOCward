@@ -138,6 +138,11 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
             </div>
 
             {!narrow&&session.mode==="password"&&!session.demo&&!showing&&<NotificationCenter key={session.user} user={session.user??""}/>}
+            {session.mode==="password"&&!session.demo&&!showing&&location.protocol==="http:"&&!window.isSecureContext&&(
+              <div role="status" className="op-warn small" title="This session uses HTTP. Use a trusted HTTPS address for administration.">
+                HTTP<span className="side-label"> · Session is unencrypted. Use HTTPS.</span>
+              </div>
+            )}
             <SideTabs
               current={current}
               slim={slim}

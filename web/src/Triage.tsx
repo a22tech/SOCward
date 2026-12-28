@@ -1,3 +1,4 @@
+import {freshAt} from "./evidence";
 import {Investigate} from "./Investigation";
 import { useState } from "react";
 import type { DeviceDTO } from "./api";
@@ -20,10 +21,11 @@ export function Triage({s,devices,compact,open,eventsOnly=false}:{eventsOnly?:bo
  ] as const;
  return <>
  {compact&&<div className="sw-strip">{integrations.map(([name,at,error])=>{
- const state=!at?"No sample":now-at>=180?"Stale":error?"Review":"Reporting";
+ const state=!at?"No sample":!freshAt(at,now)?"Stale":error?"Review":"Reporting";
  return <button key={name} onClick={()=>open("Integrations")}><span className={state==="Reporting"?"sw-ok":"sw-wait"}/> {name} <small>{state}</small></button>})}</div>}
  <section className="card sw-queue">
- <div className="soc-label"><div><small className="sw-kicker">TRIAGE / LAST 24 HOURS</small><h2>{compact?"Priority signals":eventsOnly?"Alerts & findings":"Investigation queue"}</h2></div>
+ {!compact&&<p className="muted small">Limited sample · {all.filter(r=>r.source==="Suricata").length} Suricata alerts and {all.filter(r=>r.source==="Wazuh finding").length} Wazuh findings before filtering. Older events may be missing. Numeric Wazuh levels use local priorities of P1 (12–15), P2 (7–11) and P3 (0–6).</p>}
+ <div className="soc-label"><div><small className="sw-kicker">TRIAGE / SAMPLED · LAST 24 HOURS</small><h2>{compact?"Priority signals":eventsOnly?"Alerts & findings":"Investigation queue"}</h2></div>
  {compact?<button onClick={()=>open("Investigate")}>View all ({all.length}) →</button>:<div className="sw-tools"><input type="search" aria-label="Search signals" value={q} placeholder="IP, host, rule or change" onChange={e=>{query(e.target.value);remember({signalQuery:e.target.value})}}/><select aria-label="Source" value={src} onChange={e=>{source(e.target.value);remember({signalSource:e.target.value})}}><option value="">All sources</option>{(eventsOnly?sources:[...sources,"Wazuh agent","Configuration","Activity"]).map(v=><option key={v}>{v}</option>)}</select></div>}</div>
  {!rows.length&&<p>No matching signals in the available samples. Check source coverage under Integrations.</p>}
  {rows.map((r,i)=>{

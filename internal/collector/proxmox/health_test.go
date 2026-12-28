@@ -209,3 +209,21 @@ func TestCollectHealthWhenDue(t *testing.T) {
 		t.Errorf("guests %d, health read %v, warnings %v", len(snap.Guests), snap.HealthRead, snap.Warnings)
 	}
 }
+
+func TestBackupCoverage(t *testing.T) {
+	for _, c := range []struct {
+		status  string
+		missing int
+		want    model.HealthStatus
+	}{
+		{"OK", 0, model.HealthOK}, {"OK", 4, model.HealthWarning}, {"failed", 1, model.HealthDegraded},
+	} {
+		h, ok := backupHealth("test", "node", []wireTask{{StartTime: 10, EndTime: 20, Status: c.status}}, nil, c.missing)
+		if !ok || h.Status != c.want || h.Detail["last_status"] != c.status {
+			t.Fatalf("%+v => %+v", c, h)
+		}
+	}
+	if h, ok := backupHealth("test", "node", nil, nil, 2); !ok || h.Status != model.HealthWarning {
+		t.Fatal(h)
+	}
+}

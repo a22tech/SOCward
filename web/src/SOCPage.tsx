@@ -1,3 +1,4 @@
+import {capacityStats,freshAt} from "./evidence";
 import {sectionReturn} from "./route";
 import {pages} from "./pages";
 import {Icon} from "./Icons";
@@ -15,7 +16,7 @@ export type Guest = { MaxCPU?:number|null; MaxDisk?:number|null; Name:string; VM
 type Agent = { id:string; name:string; status:string; lastKeepAlive?:string };
 import { Operations, type Extra } from "./Operations";
 export type Host = {Cluster:string; Node:string; Status:string; At:string; MaxMem?:number|null; Mem?:number|null; CPU?:number|null; MaxCPU?:number|null};
-export type Snapshot = Insights & Extra & {hosts?:Host[];dbBytes?:number;dnsEnabled?:boolean;dnsAudit?:{At:string;Operation:string;Domain:string;User:string;Result:string}[]; version:string; enabled:boolean; guests:Guest[]; wazuh?:{at:number;error?:string;agents:Agent[]}; update?:{at:number;message:string;busy:boolean} };
+export type Snapshot = Insights & Extra & {hosts?:Host[];dbBytes?:number;historyError?:boolean;eventsError?:boolean;dnsAuditError?:boolean;dropped?:number;dnsEnabled?:boolean;dnsAudit?:{At:string;Operation:string;Domain:string;User:string;Result:string}[]; version:string; enabled:boolean; guests:Guest[]; wazuh?:{at:number;error?:string;agents:Agent[]}; update?:{at:number;message:string;busy:boolean} };
 const age = (at:string) => Math.max(0, Math.floor((Date.now()-Date.parse(at))/60000));
 function Meter({value, label, warn=80, high=90}:{value?:number;label:string;warn?:number;high?:number}){
  const c=value==null?"#8192a8":value>=high?"#ef7180":value>=warn?"#efbd59":"#38bfaf";
@@ -82,7 +83,7 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  },[load]);
  const stream=useStream({onCycle:load,onEvents:()=>undefined,onError:()=>undefined});
  const w=snap?.wazuh;
- const status=!w?"Manager not configured":Date.now()/1000-w.at>180?"Stale data":w.error;
+ const status=!w?"Manager not configured":!freshAt(w.at,Date.now()/1000)?"Stale data":w.error;
  const agents=status?[]:w?.agents??[];
  const offline=agents.filter(a=>a.status==="disconnected");
  const guests=snap?.guests??[];
@@ -102,6 +103,9 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  {security&&<a href="#/exposure">Attack surface ↗</a>}
  {!security&&<><a href="#/security">Security ↗</a><a href="#/security?tab=Investigate">Investigate ↗</a></>}
  </nav>}
+ {snap?.historyError&&<p role="alert">Monitoring history unavailable. Check storage and restore the history file before relying on trends.</p>}
+ {snap?.eventsError&&<p role="alert">Inventory activity unavailable.</p>}
+ {!!snap?.dropped&&<p role="status">Notification queue overflow · {snap.dropped} deliveries skipped in saved history. Check destinations.</p>}
  {healthMissing&&!err&&<p role="status">Disk readings unavailable. Retrying automatically.</p>}
  {err && <p role="alert" className="error">{err}</p>}
  {!full&&related[tab]&&<nav aria-label="Related pages" className="sw-related">{related[tab]?.map(k=>{
@@ -114,7 +118,7 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  <DNSControl s={snap} initial="" />
  <h3>Recent DNS changes</h3>
  {snap.dnsAudit?.map((row,i)=><div className="soc-agent" key={i}><span>{local(row.At)} · {row.User}</span><b>{row.Operation} · {row.Domain}</b><span>{row.Result}</span></div>)}
- {!snap.dnsAudit?.length&&<p>No recorded DNS changes.</p>}</section>}
+ {snap.dnsAuditError?<p role="alert">DNS audit history unavailable.</p>:!snap.dnsAudit?.length&&<p>No recorded DNS changes.</p>}</section>}
  {tab==="Activity"&&<Activity s={snap}/>}
  {tab==="Incident notebook"&&<section className="card"><h2>Incident notebook</h2>
  <p>Incident records use your existing Notes history and exports. Keep “Incident” in the title to find them here.</p>
@@ -157,9 +161,8 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
 function Advice({s,id}:{s:Snapshot;id:string}){
  const hints:string[]=[];
  for(const metric of ["cpu","ram"]){
- const p=(s.series?.[metric+"/"+id]??[]).filter(v=>v.At>Date.now()/1000-86400);
- if(p.length<100||p.at(-1)!.At-p[0]!.At<20*3600||Date.now()/1000-p.at(-1)!.At>900)continue;
- const peak=p.map(v=>v.Value).sort((a,b)=>a-b)[Math.floor(p.length*.95)]!;
+ const peak=capacityStats(s.series?.[metric+"/"+id]??[],Date.now()/1000)?.p;
+ if(peak==null)continue;
  if(peak>=90||peak<20)hints.push(metric.toUpperCase()+" p95 "+peak.toFixed(1)+"% · "+(peak>=90?"Review capacity and sustained load":"Review allocation before downsizing"))
  }
  return <>{hints.map(x=><p key={x}>{x}</p>)}</>
@@ -174,12 +177,7 @@ export function Capacity({s}:{s:Snapshot}){
  <p>{known.length} of {guests.length} fresh running guests report RAM. {gib(known.reduce((n,g)=>n+(g.Mem??0),0))} used across {gib(known.reduce((n,g)=>n+(g.MaxMem??0),0))} assigned. Host overhead and free host RAM are excluded.</p>
  <div className="lab-scroll"><table><thead><tr><th>Guest</th><th>Assigned</th><th>CPU p95</th><th>RAM p95</th><th>RAM peak</th><th>Review</th></tr></thead><tbody>
  {guests.map(g=>{
- const stats=(metric:string)=>{
- const pts=(s.series?.[metric+"/"+g.Cluster+"/"+g.VMID]??[]).filter(p=>p.At>=limit-86400&&p.At<=limit+60);
- if(pts.length<100||pts.at(-1)!.At-pts[0]!.At<72000||limit-pts.at(-1)!.At>900||pts.some((p,i)=>i>0&&p.At-pts[i-1]!.At>3600))return;
- const v=pts.map(p=>p.Value).sort((a,b)=>a-b);
- return {p:v[Math.ceil(v.length*.95)-1]!,max:v.at(-1)!}
- };
+ const stats=(metric:string)=>capacityStats(s.series?.[metric+"/"+g.Cluster+"/"+g.VMID]??[],limit);
  const cpu=stats("cpu"),ram=stats("ram");
  const pct=(n?:number)=>n===undefined?"Pending":n.toFixed(1)+"%";
  return <tr key={g.Cluster+":"+g.VMID}><td>{g.Name} ({g.VMID})</td><td>{g.MaxMem?gib(g.MaxMem):"Unknown"}</td><td>{pct(cpu?.p)}</td><td>{pct(ram?.p)}</td><td>{pct(ram?.max)}</td><td>{!ram?"Collecting samples":ram.p>=90?"Check guest swap and memory pressure":cpu&&cpu.p<5&&ram.max<50?"Review allocation and dependencies":"Monitor trend"}</td></tr>

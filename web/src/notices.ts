@@ -4,7 +4,7 @@ type Delivery = {
 };
 export type Inbox = {
   partial?: boolean;
-  feed?: { At: number; Text: string }[] | null;
+  feed?: { ID?:string; Kind?:string; At: number; Text: string }[] | null;
   dns?: Audit[] | null;
   deliveries?: Delivery[] | null;
 };
@@ -20,8 +20,8 @@ function marker(key: string) {
 }
 
 function dnsTitle(row: Audit) {
-  if (row.Operation === "block" && row.Result === "added") return "Blocked via dnsmasq";
-  if (row.Operation === "unblock" && row.Result === "removed") return "DNS block removed";
+  if (row.Operation === "block" && row.Result === "added") return "DNS rule added · resolution unverified";
+  if (row.Operation === "unblock" && row.Result === "removed") return "DNS rule removed · resolution unverified";
   if (row.Result === "existing") return "DNS rule already exists";
   return `DNS ${row.Operation} · ${row.Result}`;
 }
@@ -40,13 +40,13 @@ export function notices(data: Inbox): Notice[] {
   }
   for (const row of data.dns ?? []) {
     const title = dnsTitle(row) + " · " + row.Domain;
-    add("dns/" + row.At + title, Date.parse(row.At), title, "DNS controls", "#/security?tab=DNS%20controls");
+    add("dns/" + JSON.stringify([row.At,row.Domain,row.Operation,row.Result]), Date.parse(row.At), title, "DNS controls", "#/security?tab=DNS%20controls");
   }
   for (const row of data.feed ?? []) {
-    const health = /warning ≥|critical ≥|old snapshots|restarted|thin pool/i.test(row.Text);
-    const network = /New MAC|IP conflict|port activated/i.test(row.Text);
-    const config = row.Text.includes("configuration changes");
-    add("soc/" + row.Text, row.At * 1000, row.Text,
+    const health = row.Kind ? ["disk","vm","snapshots","pool"].includes(row.Kind) : /warning ≥|critical ≥|old snapshots|restarted|thin pool/i.test(row.Text);
+    const network = row.Kind ? ["network","conflicts"].includes(row.Kind) : /New MAC|IP conflict|port activated/i.test(row.Text);
+    const config = row.Kind ? row.Kind==="config" : row.Text.includes("configuration changes");
+    add("soc/" + (row.ID || row.Text), row.At * 1000, row.Text,
       health ? "Health" : network ? "Network" : config ? "Configuration" : "Monitoring",
       health ? "#/health" : network ? "#/map" : config ? "#/configs" : "#/security?tab=Activity");
   }

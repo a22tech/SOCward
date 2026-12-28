@@ -10,6 +10,30 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v2.9 - 2026-12-28
+
+**Release candidate** for more reliable monitoring. No database migration or sensor reinstall is required. Existing history is preserved.
+
+### Security and investigations
+
+- **Security → Overview** now lists unknown and failed checks separately. One passing check out of five shows Incomplete instead of 100/100. All five must have evidence for a score.
+- **Devices** no longer falls back to the first vulnerability record with a matching short name. If an agent is stale, ambiguous or missing, expect Unknown.
+- **Investigate** explains the sample limits. Numeric Wazuh levels 0–6, 7–11 and 12–15 map to local P3, P2 and P1 respectively. The original level remains visible.
+- **DNS controls** distinguishes a saved rule from a verified DNS result. A failed audit read is reported separately from an empty audit. The sidebar warns about remote HTTP sessions with password sign-in.
+
+### Monitoring and capacity
+
+- **Health** warns when a successful backup run leaves guests outside reported jobs. The count covers the cluster. Review the guest list in Backups before assuming any VM can be restored.
+- **Capacity advisor** only offers recent, healthy, active storage matched to the selected node and cluster. Wait for a new Proxmox collection after upgrading. Both p95 views now require the same sample coverage.
+- **Suricata** charts include packet changes throughout each saved interval. Earlier chart points cannot be reconstructed. Host cards give more context for missing temperature and load.
+- **Notifications** records one local event per new MAC and keeps the outbound message generic. Existing history is unchanged. Queue overflow is visible and deliveries share a 15-second budget per cycle. A sensor reporting an error no longer counts as recovered just because its timestamp is recent.
+
+### Reliability
+
+- Failed secondary requests clear their data and show a retry notice. Collapsed dashboards stop polling. Trends and inventory activity report read failures.
+- Map connections to grouped clients have accessible names. SOC summary timestamps use browser local time.
+- The deployment guide corrects the sensor checksum and explains the update helper's loopback requirement. Regression checks now cover the guide, monitoring calculations, backup coverage, notification identity and navigation.
+
 ## v2.8 - 2026-12-28
 
 **Notifications** brings recent alerts, recoveries and DNS changes together. Open a notification to see the related incident, configuration change or health reading.

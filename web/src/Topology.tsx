@@ -1047,9 +1047,10 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
     // Following a VLAN, a port's label says what it does with it.
     const tags = view && "tags" in view ? view.tags : undefined;
     const names = new Map(topo?.nodes.map((n) => [n.id, n.name || n.mgmt_ip || "a device"]));
+    for (const f of folds) names.set(f.id, f.ids.length + " clients" + (f.vlan ? " · VLAN " + f.vlan : ""));
     for (const e of es) {
       if (e.type === "mgmt") continue;
-      e.ariaLabel = `${e.type === "wifi" ? "Wi-Fi" : "Cable"} between ${names.get(e.source)} and ${names.get(e.target)}`;
+      e.ariaLabel = `${e.type === "wifi" ? "Wi-Fi" : "Cable"} between ${names.get(e.source) ?? "a device"} and ${names.get(e.target) ?? "a device"}`;
       if (traffic && e.type==="link" && e.data && !e.data.fold) e.data.heat=loads.get(e.data.links[0]!.id)??"#8390a3";
       if (e.type !== "link" || !tags || e.data!.fold) continue;
       const l = e.data!.links[0]!;

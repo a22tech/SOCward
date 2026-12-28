@@ -72,9 +72,12 @@ func (s *server) socSensor(w http.ResponseWriter, r *http.Request) {
 }
 
 func socDetails(ctx context.Context, d Data, out map[string]any) {
-	var m socMemory
-	socRead(socPath, &m)
-	m.init()
+	m, err := loadHistory(socPath)
+	if err != nil {
+		out["historyError"] = true
+		m.init()
+	}
+	out["dropped"] = m.Dropped
 	forecast := map[string]float64{}
 	for k, p := range m.Series {
 		if strings.HasPrefix(k, "disk/") && len(p) > 0 && socNow()-p[len(p)-1].At < 2100 {
@@ -93,9 +96,12 @@ func socDetails(ctx context.Context, d Data, out map[string]any) {
 			out[key] = sample
 		}
 	}
-	events, _ := d.Events(ctx, store.EventQuery{Limit: 40, Kinds: []string{"device_new", "device_back", "guest_started", "guest_stopped", "device_down", "device_up", "device_gone"}})
+	events, eventErr := d.Events(ctx, store.EventQuery{Limit: 40, Kinds: []string{"device_new", "device_back", "guest_started", "guest_stopped", "device_down", "device_up", "device_gone"}})
+	if eventErr != nil {
+		out["eventsError"] = true
+	}
 	for _, ev := range events {
-		m.Feed = append(m.Feed, socEntry{ev.TS.Unix(), ev.Summary})
+		m.Feed = append(m.Feed, socEntry{At: ev.TS.Unix(), Text: ev.Summary})
 	}
 	sort.SliceStable(m.Feed, func(i, j int) bool { return m.Feed[i].At > m.Feed[j].At })
 	out["network"] = lab.Read()
@@ -181,7 +187,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 				k := "boot/" + id
 				prev, _ := strconv.ParseInt(m.States[k], 10, 64)
 				if prev > 0 && boot > prev+60 {
-					m.log(now, g.Name+" restarted")
+					m.record(now, "vm", g.Name+" restarted")
 				}
 				m.States[k] = strconv.FormatInt(boot, 10)
 			}
@@ -218,8 +224,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 						continue
 					}
 					if baseline && m.Known[mac] == 0 {
-						m.log(now, "New MAC · "+d.Name+" · "+mac+" · "+d.MgmtIP)
-						m.notice(now, "New network device detected")
+						m.notice(now, "network", "New MAC · "+d.Name+" · "+mac+" · "+d.MgmtIP, "New network device detected")
 					}
 					m.Known[mac] = now
 				}
@@ -252,7 +257,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 			Agents []struct{ ID, Name, Status string }
 		}
 		wRead := socRead("/run/rackward-lab/wazuh.json", &w) && w.At > 0
-		if wRead && now-w.At <= 180 && w.Error == "" {
+		if wRead && now-w.At <= 180 && w.At <= now+30 && w.Error == "" {
 			m.state(now, "wazuh-api", "OK", "Wazuh API", true)
 			for _, a := range w.Agents {
 				v := a.Status
@@ -266,11 +271,11 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 		}
 		if wRead && w.Error == "Manager not configured" {
 			delete(m.States, "wazuh-api")
-		} else if (!wRead && m.States["wazuh-api"] != "") || (wRead && (w.Error != "" || now-w.At > 180)) {
+		} else if (!wRead && m.States["wazuh-api"] != "") || (wRead && (w.Error != "" || now-w.At > 180 || w.At > now+30)) {
 			m.state(now, "wazuh-api", "offline", "Wazuh API", true)
 		}
 		var ids socSample
-		if socRead(socSensorFile("ids"), &ids) && now-ids.At <= 180 {
+		if socRead(socSensorFile("ids"), &ids) && now-ids.At <= 180 && ids.At <= now+30 {
 			if ids.Running != nil {
 				status := "OK"
 				if !*ids.Running {
@@ -299,26 +304,28 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 		}
 		latestFeed.Store(&feedSummary{Feed: append([]socEntry(nil), m.Feed...), Last: now})
 		if targetErr == nil {
+			sendCtx, cancelSend := context.WithTimeout(ctx, 15*time.Second)
 			queue := m.Pending
 			m.Pending = nil
 			for _, p := range queue {
 				if !active[p.Target] {
 					continue
 				}
-				if p.Due > now {
+				if p.Due > now || sendCtx.Err() != nil {
 					m.Pending = append(m.Pending, p)
 					continue
 				}
-				if e := l.SendSOC(ctx, p.Target, p.Text); e != nil {
+				if e := l.SendSOC(sendCtx, p.Target, p.Text); e != nil {
 					p.Attempts++
 					p.Due = now + int64(60*p.Attempts)
 					if p.Attempts < 4 {
 						m.Pending = append(m.Pending, p)
 					} else {
-						m.log(now, "Delivery failed · "+p.Target)
+						m.record(now, "delivery", "Delivery failed · "+p.Target)
 					}
 				}
 			}
+			cancelSend()
 			if len(queue) > 0 {
 				if err := socSave(socPath, &m); err != nil {
 					slog.Warn("SOC queue save failed", "err", err)

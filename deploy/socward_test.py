@@ -4,6 +4,20 @@ import lab
 sensor=runpy.run_path(str(Path(__file__).with_name("soc-sensor.py")))
 
 class TestTelemetry(unittest.TestCase):
+    def test_sensor_guide_matches_script(self):
+        import hashlib
+        root = Path(__file__).parent
+        digest = hashlib.sha256((root / "soc-sensor.py").read_bytes()).hexdigest()
+        self.assertIn(f"with {chr(96)}{digest}{chr(96)}", (root / "SOC.md").read_text(encoding="utf-8"))
+
+    def test_guest_payload_boundary(self):
+        src = Path(__file__).with_name("soc-sensor.py").read_bytes()
+        marker = b"\nif __name__=="
+        self.assertEqual(src.count(marker), 1)
+        payload = src.split(marker, 1)[0]
+        self.assertIn(b"def guest_install(", payload)
+        compile(payload, "guest_payload", "exec")
+
     def test_cpu_thermal_sensor(self):
         import tempfile
         with tempfile.TemporaryDirectory() as root:

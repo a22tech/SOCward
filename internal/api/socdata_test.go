@@ -87,3 +87,51 @@ func TestMissingCollector(t *testing.T) {
 		t.Fatal(m.Pending)
 	}
 }
+
+func TestTrafficWindows(t *testing.T) {
+	var m socMemory
+	m.init()
+	for i, d := range []int64{0, 0, 20, 20, 20, 20} {
+		at := int64(1000 + i*60)
+		count := int64(i * 1000)
+		m.traffic(at, count, &d, at-60, count-1000)
+		m.States["packet-drops"] = socNum(d)
+	}
+	r := m.Series["drop-rate"]
+	if len(r) != 2 || r[0].Value != 0 || r[1].Value != 0.5 || r[1].At != 1300 {
+		t.Fatal(r)
+	}
+	d := int64(0)
+	m.traffic(1360, 0, &d, 1300, 5000)
+	m.traffic(1660, 100, nil, 1360, 0)
+	if len(m.Series["drop-rate"]) != 2 {
+		t.Fatal("counter reset or gap produced a rate")
+	}
+}
+func TestObservationDelivery(t *testing.T) {
+	m := socMemory{Channels: []string{"soc-ntfy"}}
+	m.init()
+	for range 2 {
+		m.notice(12, "network", "Private details", "Device detected")
+	}
+	if len(m.Feed) != 2 || m.Feed[0].ID == m.Feed[1].ID || len(m.Pending) != 2 || m.Pending[0].Text != "Device detected" {
+		t.Fatal(m)
+	}
+	m.Pending = make([]socPush, 240)
+	m.state(13, "disk/test", "critical", "disk", true)
+	if m.Dropped != 1 || len(m.Pending) != 240 || m.Feed[0].Kind != "disk" {
+		t.Fatal("silent overflow")
+	}
+}
+func TestFreshFailedSample(t *testing.T) {
+	var m socMemory
+	m.init()
+	m.sensorHealth("ids", 999, 1000, "collection error")
+	if m.States["stale/ids"] == "OK" || len(m.Feed) != 1 {
+		t.Fatal(m)
+	}
+	m.sensorHealth("ids", 1001, 1002, "")
+	if m.States["stale/ids"] != "OK" || len(m.Feed) != 2 {
+		t.Fatal(m)
+	}
+}

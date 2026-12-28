@@ -40,7 +40,7 @@ The SOC loop records transitions, including disconnected agents, API failures, s
 
 On both Debian or Ubuntu VMs verify that /usr/bin/python3 -c 'import cryptography' works. If missing, install python3-cryptography with apt. The sensors require synchronized clocks and reachability to SOCward's existing web port. Measurements can include internal addresses, agent names, log file names and alert metadata. Restrict access to SOCward and its data directory. The receiver accepts short, authenticated AES-GCM messages with per-VM keys. No listener is opened on either guest.
 
-Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `a2690056e13b7b612df095233e6ef81b66bd6cec2a250535779dcea1b99b1476`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
+Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `7d16008b9bbc957a8075ba8ee3547454047075215c01e7a39346864af5e4e95c`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
 
     python3 soc-sensor.py pve CT_ID RACKWARD_URL SURICATA_VM_ID WAZUH_VM_ID
 
@@ -79,3 +79,10 @@ The sensor reads the latest 2 MiB of eve.json. It sends at most 20 alerts and dr
 Flow counts cover matching TLS records in the sample within a day of the alert. At most six observations, twelve client addresses and four DNS queries are shown. Client addresses use the source of each TLS record. The current inventory maps IPs to names. Wazuh summaries within 15 minutes on either side match endpoint IPs, device names or hostnames. Check timestamps and leases before attributing activity. Optional local ASN lookup requires the Python maxminddb module and /usr/share/GeoIP/GeoLite2-ASN.mmdb on the IDS guest.
 
 Review sensitive fields before sharing screenshots. SOCward never submits alerts for scanning. Confirming a lookup opens the chosen provider with just the selected hostname or IPv4 address. A syntactically valid domain can still be private. ANY.RUN and Browserling open their home pages. A manual submission there may visit a target or publish information.
+
+### Before enabling automatic updates
+
+The helper checks the local service at `http://127.0.0.1:8080/healthz`.
+Keep that address reachable on the installation host if you use the helper.
+A custom listen port or an address that excludes loopback can cause an otherwise healthy update to roll back.
+Use a trusted HTTPS reverse proxy for browser access, configure the external HTTPS base URL and restrict direct access to the application port. Restrict access before creating the first account.

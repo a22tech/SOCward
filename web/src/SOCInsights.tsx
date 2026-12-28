@@ -1,12 +1,13 @@
+import {freshAt} from "./evidence";
 import { useState } from "react";
 import type { HealthDTO } from "./api";
 
 type Point={At:number;Value:number};
 type Sensor={At:number;Running?:boolean;Drops?:number;Packets?:number;LogBytes?:number;Alerts?:number;Findings?:number;Levels?:Record<string,number>;Error?:string};
 export type Insights={series?:Record<string,Point[]>;days?:Record<string,number>;feed?:{At:number;Text:string}[];ids?:Sensor;index?:Sensor;channels?:string[];waiting?:number;last?:number};
-export const local=(ts:number|string)=>new Date(typeof ts==="number"?ts*1000:ts).toLocaleString("en-GB",{timeZone:"Europe/Stockholm"});
+export const local=(ts:number|string)=>new Date(typeof ts==="number"?ts*1000:ts).toLocaleString("en-GB");
 const num=(n?:number)=>n==null?"—":n.toLocaleString("en-GB");
-const recent=(at?:number)=>!!at && Date.now()/1000-at<180;
+const recent=(at?:number)=>freshAt(at,Date.now()/1000);
 const diskKey=(d:HealthDTO)=>"disk/"+d.device_id+"/"+d.name;
 
 export function Overview({s,guests,agents,disks,manager}:{s:Insights;guests:boolean[];agents:boolean[];disks:HealthDTO[];manager:boolean}){

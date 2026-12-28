@@ -18,16 +18,38 @@ func condition(b bool, s string) string {
 	}
 	return "OK"
 }
-func (m *socMemory) notice(now int64, msg string) {
-	m.log(now, msg)
-	for _, t := range m.Channels {
-		if len(m.Pending) < 240 {
-			m.Pending = append(m.Pending, socPush{t, msg, 0, now})
-		}
+func (m *socMemory) notice(now int64, kind, local, outbound string) {
+	m.record(now, kind, local)
+	m.enqueue(now, outbound)
+}
+
+// Keep the baseline until the chart accepts a point, not just until the next poll.
+func (m *socMemory) traffic(at, packets int64, drops *int64, prev, count int64) {
+	if at <= prev {
+		return
 	}
+	base := m.Traffic
+	next := &trafficWindow{at, packets, drops}
+	if base == nil || prev == 0 || at-prev > 180 || packets < count || at <= base.At {
+		m.Traffic = next
+		return
+	}
+	oldDrops, err := strconv.ParseInt(m.States["packet-drops"], 10, 64)
+	if err != nil || drops == nil || *drops < oldDrops {
+		base.Drops = nil
+	}
+	if pts := m.Series["pps"]; len(pts) > 0 && at-pts[len(pts)-1].At < 240 {
+		return
+	}
+	delta := packets - base.Packets
+	m.sample("pps", at, float64(delta)/float64(at-base.At))
+	if delta > 0 && base.Drops != nil && drops != nil && *drops >= *base.Drops {
+		m.sample("drop-rate", at, 100*float64(*drops-*base.Drops)/float64(delta))
+	}
+	m.Traffic = next
 }
 func (m *socMemory) drift(now int64, s string) {
-	m.Drift = append([]socEntry{{now, s}}, m.Drift...)
+	m.Drift = append([]socEntry{{At: now, Text: s}}, m.Drift...)
 	if len(m.Drift) > 120 {
 		m.Drift = m.Drift[:120]
 	}
@@ -45,7 +67,8 @@ func (m *socMemory) operations(ctx context.Context, now int64) {
 			if old := m.Config[n.Name]; old != nil {
 				changes := lab.Changes(old, n.Config)
 				if len(changes) > 0 {
-					m.notice(now, fmt.Sprintf("%s · %d configuration changes", n.Name, len(changes)))
+					msg := fmt.Sprintf("%s · %d configuration changes", n.Name, len(changes))
+					m.notice(now, "config", msg, msg)
 					for _, v := range changes {
 						m.drift(now, n.Name+" · "+v)
 					}
@@ -66,7 +89,8 @@ func (m *socMemory) operations(ctx context.Context, now int64) {
 			}
 			if strings.HasPrefix(p.Name, "Gi") || strings.HasPrefix(p.Name, "Fa") || strings.HasPrefix(p.Name, "Te") {
 				if m.States["port/"+k] == "down" && p.Up {
-					m.notice(now, k+" · port activated")
+					msg := k + " · port activated"
+					m.notice(now, "network", msg, msg)
 				}
 				m.States["port/"+k] = condition(!p.Up, "down")
 			}
@@ -83,8 +107,8 @@ func (m *socMemory) operations(ctx context.Context, now int64) {
 			m.sensorHealth(name, 0, now)
 			continue
 		}
-		m.sensorHealth(name, s.At, now)
-		if now-s.At > 180 {
+		m.sensorHealth(name, s.At, now, s.Error)
+		if now-s.At > 180 || s.At > now+30 {
 			continue
 		}
 		for file, size := range s.Logs {
@@ -95,6 +119,9 @@ func (m *socMemory) operations(ctx context.Context, now int64) {
 			if s.Packets != nil {
 				prev, _ := strconv.ParseInt(m.States["packet-at"], 10, 64)
 				count, _ := strconv.ParseInt(m.States["packet-count"], 10, 64)
+				if s.At < prev {
+					continue
+				}
 				last, _ := strconv.ParseInt(m.States["packet-change"], 10, 64)
 				if prev == 0 || s.At-prev > 180 || *s.Packets < count {
 					delete(m.States, "packet-change")
@@ -108,14 +135,7 @@ func (m *socMemory) operations(ctx context.Context, now int64) {
 					last = s.At
 					m.States["packet-change"] = socNum(last)
 				}
-				if s.At > prev && prev > 0 && s.At-prev <= 180 && *s.Packets >= count {
-					delta := *s.Packets - count
-					m.sample("pps", s.At, float64(delta)/float64(s.At-prev))
-					drops, e := strconv.ParseInt(m.States["packet-drops"], 10, 64)
-					if e == nil && s.Drops != nil && *s.Drops >= drops && delta > 0 {
-						m.sample("drop-rate", s.At, 100*float64(*s.Drops-drops)/float64(delta))
-					}
-				}
+				m.traffic(s.At, *s.Packets, s.Drops, prev, count)
 				m.States["packet-count"] = socNum(*s.Packets)
 				m.States["packet-at"] = socNum(s.At)
 				m.States["packet-drops"] = ""

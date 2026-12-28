@@ -394,7 +394,7 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 		} else if n.Status == "online" {
 			snap.Warnf("node %s: network not read", n.Node)
 		}
-		read, err := parseHealth(snap, key, n.Node, raw, jobs, notBacked)
+		read, err := parseHealth(snap, key, n.Node, name, raw, jobs, notBacked)
 		if err != nil {
 			return nil, err
 		}

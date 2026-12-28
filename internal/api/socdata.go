@@ -59,8 +59,9 @@ type socSample struct {
 	Error                                      string
 }
 type socEntry struct {
-	At   int64
-	Text string
+	ID, Kind string
+	At       int64
+	Text     string
 }
 type socPush struct {
 	Target, Text string
@@ -71,10 +72,16 @@ type socPoint struct {
 	At    int64
 	Value float64
 }
+type trafficWindow struct {
+	At, Packets int64
+	Drops       *int64
+}
 type socMemory struct {
-	Config map[string]map[string]string
-	Drift  []socEntry
-	Known  map[string]int64
+	NextEvent, Dropped uint64
+	Traffic            *trafficWindow
+	Config             map[string]map[string]string
+	Drift              []socEntry
+	Known              map[string]int64
 
 	Series   map[string][]socPoint
 	Feed     []socEntry
@@ -115,8 +122,10 @@ func (m *socMemory) init() {
 		m.States = map[string]string{}
 	}
 }
-func (m *socMemory) log(now int64, msg string) {
-	m.Feed = append([]socEntry{{now, msg}}, m.Feed...)
+func (m *socMemory) record(now int64, kind, msg string) {
+	m.NextEvent++
+	e := socEntry{At: now, Text: msg, Kind: kind, ID: fmt.Sprintf("%d-%d", now, m.NextEvent)}
+	m.Feed = append([]socEntry{e}, m.Feed...)
 	if len(m.Feed) > 100 {
 		m.Feed = m.Feed[:100]
 	}
@@ -134,14 +143,19 @@ func (m *socMemory) state(now int64, k, value, label string, notify bool) {
 	if value == "OK" {
 		msg = label + " · recovered"
 	}
-	m.log(now, msg)
-	if !notify {
-		return
+	kind, _, _ := strings.Cut(k, "/")
+	m.record(now, kind, msg)
+	if notify {
+		m.enqueue(now, msg)
 	}
+}
+func (m *socMemory) enqueue(now int64, msg string) {
 	for _, target := range m.Channels {
-		if len(m.Pending) < 240 {
-			m.Pending = append(m.Pending, socPush{target, msg, 0, now})
+		if len(m.Pending) >= 240 {
+			m.Dropped++
+			continue
 		}
+		m.Pending = append(m.Pending, socPush{target, msg, 0, now})
 	}
 }
 func (m *socMemory) sample(k string, t int64, v float64) {
@@ -294,14 +308,16 @@ func loadHistory(path string) (socMemory, error) {
 }
 
 // Unconfigured collectors are optional. Once seen, a missing sample must be visible.
-func (m *socMemory) sensorHealth(name string, at, now int64) {
+func (m *socMemory) sensorHealth(name string, at, now int64, problem ...string) {
 	key := "stale/" + name
 	if at <= 0 && m.States[key] == "" {
 		return
 	}
 	status := "OK"
-	if at <= 0 || now-at > 180 {
+	if at <= 0 || now-at > 180 || at > now+30 {
 		status = "sensor stale"
+	} else if len(problem) > 0 && problem[0] != "" {
+		status = "sensor reported an error"
 	}
 	m.state(now, key, status, name, true)
 }

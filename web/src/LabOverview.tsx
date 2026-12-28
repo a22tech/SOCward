@@ -1,3 +1,4 @@
+import {freshAt,usablePool} from "./evidence";
 import {useEffect,useState} from "react";
 import {api,type HealthDTO} from "./api";
 import {Capacity,type Host,type Snapshot,type Guest} from "./SOCPage";
@@ -7,7 +8,7 @@ import {budget,type Allocation} from "./budget";
 
 const gib=1073741824;
 const fmt=(x?:number|null,u=" GiB")=>x==null||!Number.isFinite(x)?"Unknown":x.toLocaleString("en-GB",{maximumFractionDigits:2})+u;
-const fresh=(t:string)=>Math.abs(Date.now()-Date.parse(t))<900000;
+const fresh=(t:string)=>freshAt(Date.parse(t)/1000,Date.now()/1000,900);
 const keyOf=(g:Guest)=>g.Cluster+"/"+g.VMID;
 
 function allocation(g:Guest):Allocation{
@@ -18,7 +19,7 @@ function Planner({host,guests,health}:{host:Host;guests:Guest[];health:HealthDTO
  const base=guests.map(allocation);
  const [draft,set]=useState<Allocation[]>(base);
  const [selected,select]=useState(0),[reserve,keep]=useState(2),[pool,pick]=useState("");
- const pools=health.filter(h=>h.kind==="storage"&&typeof h.detail?.avail==="number"&&Math.abs(Date.now()-Date.parse(h.read_at))<2100000);
+ const pools=health.filter(h=>usablePool(h,host,Date.now()/1000));
  const chosen=pools.find(h=>JSON.stringify([h.device_id,h.name])===pool);
  const available=chosen?Number(chosen.detail?.avail)/gib:null;
  const max=host.MaxMem?host.MaxMem/gib:null;
@@ -43,7 +44,7 @@ function Planner({host,guests,health}:{host:Host;guests:Guest[];health:HealthDTO
  {field("ram","RAM (GiB)")}{field("cores","vCPU")}{guest.planned&&field("disk","New disk (GiB)")}
  <button onClick={()=>{if(guest.planned){set(draft.filter((_,i)=>i!==selected));select(0)}else modify(base[selected]!)}}>{guest.planned?"Remove planned VM":"Restore guest"}</button></div></>}
  <div className="lab27-tools"><label>Host reserve (GiB)<input type="number" min="0" step="any" value={Number.isFinite(reserve)?reserve:""} onChange={e=>keep(e.currentTarget.valueAsNumber)}/></label>
- <label>Target storage<select value={pool} onChange={e=>pick(e.target.value)}><option value="">Select a pool for this node</option>{pools.map(h=>{
+ <label>Target storage<select value={pool} onChange={e=>pick(e.target.value)}><option value="">{pools.length?"Select a pool for this node":"No verified active storage for this node"}</option>{pools.map(h=>{
  const k=JSON.stringify([h.device_id,h.name]);return <option key={k} value={k}>{h.device_name} · {h.name} · {fmt(Number(h.detail?.avail)/gib)} free</option>
  })}</select></label></div>
  <div className="lab27-stats">{([["RAM after reserve",pre.spare,post.spare," GiB"],["Assigned vCPU",pre.cores,post.cores,""],["Free storage",available,post.remaining," GiB"]] as const).map(([label,a,b,u])=><div key={label}>{label}<strong>{fmt(a,u)} → {fmt(b,u)}</strong></div>)}</div>
@@ -58,13 +59,13 @@ function HostCard({host,s,health,dashboard}:{host:Host;s:Snapshot;health:HealthD
  const guests=(s.guests??[]).filter(g=>g.Cluster===host.Cluster&&g.Node===host.Node).sort((a,b)=>a.VMID-b.VMID);
  const id=host.Cluster+"/"+host.Node;
  const sensor=s.pve as (Snapshot["pve"] & {HostNode?:string;HostTemp?:number;HostLoad?:number[]})|undefined;
- const sample=sensor&&sensor.HostNode===host.Node&&s.hosts?.filter(h=>h.Node===host.Node).length===1&&Math.abs(Date.now()/1000-sensor.At)<180?sensor:undefined;
+ const sample=sensor&&sensor.HostNode===host.Node&&s.hosts?.filter(h=>h.Node===host.Node).length===1&&freshAt(sensor.At,Date.now()/1000)?sensor:undefined;
  if(!fresh(host.At)||host.Status!=="online")return <p>{id} · {host.Status} · last sample {local(host.At)} · planning unavailable</p>;
  return <><section className="card"><div className="lab27-tools"><h3>{id}</h3><small>{local(host.At)}</small>
  <select aria-label="Performance history" value={hours} onChange={e=>set(+e.target.value)}><option value="1">1 hour</option><option value="24">24 hours</option><option value="168">7 days</option></select></div>
  <div className="lab27-stats"><div>CPU<strong>{fmt(host.CPU==null?null:host.CPU*100,"%")}</strong><Plot points={s.series?.["hostcpu/"+id]??[]} label="CPU" hours={hours}/></div>
  <div>RAM in use<strong>{fmt(host.Mem==null?null:host.Mem/gib)} / {fmt(host.MaxMem?host.MaxMem/gib:null)}</strong><Plot points={s.series?.["hostram/"+id]??[]} label="RAM" hours={hours}/></div>
- <div>CPU package<strong>{fmt(sample?.HostTemp," °C")}</strong>Load · 1 / 5 / 15 min<strong>{sample?.HostLoad?.map(n=>fmt(n,"")).join(" / ")||"Unknown"}</strong>{!sample&&<small>Requires a recent matching host sensor.</small>}</div></div></section>
+ <div>CPU package<strong>{fmt(sample?.HostTemp," °C")}</strong>Load · 1 / 5 / 15 min<strong>{sample?.HostLoad?.map(n=>fmt(n,"")).join(" / ")||"Unknown"}</strong>{(!sample||sample.HostTemp==null||!sample.HostLoad?.length)&&<small>{!sensor?"No host sample":!freshAt(sensor.At,Date.now()/1000)?"Check sample age or clock":sensor.HostNode!==host.Node?"Sensor node does not match":!sample?"Ambiguous node name":sample.Error||"Sensor omitted temperature or load"}</small>}</div></div></section>
  {!dashboard&&(guests.every(g=>fresh(g.At))?<Planner key={JSON.stringify(guests.map(g=>[g.VMID,g.Status,g.MaxMem,g.MaxCPU,g.MaxDisk]))} host={host} guests={guests} health={health}/>:<p>Waiting for fresh guest inventory.</p>)}</>;
 }
 function Gauge({label,n}:{label:string;n?:number|null}){
@@ -78,6 +79,7 @@ export function LabOverview({dashboard=false,health=[]}:{dashboard?:boolean;heal
  const [period,periodSet]=useState(24);
  const [compact,collapse]=useState(()=>{try{return dashboard&&localStorage.getItem("socward:briefing-hidden")==="yes"}catch{return false}});
  useEffect(()=>{
+  if(compact)return;
   let live=true;
   const abort=new AbortController();
   let loading=false;
@@ -90,7 +92,7 @@ export function LabOverview({dashboard=false,health=[]}:{dashboard?:boolean;heal
   }catch{if(live)error(true)}finally{loading=false}};
   void load();const timer=setInterval(load,60000);
   return ()=>{live=false;clearInterval(timer);abort.abort()};
- },[dashboard]);
+ },[dashboard,compact]);
  const toggle=dashboard?<button type="button" onClick={()=>{collapse(!compact);try{localStorage.setItem("socward:briefing-hidden",compact?"no":"yes")}catch{ /* Browser storage is optional. */ }}}>{compact?"Show dashboard":"Applications only"}</button>:null;
  if(compact)return toggle;
  if(unavailable)return <p>Monitoring sample unavailable. <a href="#/sources">Check integrations</a></p>;
@@ -105,7 +107,7 @@ export function LabOverview({dashboard=false,health=[]}:{dashboard?:boolean;heal
  <a href="#/soc">Command center</a><a href="#/map">Network map</a><a href="#/health">Health</a><a href="#/security">Security</a><a href="#/soc?tab=Topology">Topology</a></div>
  <div className="lab27-stats"><a href="#/health">Running · fresh<strong>{guests.filter(g=>fresh(g.At)&&g.Status==="running").length} / {guests.length}</strong></a>
  <a href="#/security?tab=Investigate">Priority signals · 24 h<strong>{events.filter(e=>e.priority<=2).length} in sample</strong></a>
- <a href="#/security">Active agents<strong>{s.wazuh&&!s.wazuh.error&&Math.abs(now-s.wazuh.at)<180?(s.wazuh.agents??[]).filter(a=>a.status==="active").length+" / "+(s.wazuh.agents??[]).length:"Unknown"}</strong></a></div>
+ <a href="#/security">Active agents<strong>{s.wazuh&&!s.wazuh.error&&freshAt(s.wazuh.at,now)?(s.wazuh.agents??[]).filter(a=>a.status==="active").length+" / "+(s.wazuh.agents??[]).length:"Unknown"}</strong></a></div>
  {events.slice(0,2).map((r,i)=><p key={i}><a href="#/security?tab=Investigate">{r.source} · {r.title}</a></p>)}
  <small>Recent activity · sampled history</small>{changes.slice(0,4).map((r,i)=><p key={i}><a href="#/soc?tab=Documentation">{local(r.At)} · {r.Text}</a></p>)}
  {!changes.length&&<p>No changes in the available sample.</p>}</section>}

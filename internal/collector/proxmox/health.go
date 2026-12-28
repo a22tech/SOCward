@@ -146,7 +146,7 @@ func (c *Collector) fetchHealth(ctx context.Context, node string) (collector.Raw
 
 // parseHealth turns one node's health files into health items. ok=false when
 // the node's health wasn't read this time.
-func parseHealth(snap *collector.Snapshot, key, node string, raw collector.Raw, jobs *BackupJobs, notBacked int) (bool, error) {
+func parseHealth(snap *collector.Snapshot, key, node, cluster string, raw collector.Raw, jobs *BackupJobs, notBacked int) (bool, error) {
 	b, ok := raw[DisksFile(node)]
 	if !ok {
 		return false, nil
@@ -192,7 +192,7 @@ func parseHealth(snap *collector.Snapshot, key, node string, raw collector.Raw, 
 			continue
 		}
 		h := model.Health{DeviceKey: key, Kind: model.HealthStorage, Name: s.Storage, Source: Kind, Status: model.HealthOK,
-			Detail: map[string]any{"type": s.Type, "content": s.Content, "shared": s.Shared == 1, "total": s.Total, "used": s.Used, "avail": s.Avail}}
+			Detail: map[string]any{"cluster": cluster, "node": node, "active": s.Active == 1, "type": s.Type, "content": s.Content, "shared": s.Shared == 1, "total": s.Total, "used": s.Used, "avail": s.Avail}}
 		if s.Total > 0 {
 			h.UsedPct = pctOf(float64(s.Used), float64(s.Total))
 		}
@@ -401,7 +401,7 @@ func backupHealth(key, node string, tasks []wireTask, jobs *BackupJobs, notBacke
 			lastOK = time.Unix(t.EndTime, 0).UTC()
 		}
 	}
-	if last == nil && len(mine) == 0 {
+	if last == nil && len(mine) == 0 && notBacked == 0 {
 		return model.Health{}, false // no backups set up here
 	}
 	h := model.Health{DeviceKey: key, Kind: model.HealthBackup, Name: "vzdump", Source: Kind, Status: model.HealthUnknown,
@@ -421,7 +421,10 @@ func backupHealth(key, node string, tasks []wireTask, jobs *BackupJobs, notBacke
 		h.Reasons = []string{"no backup has run yet"}
 	}
 	if notBacked > 0 {
-		h.Reasons = append(h.Reasons, fmt.Sprintf("%d guests in no backup job", notBacked))
+		if h.Status == model.HealthOK || h.Status == model.HealthUnknown {
+			h.Status = model.HealthWarning
+		}
+		h.Reasons = append(h.Reasons, fmt.Sprintf("%d guests in this cluster have no reported backup job", notBacked))
 	}
 	return h, true
 }

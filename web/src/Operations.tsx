@@ -1,3 +1,4 @@
+import {freshAt,securityChecks,uniqueName} from "./evidence";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Topology, type DeviceDTO, type IPAMReport, type BackupsReport, type ConfigsReport, type HealthDTO, type Impact } from "./api";
 import { LabBook } from "./LabBook";
@@ -15,30 +16,19 @@ export type Incident={Query?:string;QueryType?:string;SID?:string;Flow?:string;S
 type ExtraSensor={At:number;RulesLoaded?:number;RulesFailed?:number;MonitorAlerts?:{Time:string;Host:string;Title:string;Level:string}[];Events?:{Time:string;Host:string;Title:string;Level:string}[];Incidents?:Incident[];Vulns?:Record<string,Record<string,number>>;Logs?:Record<string,number>;LastEvent?:number;Error?:string;Volumes?:{Name:string;Data:number;Metadata:number}[];Snapshots?:{Guest:string;Name:string;Created:number}[]};
 export type Extra={lastTraffic?:number;network?:Net[];policy?:Record<string,string>;drift?:{At:number;Text:string}[];probe?:string;ignore?:string[];snapshotDays:number;idleMinutes:number;ids?:ExtraSensor;index?:ExtraSensor;pve?:ExtraSensor};
 const now=()=>Date.now()/1000;
-const fresh=(v?:{At:number},max=180)=>!!v&&now()-v.At<max;
+const fresh=(v?:{At:number},max=180)=>freshAt(v?.At,now(),max);
 const fmt=(n?:number|null,u="")=>n==null?"—":n.toLocaleString("en-GB",{maximumFractionDigits:2})+u;
 const heat=(p:Port)=>p.In==null||p.Out==null||!p.Speed?"#8896ab":Math.max(p.In,p.Out)/p.Speed>=.8?"#fb7185":Math.max(p.In,p.Out)/p.Speed>=.5?"#f5ba56":"#38bfaf";
-const norm=(s:string)=>s.toLowerCase().split(".")[0]!;
 const pair=(n:Net,a:string,b:string)=>(n.Rules??[]).filter(r=>[a,"*"].includes(r.From)&&[b,"*"].includes(r.To));
 function Row({a,b,warn=false}:{a:ReactNode;b:ReactNode;warn?:boolean}){return <div className="soc-agent"><span>{a}</span><strong className={warn?"op-warn":""}>{b}</strong></div>}
 function Posture({s}:{s:Snapshot}){
- const agents=s.wazuh;
- const index=fresh(s.index)?s.index:undefined;
- const ids=fresh(s.ids)?s.ids:undefined;
- const checks:[string,boolean|undefined][]=[
-  ["Suricata is stopped",ids?.Running??undefined],
-  ["No rules loaded",ids?.RulesLoaded==null?undefined:ids.RulesLoaded>0],
-  ["Rule load failures",ids?.RulesFailed==null?undefined:ids.RulesFailed===0],
-  ["Non-active agents",agents&&fresh({At:agents.at})&&!agents.error&&agents.agents?.length?agents.agents.every(a=>a.status==="active"):undefined],
-  ["Critical vulnerabilities reported",index?.Vulns&&Object.keys(index.Vulns).length?Object.values(index.Vulns).every(v=>(v.critical??0)===0):undefined]
- ];
- const known=checks.filter(([,ok])=>ok!==undefined);
- const failed=known.filter(([,ok])=>!ok);
+ const {missing,failed,score,total}=securityChecks(s,now());
  return <Panel title="Security posture">
- <strong className="op-big">{known.length?Math.round(100*(known.length-failed.length)/known.length)+" / 100":"Unknown"}</strong>
- <p>{known.length} of {checks.length} checks measured · equal weight · unknowns excluded</p>
- {failed.map(([text])=><p className="op-warn" key={text}>{text}</p>)}
- <small>Checks engine status, loaded rules, failed rules, active agents and reported critical vulnerabilities. Partial coverage can raise the score.</small>
+  <strong className="op-big">{score==null?"Incomplete":score+" / 100"}</strong>
+  <p>{total-missing.length} of {total} checks measured · equal weight</p>
+  {failed.map(x=><p className="op-warn" key={x}>Failed · {x}</p>)}
+  {missing.map(x=><p key={x}>Unknown · {x}</p>)}
+  <small>Scored only with all five checks available. Vulnerability coverage is limited to reporting hosts.</small>
  </Panel>
 }
 function Panel({title,children}:{title:string;children:ReactNode}){return <section className="card op-panel"><h3>{title}</h3>{children}</section>}
@@ -87,7 +77,10 @@ function DeviceView({s,devices,t,ip}:{ip?:IPAMReport;s:Snapshot;devices:DeviceDT
  if(!d)return <p>Waiting for inventory.</p>;
  const agent=agentFor(s,d),wifi=s.network?.filter(n=>fresh(n,900)).flatMap(n=>n.Clients??[]).find(c=>d.macs?.includes(c.MAC));
  const links=t?.links.filter(l=>[l.a.device_id,l.b.device_id].includes(d.id))??[];
- const vulns=fresh(s.index)?Object.entries(s.index?.Vulns??{}).find(([name])=>norm(name)===norm(agent?.name??d.name))?.[1]:undefined;
+ const buckets=fresh(s.index)&&!s.index?.Error?s.index?.Vulns:undefined;
+ const names=Object.keys(buckets??{});
+ const key=agent?uniqueName(names,[agent.name]):undefined;
+ const vulns=key&&uniqueName(names,[d.name,d.hostname??""])===key?buckets?.[key]:undefined;
  return <><select aria-label="Device" value={d.id} onChange={e=>select(e.target.value)}>{devices.map(v=><option key={v.id} value={v.id}>{v.name} · {v.mgmt_ip}</option>)}</select>
  <Asset d={d} ip={ip} s={s}/>
  <div className="soc-grid"><Panel title={d.name}><a href={"#/device/"+d.id}>Inventory</a> · <a href={"#/map?device="+d.id}>Map</a>
@@ -101,19 +94,41 @@ function DeviceView({s,devices,t,ip}:{ip?:IPAMReport;s:Snapshot;devices:DeviceDT
  <Panel title="Suricata · matching IP"><IncidentList s={s} devices={devices} rows={fresh(s.ids)?s.ids?.Incidents?.filter(x=>x.Src===d.mgmt_ip||x.Dst===d.mgmt_ip):undefined}/></Panel></>
 }
 function agentFor(s:Snapshot,d:DeviceDTO){
- const w=s.wazuh;if(!w||w.error||now()-w.at>180)return;
- const matches=w.agents?.filter(a=>[norm(d.name),norm(d.hostname??"")].includes(norm(a.name)));
- return matches?.length===1?matches[0]:undefined
+ const w=s.wazuh;
+ if(!w||w.error||!freshAt(w.at,now()))return;
+ const name=uniqueName((w.agents??[]).map(a=>a.name),[d.name,d.hostname??""]);
+ return name?w.agents?.find(a=>a.name===name):undefined;
 }
 export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapshot;tab:string;health:HealthDTO[]}){
  const [dev,setDev]=useState<DeviceDTO[]>([]),[topo,setTopo]=useState<Topology>(),[ip,setIP]=useState<IPAMReport>(),[backup,setBackup]=useState<BackupsReport>(),[configs,setConfigs]=useState<ConfigsReport>();
- useEffect(()=>{let live=true;
- function read<T>(p:Promise<T>,set:(d:T)=>void){void p.then(v=>{if(live)set(v)}).catch(()=>{})}
- const load=()=>{read(api.deviceList(),setDev);read(api.topology(true),setTopo);read(api.ipam(),setIP);read(api.backups(),setBackup);read(api.configs(),setConfigs)};
- load();const timer=setInterval(load,60000);return()=>{live=false;clearInterval(timer)}},[]);
+ const [errors,setErrors]=useState<string[]>([]);
+ useEffect(()=>{
+  let live=true,loading=false;
+  async function load(){
+   if(loading)return;
+   loading=true;
+   const failures:string[]=[];
+   async function read<T>(label:string,p:Promise<T>,apply:(value:T)=>void,clear:()=>void){
+    try{const value=await p;if(live)apply(value)}
+    catch{if(live){clear();failures.push(label)}}
+   }
+   await Promise.all([
+    read("devices",api.deviceList(),setDev,()=>setDev([])),
+    read("topology",api.topology(true),setTopo,()=>setTopo(undefined)),
+    read("addresses",api.ipam(),setIP,()=>setIP(undefined)),
+    read("backups",api.backups(),setBackup,()=>setBackup(undefined)),
+    read("configs",api.configs(),setConfigs,()=>setConfigs(undefined)),
+   ]);
+   if(live)setErrors(failures);
+   loading=false;
+  }
+  void load();const timer=setInterval(load,60000);
+  return()=>{live=false;clearInterval(timer)}
+ },[]);
  const nets=s.network??[],colors=heatFor(topo,nets),ids=fresh(s.ids)?s.ids:undefined,index=fresh(s.index)?s.index:undefined,pve=fresh(s.pve)?s.pve:undefined;
  const alerts=s.feed?.slice(0,6),hosts=dev.filter(d=>d.present&&["client","server"].includes(d.kind)&&!s.ignore?.includes(d.name)),missing=hosts.filter(d=>!agentFor(s,d));
  const wan=nets.filter(n=>fresh(n,900)).flatMap(n=>n.Ports??[]).find(p=>p.Name==="wan");
+ const content=()=>{
  if(tab==="Topology"||tab==="Documentation")return <LabBook section={tab}/>;
  if(tab==="Integrations")return <><Hub/><Integrations s={s}/></>;
  if(tab==="Dependencies")return <Dependencies devices={dev}/>;
@@ -187,4 +202,6 @@ export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapsh
  <div className="soc-scroll">{topo?.links.slice(0,24).map(l=>{const label=(id:string)=>topo.nodes.find(d=>d.id===id)?.name??id;return <div key={l.id} className="op-link"><span>{label(l.a.device_id)}</span><i style={{background:l.status==="down"?"#fb7185":colors.get(l.id)??"#738099"}}/><span>{label(l.b.device_id)}</span></div>})}</div></Panel>
  <Panel title="Recent activity">{alerts?.map((a,i)=><Row key={i} a={local(a.At)} b={a.Text}/>)}</Panel></div>
  {tab==="Wallboard"&&<Panel title="Suricata alerts"><IncidentList s={s} devices={dev} rows={ids?.Incidents?.slice(0,4)}/></Panel>}</>
+ };
+ return <>{errors.length>0&&<p role="status">Unavailable · {errors.join(", ")}. Retrying automatically.</p>}{content()}</>
 }
