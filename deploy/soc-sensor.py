@@ -141,6 +141,24 @@ def thin_status(text):
         raise ValueError('no active pool')
     return pools
 
+def host_thermal(root=Path('/sys/class/hwmon')):
+    readings=[]
+    for chip in root.glob('hwmon*'):
+        try:
+            if (chip/'name').read_text().strip() not in ('coretemp','k10temp','zenpower'):
+                continue
+        except OSError:
+            continue
+        for label in chip.glob('temp*_label'):
+            try:
+                if label.read_text().strip().startswith(('Package id','Tctl','Tdie')):
+                    value=int(label.with_name(label.name.replace('_label','_input')).read_text())/1000
+                    if 0 < value < 150:
+                        readings.append(value)
+            except (OSError,ValueError):
+                continue
+    return max(readings,default=None)
+
 def host_sample():
     out={'Volumes':[],'Snapshots':[]}
     try:
@@ -157,6 +175,9 @@ def host_sample():
             out['Error']='Thin pool sample unavailable / dmsetup: '+type(err).__name__
     try:
         node=run('hostname','-s').decode().strip()
+        out['HostNode']=node
+        out['HostTemp']=host_thermal()
+        out['HostLoad']=list(os.getloadavg())
         for kind in ['qemu','lxc']:
             prefix='/nodes/'+node+'/'+kind
             for vm in json.loads(run('pvesh','get',prefix,'--output-format','json')):
