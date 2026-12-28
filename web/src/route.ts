@@ -19,6 +19,7 @@ export type Route =
   | { page: "account" }
   | { page: "settings" } // every page, what's pinned, the start page, appearance, exports
   | { page: "soc" }
+  | { page: "security" }
   | { page: "health"; tab?: "space" } // tab: how full everything is (decision 0097)
   | { page: "ipam"; tab?: "vlans" } // M16
   | { page: "exposure" } // M17
@@ -36,6 +37,7 @@ export type Route =
 
 export function parseRoute(hash: string): Route {
   const [path = "", query] = hash.replace(/^#\/?/, "").split("?", 2);
+  if (path === "security" || (path === "soc" && ["Security","Investigate"].includes(new URLSearchParams(query).get("tab") ?? ""))) return { page: "security" };
   if (path === "logs") return { page: "logs", q: query || undefined };
   if (path.startsWith("notes")) {
     const params = new URLSearchParams(query ?? "");
@@ -148,6 +150,7 @@ export function href(r: Route): string {
       return "#/account";
     case "settings":
       return "#/settings";
+    case "security": return "#/security";
     case "soc": return "#/soc";
     case "health":
       return r.tab ? `#/health/${r.tab}` : "#/health";

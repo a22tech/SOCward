@@ -53,6 +53,7 @@ export function Investigate({e,s,devices,demo=false}:{demo?:boolean;e:Incident;s
  </div>)}</div>
  <p className="muted small">Packet direction alone does not establish who started the connection.</p>
  {a.Query&&<p>DNS question ({a.QueryType}) <code>{a.Query}</code>. A request alone does not confirm a connection.</p>}
+ {!demo&&<p><a href={"#/notes/new?title="+encodeURIComponent(("Incident - "+a.Signature+" - "+a.Time).slice(0,120))}>Create incident note</a></p>}
  {demo?<PracticeDNS/>:<DNSControl s={s} initial={a.SNI||a.Query||""}/>}
  <h4>TLS evidence</h4>
  <dl>{[["Server name",a.SNI],["Subject",a.Subject],["Issuer",a.Issuer],["TLS version",a.TLS],["Fingerprint",a.Fingerprint]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"Not observed"}</dd></div>)}</dl>

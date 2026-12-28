@@ -2,7 +2,7 @@ import {sectionReturn} from "./route";
 import {pages} from "./pages";
 import {Icon} from "./Icons";
 import {SecurityTools} from "./Investigation";
-const tabs=["Overview","Network","Wi-Fi","Devices","Dependencies","Topology","Documentation","Infrastructure","Security","Investigate","Integrations","Wallboard"];
+const tabs=["Overview","Network","Wi-Fi","Devices","Dependencies","Topology","Documentation","Infrastructure","Integrations","Wallboard"];
 import {DNSControl} from "./DNSControl";
 import { useState, useCallback, useEffect } from "react";
 import { api, type HealthDTO } from "./api";
@@ -11,10 +11,11 @@ import { useStream } from "./useStream";
 import "./soc.css";
 import { Overview, Activity, History, local, type Insights } from "./SOCInsights";
 
-type Guest = { Name:string; VMID:number; Cluster:string; Node:string; Type:string; Status:string; CPU:number|null; Mem:number|null; MaxMem:number|null; At:string };
+export type Guest = { MaxCPU?:number|null; MaxDisk?:number|null; Name:string; VMID:number; Cluster:string; Node:string; Type:string; Status:string; CPU:number|null; Mem:number|null; MaxMem:number|null; At:string };
 type Agent = { id:string; name:string; status:string; lastKeepAlive?:string };
 import { Operations, type Extra } from "./Operations";
-export type Snapshot = Insights & Extra & {dbBytes?:number;dnsEnabled?:boolean;dnsAudit?:{At:string;Operation:string;Domain:string;User:string;Result:string}[]; version:string; enabled:boolean; guests:Guest[]; wazuh?:{at:number;error?:string;agents:Agent[]}; update?:{at:number;message:string;busy:boolean} };
+export type Host = {Cluster:string; Node:string; Status:string; At:string; MaxMem?:number|null; Mem?:number|null; CPU?:number|null; MaxCPU?:number|null};
+export type Snapshot = Insights & Extra & {hosts?:Host[];dbBytes?:number;dnsEnabled?:boolean;dnsAudit?:{At:string;Operation:string;Domain:string;User:string;Result:string}[]; version:string; enabled:boolean; guests:Guest[]; wazuh?:{at:number;error?:string;agents:Agent[]}; update?:{at:number;message:string;busy:boolean} };
 const age = (at:string) => Math.max(0, Math.floor((Date.now()-Date.parse(at))/60000));
 function Meter({value, label, warn=80, high=90}:{value?:number;label:string;warn?:number;high?:number}){
  const c=value==null?"#8192a8":value>=high?"#ef7180":value>=warn?"#efbd59":"#38bfaf";
@@ -28,25 +29,35 @@ const related:Record<string,string[]>={
  Documentation:["notes","configs","recovery","assets"],Infrastructure:["health","backups","power","services","updates"],
  Security:["exposure","alerts","logs","configs"],Investigate:["alerts","logs","exposure","notes"],Integrations:["sources","start"]
 };
-export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
+const securityTabs=["Security","Alerts & findings","Investigate","Policy matrix","Incident notebook","DNS controls","Activity"];
+function readTab(security:boolean){
+ const params=new URLSearchParams(location.hash.split("?")[1]);
+ const value=params.get("tab")||"";
+ if(security)return securityTabs.includes(value)?value:"Security";
+ return tabs.includes(value)?value:params.has("device")?"Devices":"Overview";
+}
+export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;security?:boolean}){
  const [snap,setSnap]=useState<Snapshot>();
  const [health,setHealth]=useState<HealthDTO[]>([]);
  const [err,setErr]=useState("");
- const initialTab=new URLSearchParams(location.hash.split("?")[1]).get("tab")??"";
- const [tab,choose]=useState(tabs.includes(initialTab)?initialTab:location.hash.includes("device=")?"Devices":"Overview");
+ const [tab,choose]=useState(()=>readTab(security));
+ const full=tab==="Wallboard";
  useEffect(()=>{
-  const sync=()=>{
-   if(!location.hash.startsWith("#/soc"))return;
-   const params=new URLSearchParams(location.hash.split("?")[1]);
-   const next=params.get("tab")||"";
-   choose(tabs.includes(next)?next:params.has("device")?"Devices":"Overview");
-   setFull(next==="Wallboard");
-  };
+  const sync=()=>choose(readTab(security));
   window.addEventListener("hashchange",sync);
   return ()=>window.removeEventListener("hashchange",sync);
- },[]);
- const [full,setFull]=useState(tab==="Wallboard");
- const switchTab=(v:string)=>{history.replaceState({...history.state},"","#/soc?tab="+encodeURIComponent(v));choose(v);setFull(v==="Wallboard");document.querySelector(".page-body.soc")?.scrollTo(0,0)};
+ },[security]);
+ const switchTab=(v:string)=>{
+  const secure=securityTabs.includes(v);
+  const target=(secure?"#/security":"#/soc")+"?tab="+encodeURIComponent(v);
+  if(secure!==security){
+   sectionReturn.follow(target,tab==="Overview"?"Command center":tab);
+   location.hash=target;return;
+  }
+  history.replaceState({...history.state},"",target);
+  choose(v);
+  document.querySelector(".page-body.soc")?.scrollTo(0,0);
+ };
  const load=useCallback(async()=>{
  try{
  const res=await fetch("/api/soc",{cache:"no-store"});
@@ -58,6 +69,11 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  }catch(e){setErr(String(e))}
  },[onLoggedOut]);
  useEffect(()=>{void load();const timer=setInterval(load,30000);return ()=>clearInterval(timer)},[load]);
+ useEffect(()=>{
+  const refresh=()=>void load();
+  window.addEventListener("socward:dns-change",refresh);
+  return ()=>window.removeEventListener("socward:dns-change",refresh);
+ },[load]);
  const stream=useStream({onCycle:load,onEvents:()=>undefined,onError:()=>undefined});
  const w=snap?.wazuh;
  const status=!w?"Manager not configured":Date.now()/1000-w.at>180?"Stale data":w.error;
@@ -66,7 +82,7 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  const guests=snap?.guests??[];
  const disks=health.filter(h=>h.kind==="filesystem" && h.detail?.vmid!=null);
  const warnings=disks.filter(h=>age(h.read_at)<35 && (h.status==="warning"||h.status==="degraded"||(h.used_pct??0)>=80));
- return <div className="page"><PageBar stream={stream} current="soc"/><main className={"page-body soc"+(full?" op-wall":"")} onClick={e=>{
+ return <div className="page"><PageBar stream={stream} current={security?"security":"soc"}/><main className={"page-body soc"+(full?" op-wall":"")} onClick={e=>{
   if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   const link=e.target instanceof Element?e.target.closest("a"):null;
   if(link&&!link.target&&!link.hasAttribute("download")){
@@ -74,18 +90,30 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
     if(dest!==location.hash)sectionReturn.follow(dest,tab==="Overview"?"Command center":tab);
   }
  }}>
- <PageHeader title={full?"Home lab wallboard":"Command center"} sub="SOCward / Home lab">
+ <PageHeader title={security?"Security":full?"Home lab wallboard":"Command center"} sub="SOCward / Home lab">
  {full?<button onClick={()=>switchTab("Overview")}>Exit wallboard</button>:<a href="#/map">Network map</a>}<button onClick={load}>Refresh</button></PageHeader>
- {!full&&<nav className="op-tabs" aria-label="Operations">{tabs.map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}</nav>}
+ {!full&&<nav className="op-tabs" aria-label="Operations">{(security?securityTabs:tabs).map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{security&&v==="Security"?"Overview":v}</button>)}
+ {security&&<a href="#/exposure">Attack surface ↗</a>}
+ {!security&&<><a href="#/security">Security ↗</a><a href="#/security?tab=Investigate">Investigate ↗</a></>}
+ </nav>}
  {err && <p role="alert" className="error">{err}</p>}
  {!full&&related[tab]&&<nav aria-label="Related pages" className="sw-related">{related[tab]?.map(k=>{
  const page=pages.find(x=>x.page===k);
  return page&&<a key={k} href={"#/"+k}><Icon name={page.icon} size={15}/>{page.label}</a>
  })}</nav>}
  {snap && !err && <>
- {tab==="Security"&&<SecurityTools/>}
- {(tab==="Network"||tab==="Security")&&<section className="card"><h3>Block or unblock a domain</h3><DNSControl s={snap} initial=""/></section>}
- <Operations s={snap} tab={tab} health={health} open={switchTab}/>
+ {(tab==="Security"||tab==="Investigate")&&<SecurityTools/>}
+ {tab==="DNS controls"&&<section className="card"><h2>DNS controls</h2>
+ <DNSControl s={snap} initial="" />
+ <h3>Recent DNS changes</h3>
+ {snap.dnsAudit?.map((row,i)=><div className="soc-agent" key={i}><span>{local(row.At)} · {row.User}</span><b>{row.Operation} · {row.Domain}</b><span>{row.Result}</span></div>)}
+ {!snap.dnsAudit?.length&&<p>No recorded DNS changes.</p>}</section>}
+ {tab==="Activity"&&<Activity s={snap}/>}
+ {tab==="Incident notebook"&&<section className="card"><h2>Incident notebook</h2>
+ <p>Incident records use your existing Notes history and exports. Keep “Incident” in the title to find them here.</p>
+ <div className="lab27-tools"><a href="#/notes/new?title=Incident%20-%20">New incident</a><a href="#/notes?q=Incident">Browse incidents</a></div></section>}
+ {tab==="Network"&&<section className="card"><h3>Block or unblock a domain</h3><DNSControl s={snap} initial=""/></section>}
+ {tab!=="Incident notebook"&&tab!=="DNS controls"&&<Operations s={snap} tab={tab} health={health} open={switchTab}/>}
  {(tab==="Overview"||full)&&<>
  <div className="soc-grid">
  {[[guests.filter(g=>g.Status==="running"&&age(g.At)<15).length+" / "+guests.length,"Running · fresh samples"],[warnings.length+" / "+disks.filter(h=>h.used_pct!=null && age(h.read_at)<35).length,"Disk warnings / measured"],[status?"—":offline.length+" / "+agents.length,"Disconnected / enrolled"]].map(([n,l])=><section className="card" key={l}><small>{l}</small><div className="soc-num">{n}</div></section>)}
@@ -115,7 +143,7 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  <section className="card">
  {status||(!agents.length?"No enrolled agents":null)}
  {[...agents].sort((a,b)=>Number(a.status==="active")-Number(b.status==="active")).map(a=><div key={a.id} className="soc-agent"><span>{a.id} · {a.name}</span><small>{a.lastKeepAlive?local(a.lastKeepAlive):'-'}</small><strong style={{color:a.status==="active"?"#38bfaf":"#efbd59"}}>{a.status}</strong></div>)}
- </section>{!full&&<Activity s={snap}/>}</>}</>}
+ </section></>}</>}
  </main></div>
 }
 
@@ -130,7 +158,7 @@ function Advice({s,id}:{s:Snapshot;id:string}){
  return <>{hints.map(x=><p key={x}>{x}</p>)}</>
 }
 
-function Capacity({s}:{s:Snapshot}){
+export function Capacity({s}:{s:Snapshot}){
  const limit=Date.now()/1000;
  const guests=s.guests.filter(g=>g.Status==="running"&&age(g.At)<15);
  const known=guests.filter(g=>g.Mem!=null&&g.MaxMem!=null);

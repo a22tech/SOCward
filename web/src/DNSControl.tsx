@@ -13,6 +13,7 @@ export function DNSControl({s,initial}:{s:Snapshot;initial:string}){
    const r=await fetch("/api/soc/dns",{method:"POST",headers:{"X-Lab-Action":"dns","Content-Type":"application/json"},body:JSON.stringify({Domain:domain,Operation:operation,Confirm:confirm})});
    if(!r.ok)throw Error();
    const data=await r.json();
+   window.dispatchEvent(new Event("socward:dns-change"));
    show(operation+" / "+domain+" / "+data.Result+". Check the resolver and refresh Documentation.");
   }catch{show("Request failed or outcome unknown. Verify the router before retrying.")}
   finally{type("");wait(false)}
@@ -29,5 +30,5 @@ export function DNSControl({s,initial}:{s:Snapshot;initial:string}){
  {s.dnsEnabled&&trusted&&valid&&<div className="lab-tools">
  <input aria-label="Confirm DNS domain" autoComplete="off" disabled={busy} placeholder="Retype the exact domain" value={confirm} onChange={ev=>type(ev.target.value)}/>
  <button disabled={busy||confirm!==domain} onClick={apply}>{busy?"Applying...":"Confirm "+operation}</button></div>}
- <p role="status">{result}</p></details>
+ <p role="status">{result} {result&&<a href="#/security?tab=DNS%20controls">View DNS changes →</a>}</p></details>
 }

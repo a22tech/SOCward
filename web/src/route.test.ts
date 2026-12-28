@@ -1,6 +1,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { closeTo, href, navigate, parseRoute } from "./route";
 
+test("security bookmarks and saved dashboard links", () => {
+  expect(parseRoute("#/soc?tab=Investigate")).toEqual({page:"security"});
+  expect(parseRoute("#/soc?tab=Security")).toEqual({page:"security"});
+  expect(parseRoute("#/soc?tab=Topology")).toEqual({page:"soc"});
+  expect(parseRoute(href({page:"security"}))).toEqual({page:"security"});
+  expect(parseRoute("#/home?layout=old")).toEqual({page:"home",layout:"old"});
+});
+
 // A browser history in miniature: back() takes effect later, as in a browser.
 let entries: { hash: string; state: unknown }[];
 let at: number;

@@ -342,7 +342,8 @@ function Pages({ route: asked, session, fresh, onSession, onLoggedOut: check }: 
   else if (route.page === "alerts") page = <AlertsPage open={route.id} tab={route.tab} topic={route.topic} onLoggedOut={check} />;
   else if (route.page === "media") page = <MediaPage open={route.id} add={route.add} url={route.url} setup={!!route.setup || !!route.add} demo={!!session.demo} onLoggedOut={check} />;
   else if (route.page === "sources") page = <SourcesPage add={route.add} url={route.url} demo={!!session.demo} onLoggedOut={check} />;
-  else if (route.page === "soc") page = <SOCPage onLoggedOut={check} />;
+  else if (route.page === "security") page = <SOCPage key="security" security onLoggedOut={check} />;
+  else if (route.page === "soc") page = <SOCPage key="soc" onLoggedOut={check} />;
   else if (route.page === "health") page = <HealthPage tab={route.tab} onLoggedOut={check} />;
   else if (route.page === "exposure") page = <ExposurePage onLoggedOut={check} />;
   else if (route.page === "backups") page = <BackupsPage onLoggedOut={check} />;
