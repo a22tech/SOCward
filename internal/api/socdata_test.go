@@ -135,3 +135,17 @@ func TestFreshFailedSample(t *testing.T) {
 		t.Fatal(m)
 	}
 }
+
+func TestNullHistoryIsUnavailable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "history.json")
+	if err := os.WriteFile(path, []byte("null"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var rows []socEntry
+	if socRead(path, &rows) {
+		t.Fatal("null was treated as an empty audit")
+	}
+	if _, err := loadHistory(path); err == nil {
+		t.Fatal("null was accepted as monitoring history")
+	}
+}

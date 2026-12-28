@@ -24,7 +24,7 @@ type healthDetail struct {
 	Detail      map[string]any `json:"detail,omitempty"`
 }
 
-func loadHealth(ctx context.Context, s *Store, st *diff.State) error {
+func loadHealth(ctx context.Context, s inventoryReader, st *diff.State) error {
 	return s.each(ctx, "health", `SELECT device_id, kind, name, status, COALESCE(detail, '{}'), source,
 		COALESCE(since, updated_at), COALESCE(read_at, updated_at) FROM health ORDER BY device_id, kind, name`,
 		func(rows *sql.Rows) error {

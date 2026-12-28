@@ -12,11 +12,24 @@ class TestTelemetry(unittest.TestCase):
 
     def test_guest_payload_boundary(self):
         src = Path(__file__).with_name("soc-sensor.py").read_bytes()
-        marker = b"\nif __name__=="
-        self.assertEqual(src.count(marker), 1)
-        payload = src.split(marker, 1)[0]
-        self.assertIn(b"def guest_install(", payload)
-        compile(payload, "guest_payload", "exec")
+        program=sensor["guest_program"](src,b"loaded = callable(guest_install)")
+        namespace={}
+        exec(compile(program,"guest_test","exec"),namespace)
+        self.assertTrue(namespace["loaded"])
+        self.assertEqual(namespace["__name__"],"socward_guest")
+
+    def test_invalid_eve_is_not_a_quiet_sample(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"eve"
+            p.write_text("invalid\n{}\n")
+            warnings=[]
+            self.assertEqual(sensor["recent_alerts"](p,warnings),[])
+            self.assertIn("2 unreadable records",warnings[0])
+            p.write_text('{"event_type":"stats"}\n')
+            warnings=[]
+            self.assertEqual(sensor["recent_alerts"](p,warnings),[])
+            self.assertEqual(warnings,[])
 
     def test_cpu_thermal_sensor(self):
         import tempfile

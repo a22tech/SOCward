@@ -9,7 +9,9 @@ function clean(s: string) { return s.trim().toLowerCase().replace(/\.$/, ""); }
 
 // Prefer a unique full identity. Two different FQDNs never match via a short label.
 export function uniqueName(names: string[], aliases: string[]) {
-  const keys = aliases.map(clean).filter(Boolean);
+  const all = aliases.map(clean).filter(Boolean);
+  // A short display name must not override a qualified hostname.
+  const keys = all.filter(k => k.includes(".") || !all.some(a => a.startsWith(k+".")));
   const exact = names.filter(n => keys.includes(clean(n)));
   if (exact.length) return exact.length === 1 ? exact[0] : undefined;
   const matches = names.filter(n => keys.some(k => {
@@ -23,13 +25,14 @@ export function securityChecks(s: Snapshot, now: number) {
   const ids = freshAt(s.ids?.At, now) ? s.ids : undefined;
   const agents = freshAt(s.wazuh?.at, now) && !s.wazuh?.error ? s.wazuh?.agents : undefined;
   const buckets = freshAt(s.index?.At, now) ? Object.values(s.index?.Vulns ?? {}) : [];
-  const critical = buckets.some(b => (b.critical ?? 0) > 0);
+  const complete = buckets.length > 0 && buckets.every(b => b && Object.keys(b).length > 0);
+  const critical = buckets.some(b => (b?.critical ?? 0) > 0);
   const checks: [string, boolean | undefined][] = [
     ["Suricata running", ids?.Running ?? undefined],
     ["Suricata rules loaded", ids?.RulesLoaded == null ? undefined : ids.RulesLoaded > 0],
     ["No rule load failures", ids?.RulesFailed == null ? undefined : ids.RulesFailed === 0],
     ["All enrolled agents active", agents?.length ? agents.every(a => a.status === "active") : undefined],
-    ["No critical vulnerabilities reported", critical ? false : buckets.length && !s.index?.Error ? true : undefined],
+    ["No critical vulnerabilities reported", critical ? false : complete && !s.index?.Error ? true : undefined],
   ];
   const missing = checks.filter(([,ok]) => ok === undefined).map(([label]) => label);
   const failed = checks.filter(([,ok]) => ok === false).map(([label]) => label);

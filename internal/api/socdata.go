@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"encoding/json"
@@ -258,7 +259,7 @@ func socNow() int64       { return time.Now().Unix() }
 func socSensorFile(key string) string { return "/var/lib/rackward/soc-" + key + ".json" }
 func socRead(path string, v any) bool {
 	b, e := os.ReadFile(path)
-	return e == nil && json.Unmarshal(b, v) == nil
+	return e == nil && !bytes.Equal(bytes.TrimSpace(b), []byte("null")) && json.Unmarshal(b, v) == nil
 }
 
 // Keep only observed EVE alerts. A quiet sample should not clear the queue.

@@ -40,7 +40,7 @@ def network_owner(ip):
         pass
     return ''
 
-def recent_alerts(path):
+def recent_alerts(path, warnings=None):
     from datetime import datetime
     def stamp(r):
         return datetime.fromisoformat(r['timestamp']).timestamp()
@@ -52,11 +52,19 @@ def recent_alerts(path):
         return (str(r['flow_id']),r.get('proto',''),*pair)
     alerts,connections,queries=[],{},[]
     with path.open('rb') as f:
-        f.seek(max(0,path.stat().st_size-2097152))
+        start=max(0,os.fstat(f.fileno()).st_size-2097152)
+        f.seek(max(0,start-1))
+        if start and f.read(1)!=b'\n':
+            f.readline(2097152)  # discard only the cut leading record
+        skipped=0
         for line in reversed(f.read(2097152).splitlines()):
+            if not line.strip():
+                continue
             try:
                 r=json.loads(line)
                 kind=r.get('event_type')
+                if not isinstance(kind,str) or not kind:
+                    raise ValueError('missing event type')
                 if kind=='alert' and len(alerts)<20:
                     a=r['alert']
                     alerts.append((r,dict(Time=str(r['timestamp'])[:40],Src=str(r['src_ip'])[:48],
@@ -73,7 +81,9 @@ def recent_alerts(path):
                         for q in (dns.get('queries') or [dns])[:10]:
                             queries.append((name(q.get('rrname')),r['src_ip'],stamp(r),r['timestamp'],str(q.get('rrtype',''))[:12]))
             except (ValueError,TypeError,KeyError,AttributeError,OverflowError,OSError):
-                continue
+                skipped+=1
+        if skipped and warnings is not None:
+            warnings.append(f'Incomplete EVE sample ({skipped} unreadable records)')
     events=[]
     owners={}
     for r,e in alerts:
@@ -288,12 +298,15 @@ def ids():
             out['RulesFailed']=sum(int(row['rules_failed']) for row in stats)
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):
         pass
+    warnings=[]
     try:
-        out['Incidents']=recent_alerts(root/'eve.json')
+        out['Incidents']=recent_alerts(root/'eve.json',warnings)
     except OSError:
-        out['Error']='EVE alerts unavailable'
+        warnings.append('EVE alerts unavailable')
     if 'Drops' not in out:
-        out['Error']='No recent kernel_drops sample in stats.log'
+        warnings.append('No recent kernel_drops sample in stats.log')
+    if warnings:
+        out['Error']='. '.join(warnings)
     return out
 
 def alerts(read,now,items=None):
@@ -421,6 +434,12 @@ WantedBy=timers.target
     run('systemctl','daemon-reload')
     run('systemctl','enable','--now','rackward-metrics.timer')
 
+def guest_program(source, entry):
+    # Load the whole helper as a module, independent of the CLI guard's formatting.
+    program = b"__name__ = 'socward_guest'\n" + source + b"\n" + entry + b"\n"
+    compile(program, 'socward_guest', 'exec')
+    return program
+
 def pve(ct,url,ids_vm,index_vm):
     if not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(:[0-9]+)?',url):
         raise SystemExit('Invalid SOCward address')
@@ -441,7 +460,7 @@ def pve(ct,url,ids_vm,index_vm):
         guest(vm,'from cryptography.hazmat.primitives.ciphers.aead import AESGCM;from pathlib import Path;assert Path("/var/log/suricata").is_dir()' if kind=='ids' else 'from cryptography.hazmat.primitives.ciphers.aead import AESGCM;from pathlib import Path;assert Path("/etc/wazuh-indexer").is_dir()')
         key=os.urandom(32)
         bundle={'kind':kind,'url':url,'key':base64.b64encode(key).decode(),'code':base64.b64encode(src).decode()}
-        installer=src.split(b"\nif __name__==",1)[0]+b"\nguest_install("+repr(bundle).encode()+b")\n"
+        installer=guest_program(src,b"guest_install("+repr(bundle).encode()+b")")
         guest(vm,None,installer)
         with tempfile.NamedTemporaryFile(dir='/root') as f:
             f.write(key)
@@ -480,7 +499,7 @@ except Exception:
     raise
 """
         source=Path(__file__).read_bytes()
-        code=source.split(b"\nif __name__==",1)[0]+b"\nsource="+repr(source).encode()+b"\n"+check_code.encode()
+        code=guest_program(source,b"source="+repr(source).encode()+b"\n"+check_code.encode())
         result=json.loads(run('qm','guest','exec',vm,'--timeout','80','--pass-stdin','1','--','/usr/bin/python3','-I','-',data=code))
         if result.get('exitcode')!=0:
             raise SystemExit('Sensor refresh failed. Check the guest agent and rackward-metrics logs.')

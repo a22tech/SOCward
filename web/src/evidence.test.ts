@@ -8,6 +8,7 @@ it("rejects stale data, clock skew and ambiguous short names",()=>{
  expect(freshAt(now-181,now)).toBe(false);
  expect(freshAt(now+31,now)).toBe(false);
  expect(uniqueName(["lab.one","lab.two"],["lab"])).toBe(undefined);
+ expect(uniqueName(["lab.one"],["lab","lab.two"])).toBe(undefined);
  expect(uniqueName(["lab.one"],["lab.two"])).toBe(undefined);
  expect(uniqueName(["lab.one","lab.two"],["LAB.TWO."])).toBe("lab.two");
  expect(uniqueName(["lab.one"],["lab"])).toBe("lab.one");

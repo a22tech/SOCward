@@ -51,7 +51,7 @@ export function heatFor(t:Topology|undefined,nets:Net[]){
 }
 export function useHeat(active:boolean){
  const [nets,set]=useState<Net[]>([]);
- useEffect(()=>{if(!active)return;let live=true;const load=async()=>{try{const r=await fetch("/api/soc/network",{cache:"no-store"});const data=await r.json();if(live)set(r.ok&&Array.isArray(data)?data:[])}catch{if(live)set([])}};void load();const timer=setInterval(load,60000);return()=>{live=false;clearInterval(timer)}},[active]);
+ useEffect(()=>{if(!active)return;let live=true;let busy=false;const load=async()=>{if(busy)return;busy=true;try{const r=await fetch("/api/soc/network",{cache:"no-store"});const data=await r.json();if(live)set(r.ok&&Array.isArray(data)?data:[])}catch{if(live)set([])}finally{busy=false}};void load();const timer=setInterval(load,60000);return()=>{live=false;clearInterval(timer)}},[active]);
  return nets;
 }
 function Matrix({n,s}:{n:Net;s:Snapshot}){
@@ -80,7 +80,7 @@ function DeviceView({s,devices,t,ip}:{ip?:IPAMReport;s:Snapshot;devices:DeviceDT
  const buckets=fresh(s.index)&&!s.index?.Error?s.index?.Vulns:undefined;
  const names=Object.keys(buckets??{});
  const key=agent?uniqueName(names,[agent.name]):undefined;
- const vulns=key&&uniqueName(names,[d.name,d.hostname??""])===key?buckets?.[key]:undefined;
+ const vulns=key&&Object.keys(buckets?.[key]??{}).length>0&&uniqueName(names,[d.name,d.hostname??""])===key?buckets?.[key]:undefined;
  return <><select aria-label="Device" value={d.id} onChange={e=>select(e.target.value)}>{devices.map(v=><option key={v.id} value={v.id}>{v.name} · {v.mgmt_ip}</option>)}</select>
  <Asset d={d} ip={ip} s={s}/>
  <div className="soc-grid"><Panel title={d.name}><a href={"#/device/"+d.id}>Inventory</a> · <a href={"#/map?device="+d.id}>Map</a>
