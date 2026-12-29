@@ -6,27 +6,53 @@
 
 When a phone triggers a network alert, you can look up the device, check which domain it contacted and see whether other clients made the same request. When you need another VM, you can try different memory allocations before changing anything on the host.
 
-**[Try the live demo](https://a22te.ch/socward)** · [Offline demo](#offline-demo) · [Watch the tour](docs/showcase/tour.gif) · [Install SOCward](LAB.md#fresh-installation) · [Changelog](CHANGELOG.md) · [Code Assessment v2.9](https://a22te.ch/socward-code-assessment-v2-9)
+**[Try the live demo](https://a22te.ch/socward)** · [Offline demo](#offline-demo) · [Watch the tour](docs/showcase/tour.gif) · [Install SOCward](LAB.md) · [Deploy with AI](#deploy-with-ai) · [Changelog](CHANGELOG.md) · [Code Assessment v3](https://a22te.ch/socward-code-assessment-v3)
 
-![Dashboard with a daily briefing, device count, security posture, free memory and host performance](docs/showcase/dashboard.png)
+## Deploy with AI
 
-## v2.9 code assessment
+Copy this prompt into Codex or another assistant with access to your chosen host. For a manual install, start with [Linux](LAB.md#fresh-installation) or [Proxmox VE](LAB.md#new-proxmox-container). Already running SOCward? [Update in place](LAB.md#updating).
 
-Reversing two Wazuh records used to change the critical finding count for the same device. We reproduced the error and tested the fix. The assessment also walks through incomplete security scores, missed Suricata drops and conflicting capacity advice.
+```text
+Deploy SOCward from https://github.com/a22tech/SOCward using LAB.md.
+Ask which host to use and whether this is a fresh Linux install, a new
+Proxmox LXC or an upgrade. Inspect only the agreed target. Check amd64,
+systemd, disk, port 8080 and any existing rackward service and data.
+For a new LXC, confirm the free ID, storage, network and resource limits.
 
-**[Read the assessment on a22te.ch](https://a22te.ch/socward-code-assessment-v2-9)** to compare the results and follow links to the code and regression tests.
+Show me the plan and recovery steps before making changes. Use the latest
+successful main push of lab.yml from a22tech/SOCward. Report the run ID,
+commit and version. Verify the package, checksums and matching source.
+Read the install scripts before running them. Stop on any mismatch.
+Back up an existing install before upgrading. Keep access private.
+Do not change other guests, firewall rules or DNS. Never request secrets
+in chat. Let me enter credentials locally and create the first admin.
 
-[HTML source](docs/code-assessment-v2.9.html) · [Reviewed changes](https://github.com/a22tech/SOCward/compare/c7d3e2db98e69fc3aad8f5fcde5f4c48f4174c5d...d2553870f648510a6f8d16c6d4ab056478183dd9) · [Test run](https://github.com/a22tech/SOCward/actions/runs/52403854879)
+After approval, install with --binary, verify the version, service and
+/healthz database status. Give me the private URL, changes, backup location
+and rollback steps. If you have no host access, give me commands instead.
+```
+
+## What's new in v3.0
+
+- **Dashboard** · Arrange the briefing, activity, hosts, guests and apps on the same page. Move an entire group above the briefing or change a panel's width.
+- **Priority signals** · Expand repeated alerts to see the individual observations, timestamps and available flow IDs.
+- **Host performance** · Follow a CPU, memory or temperature spike to its recorded value and time.
+
+[Code assessment v3](https://a22te.ch/socward-code-assessment-v3) · [HTML source](docs/code-assessment-v3.html) · [Application test run](https://github.com/a22tech/SOCward/actions/runs/52423615052) · [v2.9 archive](https://a22te.ch/socward-code-assessment-v2-9)
 
 ## Live demo
 
-[Open SOCward in your browser](https://a22te.ch/socward) and explore **Orion Lab**, a fictional network with sample devices and events. No download or sign-in required.
+[Open SOCward in your browser](https://a22te.ch/socward) and explore **Orion Lab**, a fictional network with sample devices and events. Try **Health → Temp → 24h → Peak**, then open **Map** and select **Gi1/0/7** to follow the access point uplink. No sign-in required.
 
 ## Offline demo
 
-Prefer to run it locally? [Download SOCward-demo.html](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/showcase/SOCward-demo.html) and open the file in your browser. The offline demo simulates changes and resets on reload.
+Prefer to run it locally? [Download SOCward-demo.html](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/showcase/SOCward-demo.html) and open the file in your browser. The website and download use the same standalone file. Changes are simulated. The browser may remember your layout and read markers. The installed app uses real integrations and its own editor.
 
 ## Showcases
+
+The screenshots and tour show the previous interface. [Open the v3 demo](https://a22te.ch/socward) for the current examples.
+
+![Orion Lab dashboard in the earlier demo](docs/showcase/dashboard.png)
 
 ### Why did a guest phone trigger an alert?
 
@@ -38,15 +64,15 @@ Open **Security** and select **Suspicious certificate pattern**. The phone queri
 
 ![Notifications showing a confirmed dnsmasq block, a disk warning and a router configuration change](docs/showcase/notifications.png)
 
-Select **Simulate block** in the investigation, then open **Notifications**. Choose **Blocked via dnsmasq** to review the rule under **DNS controls**. Marking the notification as read leaves the rule in place.
+In the demo, open **DNS controls**, choose **Block domain** and confirm `training.example.org`. Open **Notifications** and select the new message to return to the simulated rule. Marking the notification as read leaves the rule in place.
 
-On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a separate restricted account. In v2.9, a notification confirms a saved rule. Verify the DNS response separately on a client using that resolver. If the result is uncertain, check the router before retrying.
+On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a separate restricted account. A success notification confirms a saved rule. Verify the DNS response separately on a client using that resolver. If the result is uncertain, check the router before retrying.
 
 ### What would go offline if the switch went down?
 
 ![Network map connecting an OpenWrt router to a Cisco switch, an access point, a Proxmox host and a desktop](docs/showcase/map.png)
 
-Open **Map** and follow the three links from **CORE-01**. The access point, Studio PC and Proxmox host share that switch. The host also runs the lab’s monitoring tools. Use **Topology** to include planned devices and export a diagram as SVG or PNG.
+Open **Map** and trace links from **CORE-01**. The access point, Studio PC and Proxmox host share that switch. The host also runs the lab’s monitoring tools. Use **Topology** to include planned devices and export a diagram as SVG or PNG.
 
 ### Can the Wazuh VM use another 2 GiB?
 
@@ -86,6 +112,6 @@ The investigation queue is a sampled 24-hour view, not an archive. Priorities ar
 
 ## Provenance
 
-Derived from [Bestbow35/Rackward v1.20.0](https://github.com/Bestbow35/rackward/tree/v1.20.0) via [a22tech/rackward lab.6](https://github.com/a22tech/rackward/commit/bf9cc3cd5635bc2a174ef059b47573b270712272). Modified by a22tech on 2026-12-27. SOCward is independent of the upstream maintainers. Upstream names remain in compatibility paths, notices and historical documentation.
+Derived from [Bestbow35/Rackward v1.20.0](https://github.com/Bestbow35/rackward/tree/v1.20.0) via [a22tech/rackward lab.6](https://github.com/a22tech/rackward/commit/bf9cc3cd5635bc2a174ef059b47573b270712272). Maintained by a22tech since 2026-12-27. SOCward is independent of the upstream maintainers. Upstream names remain in compatibility paths, notices and historical documentation.
 
 Distributed under the [GNU Affero General Public License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.txt). Provide users of a modified network deployment with the corresponding source.

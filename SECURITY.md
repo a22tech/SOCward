@@ -10,7 +10,7 @@ Never attach a live database, secret.key, credentials, raw captures, configurati
 
 ## Supported versions
 
-Fixes target the latest SOCward release on main. See the [changelog](CHANGELOG.md) for version history. The first SOCward v2 build reported v1.20.0-socward.2.
+Fixes target the latest SOCward release on main. See the [changelog](CHANGELOG.md) for version history. The [v3 code assessment](https://a22te.ch/socward-code-assessment-v3) describes the tested scope, outstanding deployment checks and earlier v2.9 findings.
 
 ## Deployment checklist
 

@@ -10,6 +10,31 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.0 - 2026-12-29
+
+### Arrange the whole dashboard
+
+- On the main Dashboard, press Edit while signed in with a password. Daily briefing, priority signals, recent activity, hosts and guests stay visible alongside the app editor. Previously those panels disappeared while editing and returned above your apps when you clicked Done.
+- Drag a panel by its title or use the arrow controls. Change its width, hide a monitoring panel or choose Move app groups separately to put a specific app group above the briefing. Existing app cards, favorites and groups keep their own controls.
+- Choose Add hidden panels for Devices, Security posture, Available RAM and Storage pool. Undo panel change steps back through edits. Reset panels restores the default panel layout and leaves the application inventory intact.
+- Panel preferences save automatically in the current browser for each account, layout and grouping. A blocked storage write shows a session-only warning. The refreshed navy and lilac interface keeps the existing notification center, map faceplates, cable highlighting and topology exports.
+
+### Understand repeated alerts
+
+- Priority signals now has its own heading and shows up to four groups from the 24-hour sample. Recent activity has its own 24-hour or seven-day selector. Two observations with the same title can represent different traffic.
+- Expand a matching group to see each hit, its time, available flow ID and investigation action. Matching requires more than a title, including the source, rule, protocol and endpoints. Wazuh findings stay separate from Suricata hits. Open All alerts & findings for the wider sample.
+
+### Inspect a spike
+
+- Follow a host CPU, memory or package temperature trace to see the closest recorded value and local timestamp. Select Peak for the highest reading in view. Arrow keys step through samples and Escape returns to the latest reading.
+- Temperature history starts collecting after the upgrade. A fresh Proxmox sensor must identify one host unambiguously. Missing, stale or ambiguous readings stay out of history. An empty chart does not mean zero degrees. The installed host charts cover up to seven days.
+
+### Install, upgrade and try the demo
+
+- The installation guide now covers verified Linux amd64 packages, a new Proxmox LXC, source builds, backups, updates and recovery. The Proxmox creator requires --binary and a matching local install.sh. Use it only for new guests. Upgrade existing containers from inside the container.
+- Updating from v2.10 keeps database schema 64, service names, config and data paths. No sensor reinstall is needed for an existing compatible feed. Refresh the browser after the service restarts.
+- The web and offline Orion Lab demos include the notification inbox, simulated DNS actions, interactive charts and physical port tracing. Their data is fictional. The v3 code assessment on a22te.ch lists test evidence, deployment checks and the archived v2.9 review.
+
 ## v2.10 - 2026-12-29
 
 ### Sidebar

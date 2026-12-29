@@ -4,9 +4,14 @@ SOCward connects home lab inventory, documentation and monitoring. Investigation
 
 ## Version policy
 
-The [VERSION](VERSION) file holds the numeric version. Builds add the v prefix. The second SOCward build is v2. Increment the minor number for routine releases, including fixes and documentation updates. After v2.9 comes v2.10. Reserve v3 for a substantial change in capability or architecture.
+The [VERSION](VERSION) file holds the numeric version. Builds add the v prefix. The v3 series starts at v3.0. Use v3.1, v3.2 and subsequent minor versions for routine changes. Reserve major versions for substantial changes in capability or architecture.
 
-## Priorities for the v2 series
+Keep the [changelog](CHANGELOG.md) current with every release. Publish a cumulative [code assessment](https://a22te.ch/socward-code-assessment-v3) at each major version and revisit it sooner for significant changes to authentication, network writes, secrets, upgrades or data integrity.
+
+## Priorities for the v3 series
+
+- Test dashboard editing with real touch input and existing layouts across browser sizes.
+- Compare the public demo with the installed interface when changing shared workflows.
 
 - Show the source and freshness of network observations, especially inferred Wi-Fi clients and VLAN membership.
 - Keep planned topology separate from discovered infrastructure and compare the two as the lab changes.
