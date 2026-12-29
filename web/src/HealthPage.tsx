@@ -193,7 +193,7 @@ export function HealthPage({ tab, onLoggedOut }: { tab?: Extract<Route,{page:"he
     <div className="page">
       <PageBar stream={stream} current="health" />
       <main className="page-body">
-        <PageHeader activeTab={tab??"health"} title="Health" sub={counts && <HealthSummary b={counts} />}>
+        <PageHeader activeTab={tab??"health"} title="Health" sub={counts && !!items?.length && <HealthSummary b={counts} />}>
           {tab==="checks"&&<span className="seg" role="group" aria-label="Show">
             <button aria-pressed={!problems} onClick={() => setProblems(false)}>All</button>
             <button aria-pressed={problems} onClick={() => setProblems(true)}>Problems only</button>

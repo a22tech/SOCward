@@ -102,7 +102,7 @@ function agentFor(s:Snapshot,d:DeviceDTO){
  const name=uniqueName((w.agents??[]).map(a=>a.name),[d.name,d.hostname??""]);
  return name?w.agents?.find(a=>a.name===name):undefined;
 }
-export function Operations({s,tab,health,open,overviewStats,sensors,score}:{score:ReactNode;overviewStats:ReactNode;sensors:ReactNode;open:(tab:string)=>void;s:Snapshot;tab:string;health:HealthDTO[]}){
+export function Operations({s,tab,health,open,overviewStats,sensors,score,agentList}:{agentList:ReactNode;score:ReactNode;overviewStats:ReactNode;sensors:ReactNode;open:(tab:string)=>void;s:Snapshot;tab:string;health:HealthDTO[]}){
  const [dev,setDev]=useState<DeviceDTO[]>([]),[topo,setTopo]=useState<Topology>(),[ip,setIP]=useState<IPAMReport>(),[backup,setBackup]=useState<BackupsReport>(),[configs,setConfigs]=useState<ConfigsReport>();
  const [errors,setErrors]=useState<string[]>([]);
  useEffect(()=>{
@@ -116,18 +116,18 @@ export function Operations({s,tab,health,open,overviewStats,sensors,score}:{scor
     catch{if(live){clear();failures.push(label)}}
    }
    await Promise.all([
-    read("devices",api.deviceList(),setDev,()=>setDev([])),
-    read("topology",api.topology(true),setTopo,()=>setTopo(undefined)),
-    read("addresses",api.ipam(),setIP,()=>setIP(undefined)),
-    read("backups",api.backups(),setBackup,()=>setBackup(undefined)),
-    read("configs",api.configs(),setConfigs,()=>setConfigs(undefined)),
+    ["Overview","Devices","Dependencies","VLANs","Investigate","Alerts & findings","Security","Agents"].includes(tab)&&read("devices",api.deviceList(),setDev,()=>setDev([])),
+    ["Overview","Devices","Network","Wi-Fi"].includes(tab)&&read("topology",api.topology(true),setTopo,()=>setTopo(undefined)),
+    ["Overview","Network","Devices","VLANs"].includes(tab)&&read("addresses",api.ipam(),setIP,()=>setIP(undefined)),
+    ["Overview","Infrastructure"].includes(tab)&&read("backups",api.backups(),setBackup,()=>setBackup(undefined)),
+    ["Overview","Changes"].includes(tab)&&read("configs",api.configs(),setConfigs,()=>setConfigs(undefined)),
    ]);
    if(live)setErrors(failures);
    loading=false;
   }
   void load();const timer=setInterval(load,60000);
   return()=>{live=false;clearInterval(timer)}
- },[]);
+ },[tab]);
  const nets=s.network??[],colors=heatFor(topo,nets),ids=fresh(s.ids)?s.ids:undefined,index=fresh(s.index)?s.index:undefined,pve=fresh(s.pve)?s.pve:undefined;
  const alerts=s.feed?.slice(0,6),hosts=dev.filter(d=>d.present&&["client","server"].includes(d.kind)&&!s.ignore?.includes(d.name)),missing=hosts.filter(d=>!agentFor(s,d));
  const uplink=nets.find(n=>fresh(n,900)&&n.Ports?.some(p=>p.Name.toLowerCase()==="wan"));
@@ -183,23 +183,33 @@ export function Operations({s,tab,health,open,overviewStats,sensors,score}:{scor
  <Triage s={s} devices={dev} compact={false} eventsOnly open={open}/></>;
  if(tab==="Posture")return <Posture s={s}/>;
  if(tab==="Agents")return <>
- <div className="soc-grid"><Panel title="Sensor coverage">{[["Suricata",ids],["Wazuh indexer",index],["Proxmox host",pve]].map(([name,v])=>{const sensor=v as ExtraSensor|undefined;return <Row key={String(name)} a={String(name)} b={sensor?.Error||(sensor?local(sensor.At):"No fresh sample")} warn={!sensor||!!sensor.Error}/>})}
- <Row a="Last indexed finding" b={index?.LastEvent?local(index.LastEvent):"Unknown"} warn={!!index?.LastEvent&&now()-index.LastEvent>60*s.idleMinutes}/>
- <Row a="Last observed packet activity" b={ids&&s.lastTraffic?local(s.lastTraffic):"Unknown"} warn={!!s.lastTraffic&&now()-s.lastTraffic>60*s.idleMinutes}/>
- <small>Packets per second</small><Trend s={s} k="pps" unit=" pps"/><small>Kernel drop ratio</small><Trend s={s} k="drop-rate" unit="%"/></Panel>
- <Panel title="Wazuh · vulnerability records"><small>Critical / high by agent</small>{index?.Vulns?Object.entries(index.Vulns).map(([name,v])=><Row key={name} a={name} b={(v.critical??0)+" / "+(v.high??0)} warn={!!v.critical}/>):<p>Requires index access and an updated sensor.</p>}{index?.Vulns&&Object.keys(index.Vulns).length===0&&<p>No agent buckets reported.</p>}</Panel></div>
+ <div className="soc-grid">
+ <Panel title="Wazuh agents">{agentList}</Panel>
+ <Panel title="Wazuh · vulnerability records"><small>Critical / high by agent</small>{index?.Vulns?Object.entries(index.Vulns).map(([name,v])=><Row key={name} a={name} b={(v.critical??0)+" / "+(v.high??0)} warn={!!v.critical}/>):<p>Requires index access and an updated sensor.</p>}{index?.Vulns&&Object.keys(index.Vulns).length===0&&<p>No agent buckets reported.</p>}</Panel>
+ <Panel title="Suricata">
+  <Row a="Sensor sample" b={ids?.Error||(ids?local(ids.At):"No fresh sample")} warn={!ids||!!ids.Error}/>
+  <Row a="Last observed packet activity" b={ids&&s.lastTraffic?local(s.lastTraffic):"Unknown"} warn={!!s.lastTraffic&&now()-s.lastTraffic>60*s.idleMinutes}/>
+  <div><h4>Packets per second</h4><Trend s={s} k="pps" unit=" pps"/></div>
+  <div><h4>Kernel drop ratio</h4><Trend s={s} k="drop-rate" unit="%"/></div>
+ </Panel>
+ <Panel title="Sensor coverage">
+  <Row a="Wazuh indexer" b={index?.Error||(index?local(index.At):"No fresh sample")} warn={!index||!!index.Error}/>
+  <Row a="Last indexed finding" b={index?.LastEvent?local(index.LastEvent):"Unknown"} warn={!!index?.LastEvent&&now()-index.LastEvent>60*s.idleMinutes}/>
+  <Row a="Proxmox host" b={pve?.Error||(pve?local(pve.At):"No fresh sample")} warn={!pve||!!pve.Error}/>
+ </Panel>
+ </div>
  <Panel title="Agent coverage"><small>Present clients and servers without a unique agent name match. Review exceptions before treating these as gaps.</small>
- <p>{missing.length} / {hosts.length} unmatched</p><div className="soc-scroll">{missing.map(d=><Row key={d.id} a={<a href={"#/device/"+d.id}>{d.name}</a>} b={d.mgmt_ip}/>)}</div></Panel>
+ {!s.wazuh||s.wazuh.error||!freshAt(s.wazuh.at,now())?<p>Waiting for a fresh agent list.</p>:!hosts.length?<p>No devices available for comparison.</p>:<><p>{missing.length} / {hosts.length} unmatched</p><div className="soc-scroll">{missing.map(d=><Row key={d.id} a={<a href={"#/device/"+d.id}>{d.name}</a>} b={d.mgmt_ip}/>)}</div></>}</Panel>
 </>;
  if(tab==="Infrastructure")return <>
- <Panel title="Health exceptions"><a href="#/health">All health checks</a>
+ <Panel title="Health exceptions"><a href="#/health/checks">All health checks</a>
  {health.filter(x=>x.status==="warning"||x.status==="degraded").map((x,i)=><Row key={i} warn a={<a href={"#/device/"+x.device_id}>{x.device_name} / {x.name}</a>} b={x.summary||x.status}/>)}
  {!health.length?<p>No health readings.</p>:!health.some(x=>x.status==="warning"||x.status==="degraded")&&<p>No warnings in reported checks.</p>}</Panel>
  <Panel title="Thin pools">{!pve&&<p>Waiting for the optional Proxmox host sensor.</p>}{pve?.Error}
  {pve?.Volumes?.map(v=><div key={v.Name}>{["data","metadata"].map(kind=>{const k="disk/thin/"+v.Name+"/"+kind,value=kind==="data"?v.Data:v.Metadata;return <Row key={kind} a={v.Name+" · "+kind} b={fmt(value,"%")+(s.days?.[k]!=null?" · "+Math.ceil(s.days[k]!)+" days left":"")} warn={value>=80}/>})}</div>)}
  <h4>Snapshots · review after {s.snapshotDays} days</h4>{pve?.Snapshots?.map(x=><Row key={x.Guest+x.Name} a={x.Guest+" · "+x.Name} b={local(x.Created)} warn={now()-x.Created>s.snapshotDays*86400}/>)}{pve&&!pve.Error&&!pve.Snapshots?.length&&<small>No snapshots reported.</small>}</Panel>
  <div className="soc-grid"><Panel title="Backup coverage"><a href="#/backups">Jobs and verification</a>{backup?.items?.map(x=><Row key={x.key} a={x.name||x.target} b={x.status+" · "+(x.last_success?local(x.last_success):"No success reported")} warn={x.flagged}/>)}{!backup?.items?.length&&<p>No guest backup records available.</p>}{backup?.stores?.map(x=><Row key={x.name} a={x.name} b={x.verify_failed==null?"Verification unknown":x.verify_failed+" verification failures"} warn={!!x.verify_failed}/>)}</Panel>
- <Panel title="TLS certificates"><a href="#/health">Health</a>{health.filter(h=>h.kind==="cert").map(h=><Row key={h.device_id+h.name} a={h.name} b={h.not_after?local(h.not_after):h.summary} warn={!!h.not_after&&Date.parse(h.not_after)<Date.now()+30*86400000}/>)}{!health.some(h=>h.kind==="cert")&&<p>No certificate samples.</p>}</Panel></div>
+ <Panel title="TLS certificates"><a href="#/health/checks">Health</a>{health.filter(h=>h.kind==="cert").map(h=><Row key={h.device_id+h.name} a={h.name} b={h.not_after?local(h.not_after):h.summary} warn={!!h.not_after&&Date.parse(h.not_after)<Date.now()+30*86400000}/>)}{!health.some(h=>h.kind==="cert")&&<p>No certificate samples.</p>}</Panel></div>
  <Panel title="Log growth">{Object.entries(s.series??{}).filter(([k])=>k.startsWith("log/")).map(([k,p])=>{const end=p.at(-1),start=p.find(v=>v.At>now()-86400);return <Row key={k} a={k.slice(4)} b={end&&start&&end!==start?fmt((end.Value-start.Value)/1048576," MiB since "+local(start.At)):"Collecting data"}/>})}<small>Net change over up to 24 hours, including rotation.</small></Panel></>;
  const issues=health.filter(h=>h.status==="warning"||h.status==="degraded");
  const review=backup?.items?.filter(x=>x.flagged);
@@ -209,7 +219,7 @@ export function Operations({s,tab,health,open,overviewStats,sensors,score}:{scor
  const conflictCard=<a href="#/ipam"><small><Icon name="ip" size={14}/>IP conflicts</small><strong className={ip?.conflicts?.length?"op-warn":""}>{ip?ip.conflicts?.length??0:"—"}</strong><span>Address plan</span></a>;
  const coverageCard=<a href="#/security?tab=Agents"><small><Icon name="client" size={14}/>Wazuh coverage</small><strong className={missing.length?"op-warn":""}>{s.wazuh&&!s.wazuh.error&&freshAt(s.wazuh.at,now())&&hosts.length?hosts.length-missing.length+" / "+hosts.length:"—"}</strong><span>Hosts matched by name</span></a>;
  const linkCard=<a href="#/network?tab=Switch%20ports"><small><Icon name="map" size={14}/>Network links</small><strong>{topo?.links.length??"—"} mapped</strong><span>{topo?topo.links.filter(l=>l.status==="down").length+" down":"No sample"}</span></a>;
- const linkPanel=<Panel title="Network links"><a href="#/map">Open map</a> · <small>Port load · teal &lt;50% · amber ≥50% · red ≥80%</small>
+ const linkPanel=<Panel title="Network links"><a href="#/map">Open map</a>{topo?.links.length?<> · <small>Port load · teal &lt;50% · amber ≥50% · red ≥80%</small></>:<p>No mapped links available.</p>}
  <div className="soc-scroll">{topo?.links.slice(0,24).map(l=>{const label=(id:string)=>topo.nodes.find(d=>d.id===id)?.name??id;return <div key={l.id} className="op-link"><span>{label(l.a.device_id)}</span><i style={{background:l.status==="down"?"#fb7185":colors.get(l.id)??"#738099"}}/><span>{label(l.b.device_id)}</span></div>})}</div></Panel>;
  if(tab==="Network"){
    const ports=nets.filter(n=>fresh(n,900)).flatMap(n=>n.Ports??[]);

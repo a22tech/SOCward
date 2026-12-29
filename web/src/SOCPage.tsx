@@ -25,11 +25,10 @@ function Meter({value, label, warn=80, high=90}:{value?:number;label:string;warn
  <div className="soc-track"><div style={{background:c,width:Math.max(0,Math.min(100,value??0))+"%"}}/></div></div>;
 }
 const related:Record<string,string[]>={
- Network:["map","ipam","domains","exposure","configs"],
- "Wi-Fi":["map","floors","sources"],Devices:["assets","racks","health","services"],
- Dependencies:["services","power","backups","recovery"],Topology:["map","racks","floors","labels"],
+ Devices:["assets","racks","health","services"],
+ Dependencies:["services","power","backups","recovery"],
  Documentation:["notes","configs","recovery","assets"],Infrastructure:["health","backups","power","services","updates"],
- Security:["exposure","alerts","logs","configs"],Investigate:["alerts","logs","exposure","notes"],Integrations:["sources","start"]
+ Integrations:["sources","start"]
 };
 function readTab(security:boolean,network:boolean){
  const params=new URLSearchParams(location.hash.split("?")[1]);
@@ -46,6 +45,9 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  const switchTab=(v:string)=>{location.hash=sectionLink(v)};
  const [healthMissing,setHealthMissing]=useState(false);
  const current=useRef<AbortController|null>(null);
+ const needsHealth=["Overview","Security","Infrastructure"].includes(tab);
+ const main=useRef<HTMLElement>(null);
+ useEffect(()=>{main.current?.closest(".content")?.scrollTo(0,0)},[tab]);
  const omitSeries=["Activity","DNS controls","Investigate","Alerts & findings","Incident notebook","Policy matrix","Dependencies","Topology","Documentation"].includes(tab);
  const load=useCallback(async()=>{
  current.current?.abort();
@@ -56,11 +58,11 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  if(res.status===401){onLoggedOut();return}
  if(!res.ok)throw Error("SOC requires a password session.");
  const data:Snapshot=await res.json();
- const h=await api.health().catch(()=>null);
+ const h=needsHealth?await api.health().catch(()=>null):null;
  if(request.signal.aborted)return;
- setHealthMissing(!h);setHealth(h?.items??[]);setSnap(data);setErr("");
+ setHealthMissing(needsHealth&&!h);setHealth(h?.items??[]);setSnap(data);setErr("");
  }catch(e){if(!request.signal.aborted)setErr(String(e))}
- },[onLoggedOut,omitSeries]);
+ },[onLoggedOut,omitSeries,needsHealth]);
  useEffect(()=>{void load();const timer=setInterval(load,30000);return ()=>{clearInterval(timer);current.current?.abort()}},[load]);
  useEffect(()=>{
   const refresh=()=>void load();
@@ -76,12 +78,12 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  const disks=health.filter(h=>h.kind==="filesystem" && h.detail?.vmid!=null);
  const measured=disks.filter(h=>h.used_pct!=null && age(h.read_at)<35).length;
  const warnings=disks.filter(h=>age(h.read_at)<35 && (h.status==="warning"||h.status==="degraded"||(h.used_pct??0)>=80));
- return <div className="page"><PageBar stream={stream} current={security?"security":network?"network":"soc"}/><main className="page-body soc" onClick={e=>{
+ return <div className="page"><PageBar stream={stream} current={security?"security":network?"network":"soc"}/><main ref={main} className="page-body soc" onClick={e=>{
   if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   const link=e.target instanceof Element?e.target.closest("a"):null;
   if(link&&!link.closest(".section-tabs,.op-tabs")&&!link.target&&!link.hasAttribute("download")){
     const dest=link.getAttribute("href")||"";
-    if(dest!==location.hash)sectionReturn.follow(dest,tab==="Overview"?"Command center":tab);
+    if(dest!==location.hash)sectionReturn.follow(dest,tab==="Overview"?"Command center":tab==="Agents"?"Agents & sensors":tab==="Changes"?"Config changes":tab);
   }
  }}>
  <PageHeader title={security?"Security":network?"Network":"Command center"} activeTab={tab}>
@@ -112,7 +114,10 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  {tab==="Incident notebook"&&<section className="card"><h2>Incident notebook</h2>
  <p>Incident records use your existing Notes history and exports. Keep “Incident” in the title to find them here.</p>
  <div className="lab27-tools"><a href="#/notes/new?title=Incident%20-%20">New incident</a><a href="#/notes?q=Incident">Browse incidents</a></div></section>}
- {!["Incident notebook","DNS controls","Activity","Investigation lab"].includes(tab)&&<Operations s={snap} tab={tab} health={health} open={switchTab}
+ {!["Incident notebook","DNS controls","Activity","Investigation lab"].includes(tab)&&<Operations agentList={tab==="Agents"&&<>
+  {status||(!agents.length?"No enrolled agents":null)}
+   {[...agents].sort((a,b)=>Number(a.status==="active")-Number(b.status==="active")).map(a=><div key={a.id} className="soc-agent"><span>{a.id} · {a.name}</span><small>{a.lastKeepAlive?local(a.lastKeepAlive):'-'}</small><strong style={{color:a.status==="active"?"#38bfaf":"#efbd59"}}>{a.status}</strong></div>)}
+   </>} s={snap} tab={tab} health={health} open={switchTab}
    overviewStats={<>
      <a href="#/soc?tab=Infrastructure"><small><Icon name="rack" size={14}/>Running guests</small>
        <strong className={guests.length&&guests.every(g=>g.Status==="running"&&age(g.At)<15)?"good":""}>{guests.filter(g=>g.Status==="running"&&age(g.At)<15).length} / {guests.length}</strong><span>Fresh samples</span></a>
@@ -143,11 +148,7 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  {(!fs.length||fs.some(d=>d.used_pct==null||age(d.read_at)>=35))&&<p><a href="#/health/space">Disk unknown · check guest agent and health</a></p>}</>}
  </section>})}</div>
  </>}
- {tab==="Agents"&&<><h2>Wazuh agents</h2>
- <section className="card">
- {status||(!agents.length?"No enrolled agents":null)}
- {[...agents].sort((a,b)=>Number(a.status==="active")-Number(b.status==="active")).map(a=><div key={a.id} className="soc-agent"><span>{a.id} · {a.name}</span><small>{a.lastKeepAlive?local(a.lastKeepAlive):'-'}</small><strong style={{color:a.status==="active"?"#38bfaf":"#efbd59"}}>{a.status}</strong></div>)}
- </section></>}</>}
+</>}
  </main></div>
 }
 

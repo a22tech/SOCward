@@ -10,6 +10,21 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## Unreleased
+
+### Find your way from an overview to the details
+
+- The sidebar now highlights the section you are in. For example, an existing bookmark to Backups opens Health with Backups selected. Previously the same tool could appear in the sidebar and in a wider page. Saved child pages now share one sidebar entry for their section. The first matching position is kept. Settings still lets you open a tool directly or use it as your start page.
+- Map remains its own workspace. Network opens on WAN download and upload, address conflicts, mapped links and VLANs. Choose Switch ports to check interface state and load, or VLANs to follow a membership to the full port matrix. Wi-Fi, IP addresses, Internet, Domains, Floor plans and Topology are in the same row of tabs. Topology keeps the image exports.
+- Security opens on priority signals, operational health, Wazuh coverage and active agents. Use Agents & sensors for heartbeats, unmatched devices, packet trends and vulnerability counts. The training scenario and manual indicator lookup live in Investigation lab. Changes to device configuration have a separate Config changes tab, with a link to compare versions. Activity retains sampled events and alert delivery status.
+- Health opens on host CPU, memory, temperature, storage and Needs attention. Needs attention includes health warnings and running guests using at least 85% of their RAM in a fresh sample. Use the host picker for multiple nodes. Switch CPU, RAM or temperature on the performance chart to inspect individual samples. Guests shows VM and container history. Checks retains the device list and Problems only filter. Disk space, Capacity advisor, Backups, Power and Updates each have their own tab. Capacity simulations stay local.
+- The previous Command center bookmarks for Network, Wi-Fi and Topology lead into Network. Security and Health are also one click away from Command center.
+
+### Put the saved Dashboard on a TV
+
+- Open Dashboard and choose Wallboard. Previously Command center displayed a separate scrolling report. Wallboard now fits your visible Dashboard widgets to the screen and recalculates their size when the window or content changes. Exit wallboard returns to the same layout. If the browser denies fullscreen, the board fits the window.
+- Hidden panels stay hidden. A dense layout can make text smaller on a distant screen. Use Edit before starting Wallboard to choose which widgets to show. The old Wallboard bookmark now opens Dashboard, where a click starts fullscreen.
+
 ## v3.0 - 2026-12-29
 
 ### Arrange the whole dashboard

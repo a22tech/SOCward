@@ -14,15 +14,19 @@ const now = Math.floor(Date.now()/1000), iso = t => new Date(t*1000).toISOString
 const gib = 2 ** 30;
 const host = {At:iso(now), Cluster:'Proxmox',Node:'hv-01',Status:'online',CPU:.24,Mem:15*gib,MaxMem:19*gib,MaxCPU:8};
 const data = {version:'3.0', enabled:true,hosts:[host],last:now,snapshotDays:14,idleMinutes:60,
-  guests:['Wazuh','Suricata IDS','Media server','SOCward'].map((Name,i)=>({...host,Name,VMID:201+i,Status:'running',Type:i===3?'lxc':'qemu',CPU:[.18,.07,.01,.03][i],Mem:gib,MaxMem:2*gib})),
-  wazuh:{at:now,agents:['Workstation','Sensor'].map((name,i)=>({id:String(i),name,status:'active'}))},
-  index:{At:now,Alerts:1,Findings:2148},
+  guests:['Wazuh','Suricata IDS','Media server','SOCward'].map((Name,i)=>({...host,Name,VMID:201+i,Status:'running',Type:i===3?'lxc':'qemu',CPU:[.18,.07,.01,.03][i],Mem:i===0?Math.round(1.76*gib):gib,MaxMem:2*gib})),
+  wazuh:{at:now,agents:['Workstation','Sensor'].map((name,i)=>({id:'00'+(i+1),name,status:'active',lastKeepAlive:iso(now-12-i*10)}))},
+  lastTraffic:now-5,
+  index:{At:now,Alerts:1,Findings:2148,LastEvent:now-32,Vulns:{Workstation:{critical:0,high:3},Sensor:{critical:1,high:4}}},
   network:[{Name:'Gateway',Host:'gateway.example',At:now,Ports:[{Name:'wan',In:42.8,Out:6.1,Speed:1000,Up:true}]}],
   ids:{At:now,Running:true,RulesLoaded:48216,RulesFailed:0,Packets:2445781,Drops:124,LogBytes:44023435,Incidents:[1,2,3].map(i=>({Time:iso(now-i*600),Flow:String(i),Signature:i===3?'Suspicious certificate pattern':'Large ICMP payload',SID:i===3?'2026888':'1000040',Severity:2,Src:'192.0.2.10',Dst:'192.0.2.1',Category:'Sample',Proto:i===3?'TCP':'ICMP'}))},
   feed:['Firewall configuration modified','Suricata IDS started','New device discovered'].map((Text,i)=>({At:now-600*(i+1),Text})),
   pve:{At:now,HostNode:host.Node,HostTemp:54,HostLoad:[1.8,1.5,1.2]},
   series:Object.fromEntries(['hostcpu','hostram','hosttemp'].map((name,k)=>[name+'/Proxmox/hv-01',Array.from({length:145},(_,i)=>({At:now-(144-i)*600,Value:i===144?[24,79,54][k]:i===53?84.6:[26,75,49][k]+Math.sin(i*2.7)*3+Math.sin(i/4)*4}))]))
 };
+for (const [k,v] of Object.entries({'rx/Gateway/wan':42.8,'tx/Gateway/wan':6.1,pps:315,'drop-rate':.04})){
+  data.series[k]=Array.from({length:73},(_,i)=>({At:now-(72-i)*600,Value:i===72?v:v*(1+.35*Math.sin(i/3)+.2*Math.cos(i*1.6))}));
+}
 async function review(){
   const proc=spawn('./lab-out/rackward',['serve','-config',config],{stdio:['ignore','ignore','pipe']});
   let browser,page;
@@ -112,6 +116,13 @@ async function review(){
     await page.getByRole('button',{name:'Exit wallboard'}).click();
     await page.locator('.wall-screen').waitFor({state:'detached'});
     assert.deepEqual(await panels(),before);
+    await page.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true}));
+    await page.getByRole('button',{name:'Wallboard',exact:true}).click();
+    await page.getByText('Fitted to window',{exact:false}).waitFor();
+    await checkFit();
+    await page.keyboard.press('Escape');
+    await page.locator('.wall-screen').waitFor({state:'detached'});
+    await page.evaluate(()=>delete document.fullscreenEnabled);
     await page.setViewportSize({width:1908,height:912});
     async function visit(path,name,section){
       await page.goto(origin+'/#/'+path);
@@ -145,6 +156,17 @@ async function review(){
     await page.locator('.sw-plot svg').first().waitFor();
     await page.setViewportSize({width:390,height:844});
     const phone=await capture('phone');
+    for(const section of ['network','health','security']){
+      await page.goto(origin+'/#/'+section);
+      const tabs=page.locator('.section-tabs[aria-label="'+section+' pages"]');
+      await tabs.getByText('Overview',{exact:true}).waitFor();
+      await page.waitForTimeout(300);
+      assert.equal((await capture(section+'-phone')).overflow,0,section+' phone overflow');
+      await tabs.locator('a').nth(1).click();
+      await page.waitForFunction(()=>document.querySelector('.section-tabs a[aria-current=page]')?.innerText!=='Overview' && !!document.querySelector('.section-tabs a[aria-current=page]'));
+    }
+    await page.goto(origin+'/#/home');
+    await page.locator('.sw-plot svg').first().waitFor();
     await page.setViewportSize({width:1440,height:900});
     await page.emulateMedia({colorScheme:'light'});
     const light=await capture('light');

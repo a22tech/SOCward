@@ -772,6 +772,7 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
   // "/" focuses the search; with quick launch (M36), typing anywhere starts it.
   useEffect(() => {
     const k = (e: globalThis.KeyboardEvent) => {
+      if(wall.active)return;
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
       if (e.key === "/") {
@@ -785,7 +786,7 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [quick, edit]);
+  }, [quick, edit, wall.active]);
 
   const addrShown = addressesShown(addrPref, look.show_address);
   const toggleAddr = () => {
