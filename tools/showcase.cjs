@@ -50,7 +50,6 @@ async function showcase(page, data, origin) {
     await page.evaluate(()=>document.fonts.ready);
     await page.waitForTimeout(650);
     const png=await page.screenshot({path:'ui-checks/showcase-'+name+'.png',animations:'disabled'});
-    if(name==='map') for(const chunk of png.toString('base64').match(/.{1,4096}/g)) console.log('PNG-'+name+' '+chunk);
     console.log('SHOWCASE',name,png.length);
   };
   await page.goto(origin+'/#/home');
@@ -80,6 +79,5 @@ async function showcase(page, data, origin) {
   await page.waitForTimeout(1100);
   await page.locator('.react-flow__controls-zoomout').click();
   await shoot('map');
-
 }
 module.exports=showcase;

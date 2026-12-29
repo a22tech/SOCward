@@ -32,6 +32,10 @@ After approval, install with --binary, verify the version, service and
 and rollback steps. If you have no host access, give me commands instead.
 ```
 
+## What's new in v3.1.1
+
+**Using DNS controls?** [Update SOCward](LAB.md#updating), then [update the OpenWrt helper](deploy/DNS.md#updating-an-existing-router-helper) before your next block or unblock. The new helper requests a reload, checks local DNS availability and releases its lock after an interrupted request. Keep your existing account and certificate. [Read the changelog](CHANGELOG.md).
+
 ## What's new in v3.1
 
 - **Network, Health and Security** open with focused summaries. Use the tabs below each heading for the full tools. Map stays separate. [See the installed interface](docs/sections-review/README.md).
@@ -58,29 +62,29 @@ Prefer to run it locally? [Download SOCward-demo.html](https://github.com/a22tec
 
 ## Showcases
 
-The screenshots and tour show the previous interface. [Open the v3 demo](https://a22te.ch/socward) for the current examples.
+These screenshots come from the installed **SOCward v3.1.1** Linux build in Chrome. The lab devices, alerts and DNS actions are fictional. [See how the screenshots are captured](tools/showcase.cjs).
 
-![Orion Lab dashboard in the earlier demo](docs/showcase/dashboard.png)
+![Dashboard with daily briefing, priority signals, recent activity and Proxmox history](docs/showcase/dashboard.png)
 
 ### Why did a guest phone trigger an alert?
 
 ![Suricata investigation linking a guest phone to a DNS query, TLS connection and Wazuh finding](docs/showcase/alert.png)
 
-Open **Security** and select **Suspicious certificate pattern**. The phone queried `training.example.org` and used the same name in a TLS connection. Check the six observations and the related Wazuh finding before deciding whether the device needs further investigation.
+Open **Security → Investigate** and choose **Investigate** on the suspicious certificate alert. The phone queried `training.example.org` and used the same name in a TLS connection. Check the six observations and the related Wazuh finding before deciding whether the device needs further investigation.
 
 ### Did the DNS block take effect?
 
-![Notifications showing a confirmed dnsmasq block, a disk warning and a router configuration change](docs/showcase/notifications.png)
+![Notifications showing a saved DNS rule and a responsive router, a disk warning and a router configuration change](docs/showcase/notifications.png)
 
-In the demo, open **DNS controls**, choose **Block domain** and confirm `training.example.org`. Open **Notifications** and select the new message to return to the simulated rule. Marking the notification as read leaves the rule in place.
+Select the DNS notification to return to **Security → DNS controls**. Marking it as read leaves the rule in place.
 
-On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a separate restricted account. A success notification confirms a saved rule. Verify the DNS response separately on a client using that resolver. If the result is uncertain, check the router before retrying.
+On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a restricted account. “Router DNS responding” means the router answered a local query after applying the rule. Verify the target domain separately on a client using that resolver. If the result is uncertain, check the router before retrying.
 
 ### What would go offline if the switch went down?
 
 ![Network map connecting an OpenWrt router to a Cisco switch, an access point, a Proxmox host and a desktop](docs/showcase/map.png)
 
-Open **Map** and trace links from **CORE-01**. The access point, Studio PC and Proxmox host share that switch. The host also runs the lab’s monitoring tools. Use **Topology** to include planned devices and export a diagram as SVG or PNG.
+Open **Map** and trace links from **CORE-01**. The access point, Studio PC and Proxmox host share that switch. The host also runs the lab’s monitoring tools. Use **Network → Topology** to include planned devices and export a diagram as SVG or PNG.
 
 ### Can the Wazuh VM use another 2 GiB?
 
