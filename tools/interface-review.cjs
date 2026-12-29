@@ -210,6 +210,8 @@ async function review(){
     await page.locator('.sw-plot svg').first().waitFor();
     await page.setViewportSize({width:1440,height:900});
     await page.emulateMedia({colorScheme:'light'});
+    // Chrome dispatches the matchMedia change after emulateMedia resolves.
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
     const light=await capture('light');
     assert.equal(light.shell,'none');
     await page.evaluate(()=>localStorage.setItem('rackward.theme','dark'));
