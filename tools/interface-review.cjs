@@ -165,8 +165,12 @@ async function review(){
     await page.goto(origin+'/#/security?tab=DNS%20controls');
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('summary').filter({hasText:'OpenWrt DNS controls'}).first().click();
-    const domain='training.example.org';
-    await page.getByLabel('DNS domain',{exact:true}).fill(domain);
+    // Reserved example domains are only valid in the training simulation.
+    const input=page.getByLabel('DNS domain',{exact:true});
+    await input.fill('training.example.org');
+    assert.equal(await page.getByLabel('Confirm DNS domain',{exact:true}).count(),0);
+    const domain='dns-ui-fixture.socward-lab.org';
+    await input.fill(domain);
     for(const operation of ['block','unblock']){
       await page.getByLabel('DNS action',{exact:true}).selectOption(operation);
       const submit=page.getByRole('button',{name:'Confirm '+operation,exact:true});
