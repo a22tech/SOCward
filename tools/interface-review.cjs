@@ -13,7 +13,7 @@ fs.writeFileSync(config, 'server:\n  listen: "127.0.0.1:18780"\n  auth: password
 const now = Math.floor(Date.now()/1000), iso = t => new Date(t*1000).toISOString();
 const gib = 2 ** 30;
 const host = {At:iso(now), Cluster:'Proxmox',Node:'hv-01',Status:'online',CPU:.24,Mem:15*gib,MaxMem:19*gib,MaxCPU:8};
-const data = {version:'3.1', enabled:true,hosts:[host],last:now,snapshotDays:14,idleMinutes:60,
+const data = {version:'3.1.1', enabled:true,hosts:[host],last:now,snapshotDays:14,idleMinutes:60,
   guests:['Wazuh','Suricata IDS','Media server','SOCward'].map((Name,i)=>({...host,Name,VMID:201+i,Status:'running',Type:i===3?'lxc':'qemu',CPU:[.18,.07,.01,.03][i],Mem:i===0?Math.round(1.76*gib):gib,MaxMem:2*gib})),
   wazuh:{at:now,agents:['Workstation','Sensor'].map((name,i)=>({id:'00'+(i+1),name,status:'active',lastKeepAlive:iso(now-12-i*10)}))},
   lastTraffic:now-5,
@@ -225,6 +225,7 @@ async function review(){
     assert.equal(first.outline,dark.outline);
     assert.equal(first.overflow,0);
     assert.equal(phone.overflow,0);
+    await require('./showcase.cjs')(page,data,origin);
     assert.equal(errors.length,0);
   } catch(e) {
     if(page) {
