@@ -5,6 +5,7 @@ import { App } from "./App";
 import { stackTablesOnPhones } from "./phoneTables";
 import "./styles.css";
 import "./socward.css";
+import "./workspace.css";
 import "./uiSize"; // a chosen UI size, before the first paint
 
 stackTablesOnPhones();

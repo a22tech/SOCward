@@ -45,7 +45,7 @@ export function Plot({points,label,hours,temperature=false}:{points:Point[];labe
  const [chosen,set]=useState<{at:number;hours:number;locked:boolean}>();
  const end=Date.now()/1000,span=hours*3600,start=end-span;
  const p=timeline(points,end,hours);
- if(p.length<2)return <small>{label} · collecting samples</small>;
+ if(p.length<2)return <small className="sw-collecting">{label} · collecting samples</small>;
  const peak=p.reduce((best,v)=>v.Value>best.Value?v:best);
  const low=temperature?Math.min(0,...p.map(x=>x.Value)):0;
  const high=Math.max(100,peak.Value);
@@ -63,7 +63,7 @@ export function Plot({points,label,hours,temperature=false}:{points:Point[];labe
    const at=p[nearest(p,start+(cx-b.left)/b.width*span)]!.At;
    set(old=>old?.at===at&&old.locked===locked&&old.hours===hours?old:{at,hours,locked});
  }
- return <div className="sw-plot">
+ return <div className="sw-plot" data-series={label}>
  <div><small>{label}</small><button type="button" aria-label={"Show "+label+" peak"} onClick={()=>set({at:peak.At,hours,locked:true})}>Peak {fmt(peak.Value)}</button></div>
  <output>{readout}</output>
  <svg viewBox="0 0 300 52" width="100%" role="slider" tabIndex={0} aria-label={label+" history"} aria-valuemin={0} aria-valuemax={p.length-1} aria-valuenow={index} aria-valuetext={readout}
@@ -79,9 +79,9 @@ export function Plot({points,label,hours,temperature=false}:{points:Point[];labe
  }}>
  <title>Move to inspect · press to pin · arrows to step · Escape to reset</title>
  <path d="M0 3H300 M0 26H300 M0 49H300" stroke="#8595ac38"/>
- <path d={line} stroke={temperature?"var(--accent)":"#35c7ac"} strokeWidth="1.6" fill="none"/>
+ <path d={line} stroke={temperature?"var(--accent)":label==="CPU"?"var(--chart-cpu,#4b9ae5)":"var(--chart-ram,#20ae98)"} strokeWidth="1.6" fill="none"/>
  <path d={"M"+x(point)+" 0v52"} stroke="currentColor" opacity=".45" strokeDasharray="2 2"/>
- <circle cx={x(point)} cy={y(point)} r="3" fill="var(--accent)" stroke="var(--panel)"/></svg>
+ <circle cx={x(point)} cy={y(point)} r="3" fill={temperature?"var(--accent)":label==="CPU"?"var(--chart-cpu,#4b9ae5)":"var(--chart-ram,#20ae98)"} stroke="var(--panel)"/></svg>
  <small>{local(p[0]!.At)} → {local(p[p.length-1]!.At)}</small></div>
 }
 export function History({s,id,fs}:{s:Insights;id:string;fs:HealthDTO[]}){

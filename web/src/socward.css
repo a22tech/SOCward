@@ -2,7 +2,7 @@
 :root{--accent:#4334eb;--accent-soft:#efedff;--edge-fast:#6558ff;--side-bg:#080e1c;--side-ink:#eef1f7;--side-muted:#a3adbe;--side-active:#211d42;--side-active-ink:#e6e2ff;--side-line:#ffffff14;--sw-mark:#4334eb}
 :root[data-theme=dark]{--bg:#070b17;--panel:#0e1426;--panel-2:#080e1c;--ink:#eef1f7;--ink-2:#d5d9e3;--muted:#a3adbe;--line:#232a41;--line-strong:#34395a;--accent:#a49bff;--accent-ink:#070b17;--accent-soft:#211d42;--chip:#211d42;--hover:#191d36;--node-bg:#0e1426;--node-border:#34395a;--sw-mark:#a49bff;--side-bg:#080e1c;--side-ink:#eef1f7;--side-muted:#a3adbe;--side-active:#211d42;--side-active-ink:#e6e2ff}
 body{font-family:Arial,Helvetica,sans-serif}
-.page-body.soc{background:radial-gradient(at 85% 20%,rgba(67,52,235,.15),transparent 40%),var(--bg)}
+
 .brand .logo{width:30px;height:30px;flex-shrink:0}
 .brand .brand-name{letter-spacing:-.05em;font-weight:750}
 .brand-name:after{content:".";color:#a49bff}
@@ -30,7 +30,7 @@ body{font-family:Arial,Helvetica,sans-serif}
 /* v2.7 — keep layout geometry on the live map and rack. */
 :root[data-theme=dark]{--bg:#080d19;--panel:#10182a;--panel-2:#0b1120;--accent:#b1a3ff;--line:#26304a;--side-active:#272346;--side-bg:#0b1120}
 .page-body:not(.media),.sidebar{font-family:"Segoe UI",system-ui,sans-serif}
-.page-body.soc{background:var(--bg)}
+
 .page-body.soc .card,.lab27 .card{border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:18px;min-width:0}
 .page-body.soc .op-tabs{gap:6px;align-items:center}
 .page-body.soc .op-tabs a{padding:7px 12px;color:var(--accent);text-decoration:none}
@@ -61,21 +61,11 @@ body{font-family:Arial,Helvetica,sans-serif}
 .lab27 [role=alert]{color:var(--bad,#ed886e);background:var(--panel);padding:6px}
 @media(max-width:600px){.lab27-nodes{grid-template-columns:repeat(2,minmax(0,1fr))}.lab27-nodes button{padding:9px}.lab27 .card{padding:12px}}
 
-/* v3 · preserve physical faceplate dimensions, cable paths and hit areas. */
-:root[data-theme=dark] .page-body:is(.home,.soc,.health),:root[data-theme=dark] .page-body:has(.lab27){
- background:radial-gradient(ellipse at 90% 0%,#4c357552,transparent 58%),radial-gradient(ellipse at 20% 85%,#20477a3b,transparent 56%),var(--bg);
-}
-:root[data-theme=dark] .sidebar{background:linear-gradient(155deg,#141831,#090f20 54%)}
-:root[data-theme=dark] :is(.lab27,.page-body.soc,.home) .card:not(.lab27-plan),:root[data-theme=dark] .node:not(.sel,.st-down){
+/* Keep the wallboard and the map's measured geometry independent of the reading column. */
+:root[data-theme=dark] .node:not(.sel,.st-down) {
  background-image:linear-gradient(135deg,#878fff17,transparent 68%),linear-gradient(180deg,#17223bd4,#11182edb);
  border-color:#c5ccff29;
 }
-:root[data-theme=dark] .lab27 .card,:root[data-theme=dark] .page-body.soc .card{
- border-radius:20px;box-shadow:inset 0 1px #fff1,0 6px 21px #01051928;
-}
-:root[data-theme=dark] .lab27-stats>:is(a,div){background-color:#080f2157}
-:root[data-theme=dark] .home-editbar{background-color:#141b32f0;border-radius:17px}
-@media (prefers-reduced-transparency:no-preference){.home-editbar{backdrop-filter:blur(14px)}}
 .sw-board{display:flex;flex-flow:row wrap;gap:16px;align-items:stretch;margin-block:16px}
 .sw-board .board-block{min-width:0;flex-grow:1;margin:0;display:flex;flex-direction:column;gap:8px;scroll-margin-block:110px 20px}
 .sw-board .board-body{flex:1;min-width:0;overflow-wrap:anywhere}

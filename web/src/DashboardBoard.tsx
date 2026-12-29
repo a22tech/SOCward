@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type ReactNode,type PointerEvent} from "react"
 import {initialBoard,parseBoard,reorder,type BoardState} from "./dashboardModel";
 
 export type Block={id:string; title:string; body:ReactNode; width?:number; app?:boolean; optional?:boolean};
-export type HomeBlocks={keyName:string;edit:boolean;info:ReactNode;apps:(split:boolean)=>ReactNode;groups:Block[];compact:boolean;toggle:ReactNode};
+export type HomeBlocks={keyName:string;edit:boolean;info:ReactNode;apps:(split:boolean)=>ReactNode;groups:Block[];compact:boolean};
 
 export function DashboardBoard({home,blocks}:{home:HomeBlocks;blocks:Block[]}){
  const {keyName,edit}=home;
@@ -49,7 +49,7 @@ export function DashboardBoard({home,blocks}:{home:HomeBlocks;blocks:Block[]}){
      const p=active.current;
      const root=board.current;
      if(!root||!p)return;
-     const scroller=root.closest(".page-body");
+     const scroller=root.closest(".content");
      if(scroller){
       const r=scroller.getBoundingClientRect();
       if(p.y<r.top+90)scroller.scrollTop-=10;
@@ -78,7 +78,7 @@ export function DashboardBoard({home,blocks}:{home:HomeBlocks;blocks:Block[]}){
   <button type="button" disabled={!undo.length} onClick={()=>save(undo[undo.length-1]!,true)}>Undo panel change</button>
   <button type="button" onClick={()=>save(initialBoard())}>Reset panels</button>
   {!!hidden.length&&<details><summary>Add hidden panels ({hidden.length})</summary><div className="lab27-tools">{hidden.map(b=><button type="button" key={b.id} onClick={()=>save({...prefs,hidden:prefs.hidden.filter(id=>id!==b.id)})}>+ {b.title}</button>)}</div></details>}
- </div>:home.toggle}
+ </div>:null}
  {warning&&<p role="status">Panel changes are available only for this session.</p>}
  <div className={"sw-board"+(edit?" arranging":"")} ref={board}>
  {visible.map((b,i)=>{

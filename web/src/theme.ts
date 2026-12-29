@@ -12,14 +12,20 @@ function saved(): Theme {
   }
 }
 
+// Keep the saved choice as "auto" while exposing the resolved palette to CSS.
+// A manual selection takes precedence over subsequent system changes.
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+let choice = saved();
 function apply(t: Theme) {
-  const el = document.documentElement;
-  if (t === "auto") delete el.dataset.theme;
-  else el.dataset.theme = t;
+  choice = t;
+  document.documentElement.dataset.theme = t === "auto"
+    ? (systemDark.matches ? "dark" : "light")
+    : t;
 }
-
-// Before first paint, so a saved theme doesn't flash.
-apply(saved());
+systemDark.addEventListener("change", () => {
+  if (choice === "auto") apply(choice);
+});
+apply(choice);
 
 export function useTheme(): [Theme, (t: Theme) => void] {
   const [theme, setTheme] = useState(saved);

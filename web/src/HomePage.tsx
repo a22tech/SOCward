@@ -517,6 +517,15 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
   // screenshot or a screen others see (decision 0104).
   const [addrPref, setAddrPref] = useState<AddressPref>(() => addressPref(load(addressKey)));
   const [edit, setEdit] = useState(false);
+  const [appsOnly, setAppsOnly] = useState(() => {
+    try { return localStorage.getItem("socward:briefing-hidden") === "yes"; }
+    catch { return false; }
+  });
+  function toggleApps() {
+    setAppsOnly(!appsOnly);
+    try { localStorage.setItem("socward:briefing-hidden", appsOnly ? "no" : "yes"); }
+    catch { /* This session only. */ }
+  }
   const [attnOpen, setAttnOpen] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -1638,7 +1647,7 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
       id:"group:"+g.name,title:g.name,app:true,width:groupWidth(g.name)||6,
       body:<div className="home-flow"><div className="home-row" style={{"--row":"minmax(0,1fr)"} as React.CSSProperties}>{groupSection(g,"groups",i,"y")}</div></div>
     }));
-    return <LabOverview dashboard board={{keyName,edit,info,apps,groups:sections}}/>;
+    return <LabOverview dashboard board={{keyName,edit,info,apps,groups:sections,compact:appsOnly}}/>;
   }
   const s = data?.summary;
   const apps = shown.filter((t) => t.kind !== "card").length;
@@ -1652,6 +1661,11 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
         ${drag ? `dnd-dragging dnd-dragging-${drag.kind}` : ""}`} style={cardVars.style}>
         <PageHeader
           title={look.title || "Dashboard"}
+          search={<label className="home-search">
+            <Icon name="search" size={16} />
+            <input ref={search} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onSearchKey}
+              placeholder={quick && !edit ? "Type to search  /" : "Search apps  /"} aria-label="Search apps and bookmarks" />
+          </label>}
           sub={
             s && (
               <>
@@ -1687,11 +1701,11 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
             )
           }
         >
-          <label className="home-search">
-            <Icon name="search" size={16} />
-            <input ref={search} type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onSearchKey}
-              placeholder={quick && !edit ? "Type to search  /" : "Search apps  /"} aria-label="Search apps and bookmarks" />
-          </label>
+          {boardUser !== undefined && layout === undefined && !q && !edit && (
+            <button type="button" aria-pressed={appsOnly} onClick={toggleApps}>
+              {appsOnly ? "Show dashboard" : "Applications only"}
+            </button>
+          )}
           {data && <LayoutPicker layouts={data.layouts} value={data.layout} onPick={pickLayout} />}
           <span className="seg" role="group" aria-label="Group by">
             <button aria-pressed={by === "category"} onClick={() => pickGroup("category")}>
@@ -1710,7 +1724,7 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
             <Icon name={addrShown ? "eyeOff" : "eye"} size={15} /> {addrShown ? "Hide IPs" : "Show IPs"}
           </button>
           {!edit && (
-            <button onClick={() => setEdit(true)} title="Arrange and change Home: drag cards, groups and bookmarks, add widgets, set the look">
+            <button className="primary" onClick={() => setEdit(true)} title="Arrange and change Home: drag cards, groups and bookmarks, add widgets, set the look">
               <Icon name="edit" size={15} /> Edit
             </button>
           )}

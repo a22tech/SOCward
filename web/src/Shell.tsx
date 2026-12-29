@@ -9,7 +9,8 @@ import { Icon, Logo } from "./Icons";
 import { href, sectionReturn, type Route } from "./route";
 import { progressOf, useSetupState } from "./setup";
 import { useAbout, versionLabel } from "./AboutPage";
-import type { NavPage } from "./pages";
+import { pageInfo, type NavPage } from "./pages";
+import { createPortal } from "react-dom";
 import { SideTabs } from "./SideTabs";
 import { StartPageButton } from "./StartPageButton";
 import { TopBanner } from "./UpdateNotice";
@@ -21,6 +22,7 @@ type Live = "" | "live" | "connecting" | "reconnecting";
 const LiveContext = createContext<(s: Live) => void>(() => undefined);
 /** The page being shown, for its header's start-page button. */
 const PageContext = createContext<string>("");
+const WorkspaceSlot = createContext<HTMLDivElement | null>(null);
 
 /** Report this page's stream state to the sidebar. */
 export function useShellLive(stream: string | undefined) {
@@ -66,6 +68,7 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
   children: ReactNode;
 }) {
   const narrow = useMedia(DRAWER);
+  const [workspace, setWorkspace] = useState<HTMLDivElement | null>(null);
   const [live, setLive] = useState<Live>("");
   const [slim, setSlim] = useState(() => load("rackward.nav") === "slim");
   const [open, setOpen] = useState(false); // the drawer, on narrow screens
@@ -215,7 +218,10 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
           <div className="content">
             {!showing && <TopBanner />}
             {/* The page itself, not the entry it lights up: a device page isn't the map. */}
-            <PageContext.Provider value={page}>{children}</PageContext.Provider>
+            {!narrow && !showing && <div ref={setWorkspace} className="workspace-slot" />}
+            <WorkspaceSlot.Provider value={narrow || showing ? null : workspace}>
+              <PageContext.Provider value={page}>{children}</PageContext.Provider>
+            </WorkspaceSlot.Provider>
           </div>
         </div>
       </BackdropProvider>
@@ -225,15 +231,26 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
 
 /** A page's title row: heading, a short summary and its actions. Pages worth
  *  opening SOCward on also get "Make this my start page" here. */
-export function PageHeader({ title, sub, className = "", children }: {
+export function PageHeader({ title, sub, className = "", search, children }: {
   title: ReactNode;
   sub?: ReactNode;
+  search?: ReactNode;
   className?: string;
   children?: ReactNode;
 }) {
   const current = useContext(PageContext);
+  const slot = useContext(WorkspaceSlot);
+  const pageName = pageInfo(current)?.label ?? (current === "settings" ? "Settings" : current === "device" ? "Device" : "SOCward");
+  const start = <StartPageButton page={current as NavPage} />;
   const label=sectionReturn.label();
   return (
+    <>
+    {slot && createPortal(
+      <div className="workspace-bar">
+        <a href="#/home">Home lab</a><span aria-hidden="true">/</span><strong>{pageName}</strong>
+        <div className="workspace-actions">{search}{start}</div>
+      </div>, slot
+    )}
     <header className={`dev-head ${className}`}>
       <div className="dev-head-text">
         {label&&current!=="soc"&&<button type="button" className="sw-return" onClick={()=>history.back()}><span aria-hidden="true">&larr;</span> Back to {label}</button>}
@@ -241,9 +258,11 @@ export function PageHeader({ title, sub, className = "", children }: {
         {sub && <div className="muted dev-head-sub">{sub}</div>}
       </div>
       <div className="dev-head-actions">
+        {!slot && search}
         {children}
-        <StartPageButton page={current as NavPage} />
+        {!slot && start}
       </div>
     </header>
+    </>
   );
 }
