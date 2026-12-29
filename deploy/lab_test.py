@@ -19,6 +19,16 @@ class TestLab(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(reason, result.stderr)
 
+    def test_install_guide_shell_examples(self):
+        guide = (Path(__file__).resolve().parents[1] / 'LAB.md').read_text(encoding='utf-8')
+        examples = guide.split('```bash\n')[1:]
+        self.assertTrue(examples)
+        for block in examples:
+            code, fence, _ = block.partition('\n```')
+            self.assertTrue(fence)
+            with self.subTest(first_line=code.splitlines()[0]):
+                subprocess.run(['bash', '-n'], input=code, text=True, check=True)
+
     def test_wazuh(self):
         def read(url,auth,*args,**kwargs):
             if 'authenticate' in url:
