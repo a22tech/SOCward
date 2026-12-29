@@ -1,3 +1,4 @@
+import {dnsTitle} from "./notices";
 import {useState} from "react";
 import type {Snapshot} from "./SOCPage";
 import {lookupKind} from "./triage";
@@ -13,12 +14,12 @@ export function DNSControl({s,initial}:{s:Snapshot;initial:string}){
    const r=await fetch("/api/soc/dns",{method:"POST",headers:{"X-Lab-Action":"dns","Content-Type":"application/json"},body:JSON.stringify({Domain:domain,Operation:operation,Confirm:confirm})});
    if(!r.ok)throw Error();
    const data=await r.json();
-   show(operation+" / "+domain+" / "+data.Result+". Check the resolver and refresh Documentation.");
+   show(domain+" · "+dnsTitle({Operation:operation,Result:data.Result})+". Check the domain on a client using this resolver.");
   }catch{show("Request failed or outcome unknown. Verify the router before retrying.")}
   finally{type("");wait(false);window.dispatchEvent(new Event("socward:dns-change"))}
  }
  return <details><summary>OpenWrt DNS controls &middot; {s.dnsEnabled?"Configured":"Disabled"}</summary>
- <p>Uses the configured dnsmasq resolver. A block covers this domain and all its subdomains. A restart can briefly interrupt DNS. Unblock only removes SOCward-managed entries.</p>
+ <p>Uses the configured dnsmasq resolver. A block covers this domain and all its subdomains. The v3.1.1 router helper reloads DNS and checks a local answer. Update older helpers before use. Unblock only removes SOCward-managed entries.</p>
  {!s.dnsEnabled&&<p>Read-only mode. Configure the separate OpenWrt DNS account using deploy/DNS.md to enable changes.</p>}
  {s.dnsEnabled&&!trusted&&<p>Read-only on this connection. Use your local network or HTTPS to change DNS.</p>}
  <div className="lab-tools">

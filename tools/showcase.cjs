@@ -36,7 +36,7 @@ async function showcase(page, data, origin) {
   data.guests.forEach((g,i)=>Object.assign(g,{MaxMem:[8,4,2,2][i]*gib,MaxCPU:[4,2,1,1][i],MaxDisk:[96,128,64,16][i]*gib}));
   data.dnsLocal=true;
   data.dnsEnabled=true;
-  data.dnsAudit=[{At:iso(60),Domain:domain,Operation:'block',User:'reviewer',Result:'added'}];
+  data.dnsAudit=[{At:iso(60),Domain:domain,Operation:'block',User:'reviewer',Result:'added_ready'}];
   data.feed=[{Text:'Suricata IDS · log disk at 86%',Kind:'disk',At:now-420},{Text:'OpenWrt · firewall configuration changed',Kind:'config',At:now-800},{Text:'Guest phone joined Orion Wi-Fi',Kind:'network',At:now-2100}];
   await page.route('**/api/soc/status?notifications=1',r=>r.fulfill({json:{dns:data.dnsAudit,feed:data.feed}}));
   await page.setViewportSize({width:1600,height:1000});

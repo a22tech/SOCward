@@ -179,7 +179,7 @@ async function review(){
       assert.ok(await submit.isDisabled());
       await confirm.fill(domain);
       await submit.click();
-      await page.getByText(operation+' / '+domain+' / simulated.',{exact:false}).first().waitFor();
+      await page.getByText(domain+' · DNS '+operation+' · simulated.',{exact:false}).first().waitFor();
     }
     assert.deepEqual(changes,['block','unblock'].map(Operation=>['POST','dns',{Domain:domain,Operation,Confirm:domain}]));
     data.dnsLocal=false;

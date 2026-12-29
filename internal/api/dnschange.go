@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -90,11 +91,20 @@ func routerChange(ctx context.Context, c dnsConfig, q dnsRequest) string {
 		req.Header.Set("Content-Type", "application/json")
 		r, err := client.Do(req)
 		if err != nil {
+			if errors.Is(err, context.DeadlineExceeded) {
+				return "", "timeout"
+			}
 			return "", ""
 		}
 		defer r.Body.Close()
 		var reply struct{ Result []json.RawMessage }
-		if r.StatusCode != 200 || json.NewDecoder(io.LimitReader(r.Body, 32768)).Decode(&reply) != nil || len(reply.Result) != 2 || string(reply.Result[0]) != "0" {
+		if r.StatusCode != 200 || json.NewDecoder(io.LimitReader(r.Body, 32768)).Decode(&reply) != nil || len(reply.Result) == 0 {
+			return "", ""
+		}
+		if string(reply.Result[0]) == "7" { // UBUS_STATUS_TIMEOUT
+			return "", "timeout"
+		}
+		if len(reply.Result) != 2 || string(reply.Result[0]) != "0" {
 			return "", ""
 		}
 		var result struct {
@@ -106,13 +116,45 @@ func routerChange(ctx context.Context, c dnsConfig, q dnsRequest) string {
 		}
 		return result.Session, result.Status
 	}
-	session, _ := call(strings.Repeat("0", 32), "session", "login", map[string]string{"username": c.User, "password": c.Password})
+	session, login := call(strings.Repeat("0", 32), "session", "login", map[string]string{"username": c.User, "password": c.Password})
+	if login == "timeout" || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return "Login timed out - no change requested"
+	}
 	if len(session) != 32 {
 		return "Login or certificate check failed"
 	}
 	_, status := call(session, "socward.dns", q.Operation, map[string]string{"domain": q.Domain})
+	return dnsOutcome(q.Operation, status, ctx.Err())
+}
+
+func dnsOutcome(operation, status string, err error) string {
+	if status == "timeout" || errors.Is(err, context.DeadlineExceeded) {
+		return "Timed out - check DNS and saved rules before retrying"
+	}
 	switch status {
-	case "added", "removed", "existing", "unmanaged", "pending", "limit", "busy", "conflict", "reverted":
+	case "added", "added_ready":
+		if operation == "block" {
+			return status
+		}
+	case "removed", "removed_ready":
+		if operation == "unblock" {
+			return status
+		}
+	case "unavailable":
+		return "Local DNS check failed before change - nothing written"
+	case "missing_lock":
+		return "OpenWrt needs flock - nothing written"
+	case "busy":
+		return "Router busy - no new change made"
+	case "pending":
+		return "Pending DHCP edits - check saved rules on router"
+	case "conflict":
+		return "Configuration conflict - verify saved rules on router"
+	case "reverted":
+		return "Apply failed - previous rule restored"
+	case "recovery_failed":
+		return "Recovery failed - check dnsmasq and saved rules now"
+	case "existing", "unmanaged", "limit":
 		return status
 	}
 	return "Unknown outcome - verify on router"
@@ -163,7 +205,9 @@ func dnsChange(w http.ResponseWriter, r *http.Request, user string, nearby bool)
 		dnsError(w, 500, "Cannot record change")
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	// Allow the router's 30-second RPC deadline to report a result. A closed
+	// browser must not abandon the audit of an already accepted action.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 40*time.Second)
 	defer cancel()
 	rows[0].Result = routerChange(ctx, c, q)
 	if socSave(auditFile, rows) != nil {

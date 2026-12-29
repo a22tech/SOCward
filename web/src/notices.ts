@@ -19,7 +19,9 @@ function marker(key: string) {
   return (n >>> 0).toString(36);
 }
 
-function dnsTitle(row: Audit) {
+export function dnsTitle(row: Pick<Audit, "Operation" | "Result">) {
+  if (row.Operation === "block" && row.Result === "added_ready") return "DNS rule added · router DNS responding";
+  if (row.Operation === "unblock" && row.Result === "removed_ready") return "DNS rule removed · router DNS responding";
   if (row.Operation === "block" && row.Result === "added") return "DNS rule added · resolution unverified";
   if (row.Operation === "unblock" && row.Result === "removed") return "DNS rule removed · resolution unverified";
   if (row.Result === "existing") return "DNS rule already exists";

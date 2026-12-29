@@ -1,6 +1,8 @@
 package api
 
 import (
+	"context"
+	"strings"
 	"net/http/httptest"
 	"testing"
 )
@@ -41,5 +43,28 @@ func TestDNSSession(t *testing.T) {
 				t.Fatalf("allowed = %t, want %t", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestDNSOutcome(t *testing.T) {
+	for _, tc := range []struct {
+		op, status string
+		err        error
+		want       string
+	}{
+		{"block", "added_ready", nil, "added_ready"},
+		{"unblock", "removed_ready", nil, "removed_ready"},
+		{"unblock", "added_ready", nil, "Unknown"},
+		{"block", "", context.DeadlineExceeded, "Timed out"},
+		{"block", "timeout", nil, "Timed out"},
+		{"block", "unavailable", nil, "nothing written"},
+		{"block", "busy", nil, "Router busy"},
+		{"block", "reverted", nil, "previous rule restored"},
+		{"block", "recovery_failed", nil, "Recovery failed"},
+		{"block", "unexpected", nil, "Unknown"},
+	} {
+		if got := dnsOutcome(tc.op, tc.status, tc.err); !strings.Contains(got, tc.want) {
+			t.Errorf("%s %q = %s, want %s", tc.op, tc.status, got, tc.want)
+		}
 	}
 }

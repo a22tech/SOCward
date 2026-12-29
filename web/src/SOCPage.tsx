@@ -1,3 +1,4 @@
+import {dnsTitle} from "./notices";
 import {capacityStats,freshAt} from "./evidence";
 import {sectionReturn} from "./route";
 import {pages} from "./pages";
@@ -108,7 +109,7 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  {tab==="DNS controls"&&<section className="card"><h2>DNS controls</h2>
  <DNSControl s={snap} initial="" />
  <h3>Recent DNS changes</h3>
- {snap.dnsAudit?.map((row,i)=><div className="soc-agent" key={i}><span>{local(row.At)} · {row.User}</span><b>{row.Operation} · {row.Domain}</b><span>{row.Result}</span></div>)}
+ {snap.dnsAudit?.map((row,i)=><div className="soc-agent" key={i}><span>{local(row.At)} · {row.User}</span><b>{row.Operation} · {row.Domain}</b><span>{dnsTitle(row)}</span></div>)}
  {snap.dnsAuditError?<p role="alert">DNS audit history unavailable.</p>:!snap.dnsAudit?.length&&<p>No recorded DNS changes.</p>}</section>}
  {tab==="Activity"&&<Activity s={snap}/>}
  {tab==="Incident notebook"&&<section className="card"><h2>Incident notebook</h2>

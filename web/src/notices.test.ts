@@ -30,3 +30,9 @@ it("keeps distinct observations in one second and ignores duplicate IDs",()=>{
  expect(items.length).toBe(2);
  expect(items[0]!.href).toBe("#/map");
 });
+
+it("distinguishes a responsive router from a client-side domain test",()=>{
+  const row = {At:"2026-01-02T00:00:00Z", Domain:"test.example.org", Operation:"block",Result:"added_ready"};
+  expect(notices({dns:[row]})[0]!.title).toBe("DNS rule added · router DNS responding · test.example.org");
+  expect(notices({dns:[{...row,Operation:"unblock",Result:"removed_ready"}]})[0]!.title).toContain("removed · router DNS responding");
+});

@@ -14,8 +14,12 @@ d=$(jsonfilter -e '@.domain') || exit 1
 case "$d" in ''|*[!a-z0-9.-]*|.*|*.|*..*|*.local|*.lan|*.internal|*.arpa|*.home) exit 1;; esac
 [ "${#d}" -le 253 ] || exit 1
 printf '%s\n' "$d" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$' || exit 1
-L=/tmp/socward-dns.lock
-mkdir "$L" || reply busy
+# Kernel lock survives contention but releases after the last holder exits.
+# Never reuse a killed writer's staged changes or unlink the lock inode.
+command -v flock >/dev/null || reply missing_lock
+exec 9>/var/lock/socward-dns.lock
+flock -n 9 || reply busy
+L=$(mktemp -d /tmp/socward-uci.XXXXXX) || reply conflict
 trap 'rm -f "$L/dhcp"; rmdir "$L" 2>/dev/null || true' EXIT
 clean() {
  changes=$(uci changes dhcp) || reply conflict
@@ -27,7 +31,7 @@ if uci -q get 'dhcp.@dnsmasq[1]' >/dev/null; then reply conflict; fi
 base='dhcp.@dnsmasq[0]'
 # -t isolates our changes. -P would silently disable commit.
 u() { uci -t "$L" "$@"; }
-# Read through normal UCI, outside our staging directory, before restarting DNS.
+# Read through normal UCI, outside our staging directory, before reloading DNS.
 commit_checked() {
  clean
  u commit dhcp || reply conflict
@@ -53,15 +57,39 @@ case "$2" in
   case " $rules " in *" $rule "*) ;; *) reply conflict;; esac
   verb=del_list; undo=add_list; result=removed;;
 esac
+# Probe a local record, without disclosing the requested domain to an upstream.
+ready() {
+ /etc/init.d/dnsmasq running >/dev/null 2>&1 || return 1
+ answer=$(nslookup -type=A -retry=1 -timeout=1 localhost. 127.0.0.1 2>/dev/null) || return 1
+ printf '%s\n' "$answer" | grep -Eq '^Name:[[:space:]]+localhost\.?[[:space:]]*$'
+}
+apply_dns() {
+ # OpenWrt regenerates the config through procd. Never stop DNS here.
+ /etc/init.d/dnsmasq reload >/dev/null 2>&1 || return 1
+ for attempt in 1 2 3; do
+  sleep 1
+  if ready; then return 0; fi
+ done
+ return 1
+}
+ready || reply unavailable
+clean
 u "$verb" "$base.address=$rule"
 u "$verb" "$base.socward_block=$d"
 commit_checked "$verb"
-if ! /etc/init.d/dnsmasq restart >/dev/null 2>&1; then
- [ -z "$(uci changes dhcp)" ] || reply conflict
- u "$undo" "$base.address=$rule"
- u "$undo" "$base.socward_block=$d"
- commit_checked "$undo"
- /etc/init.d/dnsmasq restart >/dev/null 2>&1 || reply conflict
- reply reverted
+saved=$(uci -q show dhcp) || reply conflict
+if apply_dns; then
+ clean
+ current=$(uci -q show dhcp) || reply conflict
+ [ "$current" = "$saved" ] || reply conflict
+ reply "${result}_ready"
 fi
-reply "$result"
+# Do not undo someone else's concurrent changes.
+clean
+current=$(uci -q show dhcp) || reply conflict
+[ "$current" = "$saved" ] || reply conflict
+u "$undo" "$base.address=$rule"
+u "$undo" "$base.socward_block=$d"
+commit_checked "$undo"
+apply_dns || reply recovery_failed
+reply reverted
