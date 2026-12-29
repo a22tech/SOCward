@@ -4,11 +4,11 @@ async function showcase(page, data, origin) {
   const nodes=[
     ['gw','OpenWrt','router','OpenWrt',1,3,80,40],
     ['core','CORE-01','switch','Cisco',2,48,520,40],
-    ['ap','Atlas AP','ap','Cisco',3,1,0,305],
+    ['ap','Atlas AP','ap','Cisco',3,1,65,305],
     ['host','hv-01','server','Proxmox',4,2,350,305],
     ['pc','Studio PC','client','',5,1,710,305],
     ['nas','Orion NAS','nas','Synology',6,2,710,530],
-    ['phone','Guest phone','client','',10,0,0,530]
+    ['phone','Guest phone','client','',10,0,65,530]
   ].map(([id,name,kind,vendor,ip,ports,x,y])=>({id,name,kind,vendor,mgmt_ip:'192.0.2.'+ip,ports,position:{x,y},status:'up',present:true,
     source:'Orion Lab',sources:['Orion Lab'],first_seen:iso(86400),last_seen:iso(20),...(id==='host'?{guests:{total:4,running:4}}:{})}));
   const end=(device_id,name)=>({device_id,interface:name,label:name,speed_mbps:1000});
@@ -39,7 +39,12 @@ async function showcase(page, data, origin) {
   data.dnsAudit=[{At:iso(60),Domain:domain,Operation:'block',User:'reviewer',Result:'added_ready'}];
   data.feed=[{Text:'Suricata IDS · log disk at 86%',Kind:'disk',At:now-420},{Text:'OpenWrt · firewall configuration changed',Kind:'config',At:now-800},{Text:'Guest phone joined Orion Wi-Fi',Kind:'network',At:now-2100}];
   await page.route('**/api/soc/status?notifications=1',r=>r.fulfill({json:{dns:data.dnsAudit,feed:data.feed}}));
-  await page.setViewportSize({width:1600,height:1000});
+  await page.route('**/api/home',async r=>{
+    const response=await r.fetch(), home=await response.json();
+    home.tiles=['OpenWrt','Proxmox VE','Wazuh'].map((name,i)=>({name,key:'showcase-'+i,kind:'link',category:['Network','Infrastructure','Security'][i],url:'https://app'+i+'.example.org/',status:'up',uptime_24h:100,latency_ms:2,hidden:false,pinned:false,position:i,widgets:[]}));
+    await r.fulfill({response,json:home});
+  });
+  await page.setViewportSize({width:1600,height:1060});
   const shoot=async name=>{
     await page.mouse.move(2,2);
     await page.evaluate(()=>document.fonts.ready);
@@ -56,11 +61,13 @@ async function showcase(page, data, origin) {
   await page.locator('.nc-panel[open]').getByText(/training\.example\.org/).first().waitFor();
   await shoot('notifications');
   await page.keyboard.press('Escape');
+  await page.setViewportSize({width:1600,height:1220});
   await page.goto(origin+'/#/security?tab=Investigate');
   await page.locator('article.sw-row').filter({hasText:'Suspicious certificate pattern'}).locator('.ioc-open').first().click();
   await page.getByText('TLS evidence',{exact:true}).waitFor();
   await shoot('alert');
   await page.keyboard.press('Escape');
+  await page.setViewportSize({width:1600,height:1060});
   await page.goto(origin+'/#/health/capacity');
   await page.locator('.lab27-nodes button').filter({hasText:'Wazuh'}).click();
   await page.locator('.lab27-plan select').first().selectOption({index:1});
@@ -72,5 +79,14 @@ async function showcase(page, data, origin) {
   await page.locator('.react-flow__node').filter({hasText:'CORE-01'}).first().waitFor();
   await page.waitForTimeout(1100);
   await shoot('map');
+  const {spawnSync}=require('node:child_process');
+  const files=['dashboard','alert','notifications','map','planner'].map(key=>'ui-checks/showcase-'+key+'.png');
+  const args=['-delay','350','-loop','0',...files,'-resize','1200x795','-gravity','center','-background','#090e1b','-extent','1200x795','+dither','-colors','256','ui-checks/tour.gif'];
+  const result=spawnSync('convert',args);
+  if(result.status===0) {
+    const gif=fs.readFileSync('ui-checks/tour.gif');
+    for(const chunk of gif.toString('base64').match(/.{1,4096}/g)) console.log('PNG-tour '+chunk);
+    console.log('SHOWCASE','tour',gif.length);
+  } else console.log('SHOWCASE unavailable',result.error?.code,result.stderr?.toString()?.slice(0,200));
 }
 module.exports=showcase;
