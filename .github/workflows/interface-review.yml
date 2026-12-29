@@ -1,0 +1,28 @@
+name: Installed interface review
+on:
+  push:
+    branches: ['review/v3-interface']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the release executable
+        run: docker buildx build --file Dockerfile.lab --output type=local,dest=./lab-out .
+      - name: Check the embedded UI against synthetic telemetry in Chrome
+        run: |
+          set -eu
+          npm install --prefix "$RUNNER_TEMP/ui-check" --no-audit --no-fund --ignore-scripts playwright-core@1.55.0
+          NODE_PATH="$RUNNER_TEMP/ui-check/node_modules" node tools/interface-review.cjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: installed-ui-review
+          path: ui-checks/
+          retention-days: 14
+          if-no-files-found: warn

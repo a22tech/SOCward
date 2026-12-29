@@ -1,0 +1,99 @@
+// Smoke-test the embedded UI of a disposable release binary on the CI runner.
+// Use the real session, settings, dashboard and assets. Only the lab readings are fixtures.
+const fs = require('node:fs');
+const { spawn } = require('node:child_process');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { chromium } = require('playwright-core');
+const root = fs.mkdtempSync(require('node:os').tmpdir() + '/socward-ui-');
+const origin = 'http://127.0.0.1:18780';
+const config = root + '/config.yaml';
+fs.mkdirSync('ui-checks', {recursive:true});
+fs.writeFileSync(config, 'server:\n  listen: "127.0.0.1:18780"\n  auth: password\nstorage:\n  path: '+root+'/rackward.db\n');
+const now = Math.floor(Date.now()/1000), iso = t => new Date(t*1000).toISOString();
+const gib = 2 ** 30;
+const host = {At:iso(now), Cluster:'Proxmox',Node:'hv-01',Status:'online',CPU:.24,Mem:15*gib,MaxMem:19*gib,MaxCPU:8};
+const data = {version:'3.0', enabled:true,hosts:[host],last:now,snapshotDays:14,idleMinutes:60,
+  guests:['Wazuh','Suricata IDS','Media server','SOCward'].map((Name,i)=>({...host,Name,VMID:201+i,Status:'running',Type:i===3?'lxc':'qemu',CPU:[.18,.07,.01,.03][i],Mem:gib,MaxMem:2*gib})),
+  wazuh:{at:now,agents:['Workstation','Sensor'].map((name,i)=>({id:String(i),name,status:'active'}))},
+  ids:{At:now,Running:true,Incidents:[1,2,3].map(i=>({Time:iso(now-i*600),Flow:String(i),Signature:i===3?'Suspicious certificate pattern':'Large ICMP payload',SID:i===3?'2026888':'1000040',Severity:2,Src:'192.0.2.10',Dst:'192.0.2.1',Category:'Sample',Proto:i===3?'TCP':'ICMP'}))},
+  feed:['Firewall configuration modified','Suricata IDS started','New device discovered'].map((Text,i)=>({At:now-600*(i+1),Text})),
+  pve:{At:now,HostNode:host.Node,HostTemp:54,HostLoad:[1.8,1.5,1.2]},
+  series:Object.fromEntries(['hostcpu','hostram','hosttemp'].map((name,k)=>[name+'/Proxmox/hv-01',Array.from({length:145},(_,i)=>({At:now-(144-i)*600,Value:i===144?[24,79,54][k]:i===53?84.6:[26,75,49][k]+Math.sin(i*2.7)*3+Math.sin(i/4)*4}))]))
+};
+async function review(){
+  const proc=spawn('./lab-out/rackward',['serve','-config',config],{stdio:['ignore','ignore','pipe']});
+  let browser,page;
+  try {
+    for(let i=0;i<60;i++){
+      if(proc.exitCode!==null) throw Error('Disposable server failed to start, exit '+proc.exitCode);
+      if(await fetch(origin+'/healthz').then(r=>r.ok).catch(()=>false)) break;
+      await new Promise(resolve=>setTimeout(resolve,250));
+    }
+    browser=await chromium.launch({channel:'chrome',headless:true});
+    const ctx=await browser.newContext({colorScheme:'dark', viewport:{width:1908,height:912}});
+    const pw=randomUUID();
+    const response=await ctx.request.post(origin+'/api/setup',{headers:{Origin:origin},data:{username:'reviewer',password:pw,confirm:pw}});
+    assert.equal(response.status(),200);
+    page=await ctx.newPage();
+    page.setDefaultTimeout(7500);
+    const errors=[];
+    page.on('pageerror',err=>{errors.push(err.message);console.error(err.message.slice(0,200))});
+    await page.route('**/api/soc*',async route=>{
+      const url=new URL(route.request().url());
+      if(url.pathname!=='/api/soc')return route.continue();
+      await route.fulfill({json:data});
+    });
+    const capture=async (name,inline=false)=>{
+      await page.evaluate(()=>document.fonts.ready);
+      const box=await page.evaluate(()=>{
+        const root=document.querySelector('.content'),m=document.querySelector('.page-body'),a=document.querySelector('.sidebar [aria-current=page]');
+        return {width:innerWidth,overflow:root?.scrollWidth-root?.clientWidth,content:m?.offsetWidth,
+          active:a?.textContent?.trim(),outline:a&&getComputedStyle(a).borderTopColor,
+          background:m&&getComputedStyle(m).backgroundImage.slice(0,30),shell:getComputedStyle(document.querySelector('.shell')).backgroundImage.slice(0,30)};
+      });
+      console.log(name,box);
+      await page.screenshot({path:'ui-checks/'+name+'.png',animations:'disabled'});
+      if(inline){
+        const bytes=await page.screenshot({type:'jpeg',quality:67,animations:'disabled'});
+        for(const chunk of bytes.toString('base64').match(/.{1,6000}/g)) console.log('VIEW-'+name+' '+chunk);
+      }
+      return box;
+    };
+    await page.goto(origin+'/#/home',{waitUntil:'domcontentloaded'});
+    await page.getByText('Daily briefing',{exact:true}).first().waitFor();
+    await page.locator('.sw-plot svg').first().waitFor();
+    const first=await capture('dashboard',true);
+    await page.getByRole('button',{name:'Edit',exact:true}).first().click();
+    await page.locator('.board-tools').waitFor();
+    await capture('edit');
+    await page.getByRole('button',{name:'Done',exact:true}).first().click();
+    for(const name of ['soc','settings','security','health','home']){
+      await page.goto(origin+'/#/'+name,{waitUntil:'domcontentloaded'});
+      await page.locator('main.page-body').waitFor();
+      await page.waitForTimeout(500);
+      await capture(name,name==='soc');
+    }
+    await page.setViewportSize({width:390,height:844});
+    const phone=await capture('phone',true);
+    await page.setViewportSize({width:1440,height:900});
+    await page.emulateMedia({colorScheme:'light'});
+    await capture('light');
+    await page.evaluate(()=>localStorage.setItem('rackward.theme','dark'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('.sw-plot svg').first().waitFor();
+    const dark=await capture('dark');
+    assert.equal(first.shell,dark.shell);
+    assert.equal(first.outline,dark.outline);
+    assert.equal(first.overflow,0);
+    assert.equal(phone.overflow,0);
+    assert.equal(errors.length,0);
+  } catch(e) {
+    if(page) {
+      console.error('Headings',await page.locator('h1,h2,h3').allTextContents());
+      await page.screenshot({path:'ui-checks/error.png'});
+    }
+    throw e;
+  } finally {await browser?.close();proc.kill();}
+}
+review().catch(e=>{console.error(e);process.exitCode=1});
