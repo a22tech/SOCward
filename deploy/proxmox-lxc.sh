@@ -1,21 +1,16 @@
 #!/usr/bin/env bash
-# Rackward on Proxmox VE (M9): one command makes a Debian LXC and installs Rackward in it.
-# The binary runs under systemd inside the container (decision 0002).
-#
-# Run as root in the Proxmox host's shell:
-#
-#   bash -c "$(curl -fsSL https://github.com/Bestbow35/rackward/releases/latest/download/proxmox-lxc.sh)"
-#   bash proxmox-lxc.sh --binary ./rackward          # a binary you built (make build)
-#   bash proxmox-lxc.sh --help
+# SOCward on Proxmox VE. Review LAB.md and verify the Actions package first.
+# Run on the host as root, keeping the matching install.sh beside this file.
+#   bash deploy/proxmox-lxc.sh --binary /absolute/path/to/rackward
+#   bash deploy/proxmox-lxc.sh --help
 #
 # The container: unprivileged, nesting on (for the service's sandboxing), 1 core, 512 MB,
 # 4 GB disk, DHCP on vmbr0, starts on boot. Everything can be changed with the options.
 set -euo pipefail
 
-REPO="${RACKWARD_REPO:-Bestbow35/rackward}"
-VERSION="${RACKWARD_VERSION:-latest}"
+REPO="a22tech/SOCward"
 CTID=""
-HOSTNAME_="rackward"
+HOSTNAME_="socward"
 STORAGE=""
 TEMPLATE_STORAGE=""
 DISK=4
@@ -33,11 +28,11 @@ INSTALL_ARGS=()
 
 usage() {
 	cat <<'EOF'
-Usage: proxmox-lxc.sh [options]
+Usage: proxmox-lxc.sh --binary PATH [options]
 
 Container:
   --id N                container ID (default: the next free one)
-  --hostname NAME       default rackward
+  --hostname NAME       default socward
   --storage NAME        storage for the root disk (default: local-lvm, else the first that holds containers)
   --template-storage N  storage for the Debian template (default: local, else the first that holds templates)
   --disk GB             root disk size (default 4)
@@ -48,9 +43,8 @@ Container:
   --ip CIDR|dhcp        default dhcp; with a CIDR also give --gw
   --gw IP               gateway for a static --ip
 
-Rackward (passed to install.sh inside the container):
-  --binary PATH         install this binary instead of downloading a release
-  --version TAG         release to download (default latest)
+SOCward (passed to install.sh inside the container):
+  --binary PATH         required, verified SOCward Linux amd64 executable from LAB.md
   --config FILE         config.yaml to use (default: a new one; add sources in the app)
   --env FILE            RACKWARD_* secrets file for the config
   --password PW         preset the admin password (user "admin"); default: the first
@@ -80,7 +74,7 @@ while [ $# -gt 0 ]; do
 	--ip) IP="${2:?}"; shift 2 ;;
 	--gw) GW="${2:?}"; shift 2 ;;
 	--binary) BINARY="${2:?}"; shift 2 ;;
-	--version) VERSION="${2:?}"; shift 2 ;;
+	--version) die "Select a successful SOCward build and pass --binary instead. See LAB.md." ;;
 	--config) CONFIG="${2:?}"; shift 2 ;;
 	--env) ENVFILE="${2:?}"; shift 2 ;;
 	--password) PASSWORD="${2:?}"; shift 2 ;;
@@ -89,6 +83,9 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
+[ -n "$BINARY" ] || die "Missing --binary. Verify the SOCward package first. See LAB.md."
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+[ -f "$HERE/install.sh" ] || die "Keep the matching install.sh beside proxmox-lxc.sh."
 START_TS=$(date +%s)
 [ "$(id -u)" -eq 0 ] || die "run as root on the Proxmox host"
 for c in pct pveam pvesh pvesm; do
@@ -101,28 +98,10 @@ if [ "$IP" != dhcp ] && [ -z "$GW" ]; then
 	die "--ip $IP needs --gw"
 fi
 
-# --- 1. install.sh: next to this script, else from the release -----------------------
+# Use the local installer from the same package as this script.
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-HERE=""
-if [ -f "${BASH_SOURCE[0]:-}" ]; then # run from a file (a checkout or a downloaded release), not bash -c
-	HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-fi
-if [ -n "$HERE" ] && [ -f "$HERE/install.sh" ]; then
-	cp "$HERE/install.sh" "$WORK/install.sh"
-else
-	if [ "$VERSION" = latest ]; then
-		URL="https://github.com/$REPO/releases/latest/download/install.sh"
-	else
-		URL="https://github.com/$REPO/releases/download/$VERSION/install.sh"
-	fi
-	say "Downloading install.sh ($VERSION)"
-	curl -fsSL --retry 3 --connect-timeout 10 --max-time 60 -o "$WORK/install.sh" "$URL" ||
-		die "download failed: $URL (is the repo public? otherwise run this script from a checkout's deploy/ directory)"
-	curl -fsSL --retry 3 --connect-timeout 10 --max-time 60 -o "$WORK/SHA256SUMS" "${URL%/*}/SHA256SUMS" ||
-		die "download failed: ${URL%/*}/SHA256SUMS"
-	(cd "$WORK" && grep ' install.sh$' SHA256SUMS | sha256sum -c --quiet -) || die "checksum mismatch for install.sh"
-fi
+cp "$HERE/install.sh" "$WORK/install.sh"
 
 # --- 2. storages and template ---------------------------------------------------------
 first_storage() { # content type → first active storage that holds it
@@ -171,7 +150,7 @@ pct create "$CTID" "$TEMPLATE_STORAGE:vztmpl/$TEMPLATE" \
 	--hostname "$HOSTNAME_" --cores "$CORES" --memory "$MEMORY" --swap 256 \
 	--rootfs "$STORAGE:$DISK" --net0 "$NET" \
 	--unprivileged 1 --features nesting=1 --onboot 1 --ostype debian \
-	--tags rackward --description "Rackward — homelab discovery and topology (https://github.com/$REPO)" >/dev/null
+	--tags socward --description "SOCward — homelab discovery and topology (https://github.com/$REPO)" >/dev/null
 pct start "$CTID"
 
 say "Waiting for the container's network"
@@ -185,16 +164,16 @@ for _ in $(seq 1 60); do
 done
 [ "$ok" -eq 1 ] || die "container $CTID got no IPv4 default route in 60 s (check --bridge / --vlan / DHCP)"
 
-# --- 4. install Rackward inside it ----------------------------------------------------
+# --- 4. install SOCward inside it ----------------------------------------------------
 pct exec "$CTID" -- install -d -m 0700 /root/rackward-install
 pct push "$CTID" "$WORK/install.sh" /root/rackward-install/install.sh --perms 0700
-[ -z "$BINARY" ] || { pct push "$CTID" "$BINARY" /root/rackward-install/rackward --perms 0755; INSTALL_ARGS+=(--binary /root/rackward-install/rackward); }
+pct push "$CTID" "$BINARY" /root/rackward-install/rackward --perms 0755
+INSTALL_ARGS+=(--binary /root/rackward-install/rackward)
 [ -z "$CONFIG" ] || { pct push "$CTID" "$CONFIG" /root/rackward-install/config.yaml --perms 0600; INSTALL_ARGS+=(--config /root/rackward-install/config.yaml); }
 [ -z "$ENVFILE" ] || { pct push "$CTID" "$ENVFILE" /root/rackward-install/rackward.env --perms 0600; INSTALL_ARGS+=(--env /root/rackward-install/rackward.env); }
 [ -z "$PASSWORD" ] || INSTALL_ARGS+=(--password "$PASSWORD")
-[ -n "$BINARY" ] || INSTALL_ARGS+=(--version "$VERSION")
 
-say "Installing Rackward in container $CTID"
+say "Installing SOCward in container $CTID"
 status=0
 pct exec "$CTID" -- env RACKWARD_REPO="$REPO" bash /root/rackward-install/install.sh "${INSTALL_ARGS[@]}" || status=$?
 pct exec "$CTID" -- rm -rf /root/rackward-install # it may hold secrets
@@ -202,4 +181,4 @@ pct exec "$CTID" -- rm -rf /root/rackward-install # it may hold secrets
 
 echo
 say "Done in $(($(date +%s) - START_TS)) s: container $CTID ($HOSTNAME_). Shell: pct enter $CTID"
-echo "    to update later: pct enter $CTID, then run the installer again (README, \"Updating\")"
+echo "    Update inside this container. See LAB.md in a22tech/SOCward."

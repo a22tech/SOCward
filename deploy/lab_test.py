@@ -1,8 +1,24 @@
+import subprocess
 import unittest, lab, json, tempfile
 from pathlib import Path
 from unittest.mock import patch
 
 class TestLab(unittest.TestCase):
+    def test_proxmox_requires_local_package(self):
+        script = Path(__file__).with_name('proxmox-lxc.sh').resolve()
+        subprocess.run(['bash', '-n', script], check=True)
+        help_text = subprocess.check_output(['bash', script, '--help'], text=True)
+        self.assertIn('SOCward', help_text)
+        self.assertIn('--binary PATH', help_text)
+        with tempfile.TemporaryDirectory() as td:
+            isolated = Path(td) / script.name
+            isolated.write_bytes(script.read_bytes())
+            for args, reason in [([], 'Missing --binary'),
+                                 (['--binary', str(script)], 'matching install.sh')]:
+                result = subprocess.run(['bash', isolated, *args], text=True, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(reason, result.stderr)
+
     def test_wazuh(self):
         def read(url,auth,*args,**kwargs):
             if 'authenticate' in url:
