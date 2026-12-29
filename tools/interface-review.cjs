@@ -46,7 +46,7 @@ async function review(){
       if(url.pathname!=='/api/soc')return route.continue();
       await route.fulfill({json:data});
     });
-    const capture=async (name,inline=false)=>{
+    const capture=async name=>{
       await page.evaluate(()=>document.fonts.ready);
       const box=await page.evaluate(()=>{
         const root=document.querySelector('.content'),m=document.querySelector('.page-body'),a=document.querySelector('.sidebar [aria-current=page]');
@@ -56,16 +56,12 @@ async function review(){
       });
       console.log(name,box);
       await page.screenshot({path:'ui-checks/'+name+'.png',animations:'disabled'});
-      if(inline){
-        const bytes=await page.screenshot({type:'jpeg',quality:67,animations:'disabled'});
-        for(const chunk of bytes.toString('base64').match(/.{1,6000}/g)) console.log('VIEW-'+name+' '+chunk);
-      }
       return box;
     };
     await page.goto(origin+'/#/home',{waitUntil:'domcontentloaded'});
     await page.getByText('Daily briefing',{exact:true}).first().waitFor();
     await page.locator('.sw-plot svg').first().waitFor();
-    const first=await capture('dashboard',true);
+    const first=await capture('dashboard');
     const chart=page.getByRole('slider',{name:'Temperature history'}).first();
     await page.getByRole('button',{name:'Show Temperature peak'}).first().click();
     assert.match(await chart.getAttribute('aria-valuetext'),/84\.6 °C/);
@@ -75,13 +71,13 @@ async function review(){
     await page.getByRole('button',{name:'Edit',exact:true}).first().click();
     await page.locator('.board-tools').waitFor();
     await page.locator('.content').evaluate(el=>el.scrollTop=0);
-    await capture('edit',true);
+    await capture('edit');
     await page.getByRole('button',{name:'Done',exact:true}).first().click();
     for(const name of ['soc','settings','security','health','home']){
       await page.goto(origin+'/#/'+name,{waitUntil:'domcontentloaded'});
       await page.locator('main.page-body').waitFor();
       await page.waitForTimeout(500);
-      const view=await capture(name,['soc','settings','security','health'].includes(name));
+      const view=await capture(name);
       if (name==='soc') {
         assert.equal(await page.locator('.sw-overview > *').count(),12);
         assert.match(await page.locator('.sw-overview a[href="#/health/space"]').innerText(),/No sample/);
@@ -95,10 +91,10 @@ async function review(){
     await page.goto(origin+'/#/home');
     await page.locator('.sw-plot svg').first().waitFor();
     await page.setViewportSize({width:390,height:844});
-    const phone=await capture('phone',true);
+    const phone=await capture('phone');
     await page.setViewportSize({width:1440,height:900});
     await page.emulateMedia({colorScheme:'light'});
-    const light=await capture('light',true);
+    const light=await capture('light');
     assert.equal(light.shell,'none');
     await page.evaluate(()=>localStorage.setItem('rackward.theme','dark'));
     await page.reload({waitUntil:'domcontentloaded'});
