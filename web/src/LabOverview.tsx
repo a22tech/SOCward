@@ -119,11 +119,11 @@ export function LabOverview({dashboard=false,health=[],board}:{dashboard?:boolea
  {!!guests.length&&<div className="lab27-stats">{cards}</div>}
  {!!guests.length&&<Capacity s={s}/>}</div>;
  const groups=groupedSignals(events);
- const clock=(at:number)=>new Date(at*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+ const clock=(at:number)=>new Date(at*1000).toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"});
  const activeAgents=s.wazuh&&!s.wazuh.error&&freshAt(s.wazuh.at,now)?s.wazuh.agents??[]:null;
  const briefing=<section className="card sw-briefing">
  <div className="lab27-tools"><h2><Icon name="sun" size={17}/>Daily briefing</h2>
- <small>{hosts.length} {hosts.length===1?"host":"hosts"} · {guests.length} guests</small></div>
+ <small>{hosts.length} {hosts.length===1?"host":"hosts"} · {guests.length} {guests.length===1?"guest":"guests"}</small></div>
  <div className="lab27-stats">
  <a href="#/health"><Icon name="rack" size={17}/>Running guests<strong>{guests.filter(g=>fresh(g.At)&&g.Status==="running").length}<span> / {guests.length}</span></strong><small>Fresh samples</small></a>
  <a href="#/security?tab=Investigate"><Icon name="shield" size={17}/>Priority signals<strong>{events.filter(e=>e.priority<=2).length}<span> in 24h</span></strong><small>P1 &amp; P2 · sampled events</small></a>
@@ -148,8 +148,8 @@ export function LabOverview({dashboard=false,health=[],board}:{dashboard?:boolea
  {groups.length>4&&<small>Showing 4 of {groups.length} groups in the sample.</small>}</section>;
  const activity=<section className="card"><div className="lab27-tools"><h3><Icon name="clock" size={17}/>Recent activity</h3>
  <select aria-label="Activity period" value={period} onChange={e=>periodSet(+e.target.value)}><option value="24">24 hours</option><option value="168">7 days</option></select></div>
- {changes.slice(0,4).map((r,i)=><a key={i} href="#/soc?tab=Documentation" className="sw-event sw-change">
-   <Icon name="logs" size={17}/><span><b>{r.Text}</b><small>{new Date(r.At*1000).toLocaleDateString()}</small></span>
+ {changes.slice(0,4).map((r,i)=><a key={i} href="#/security?tab=Activity" className="sw-event sw-change">
+   <Icon name="logs" size={17}/><span><b>{r.Text}</b><small>{new Date(r.At*1000).toLocaleDateString("en-GB")}</small></span>
    <time title={local(r.At)}>{clock(r.At)} ›</time></a>)}
  {!changes.length&&<p>No changes in the available sample.</p>}</section>;
  const blocks:Block[]=[

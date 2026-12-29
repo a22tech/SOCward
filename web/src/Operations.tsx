@@ -201,7 +201,7 @@ export function Operations({s,tab,health,open,overviewStats,sensors}:{overviewSt
    <a href="#/health"><small><Icon name="health" size={14}/>Health</small><strong className={issues.length?"op-warn":""}>{health.length?issues.length+" to review":"No sample"}</strong><span>{issues[0]?.device_name||health.length+" checks"}</span></a>
    <a href="#/backups"><small><Icon name="backup" size={14}/>Backups</small><strong className={review?.length?"op-warn":""}>{backup?.items?.length?(review?.length??0)+" flagged":"No sample"}</strong><span>{backup?.items?.length??0} records</span></a>
    <a href="#/configs"><small><Icon name="config" size={14}/>Configurations</small><strong>{configs?.configs?.length??"—"} tracked</strong><span>Review changes</span></a>
-   <a href="#/security?tab=Investigate"><small><Icon name="shield" size={14}/>Priority alerts</small><strong className={priority?"op-warn":""}>{priority} signals</strong><span>P1 &amp; P2 · last 24h</span></a>
+   <a href="#/security?tab=Investigate"><small><Icon name="shield" size={14}/>Priority alerts</small><strong className={priority?"warn-text":""}>{priority} {priority===1?"signal":"signals"}</strong><span>P1 &amp; P2 · last 24h</span></a>
    {overviewStats}
    <a href="#/soc?tab=Network"><small><Icon name="globe" size={14}/>WAN ↓ / ↑</small><strong>{fmt(wan?.In)} / {fmt(wan?.Out)} Mbps</strong><span>Current traffic</span></a>
    <a href="#/ipam"><small><Icon name="ip" size={14}/>IP conflicts</small><strong className={ip?.conflicts?.length?"op-warn":""}>{ip?ip.conflicts?.length??0:"—"}</strong><span>Address plan</span></a>

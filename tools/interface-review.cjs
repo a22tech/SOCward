@@ -74,6 +74,7 @@ async function review(){
     await chart.press('Escape');
     await page.getByRole('button',{name:'Edit',exact:true}).first().click();
     await page.locator('.board-tools').waitFor();
+    await page.locator('.content').evaluate(el=>el.scrollTop=0);
     await capture('edit',true);
     await page.getByRole('button',{name:'Done',exact:true}).first().click();
     for(const name of ['soc','settings','security','health','home']){
@@ -81,7 +82,10 @@ async function review(){
       await page.locator('main.page-body').waitFor();
       await page.waitForTimeout(500);
       const view=await capture(name,['soc','settings','security','health'].includes(name));
-      if (name==='soc')assert.equal(await page.locator('.sw-overview > *').count(),12);
+      if (name==='soc') {
+        assert.equal(await page.locator('.sw-overview > *').count(),12);
+        assert.match(await page.locator('.sw-overview a[href="#/health/space"]').innerText(),/No sample/);
+      }
       assert.equal(view.overflow,0,name+' overflow');
     }
     await page.goto(origin+'/#/map');

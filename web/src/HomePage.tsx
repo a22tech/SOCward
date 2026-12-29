@@ -1731,14 +1731,14 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
         </PageHeader>
 
         {edit && (
-          <div className="home-editbar" role="toolbar" aria-label="Edit Home">
+          <div className="home-editbar" role="toolbar" aria-label="Edit Dashboard">
             <span className="home-editbar-text">
-              <b>{layoutName ? <>Editing the {layoutName} layout</> : "Editing Home"}</b>
+              <b>{layoutName ? <>Editing the {layoutName} layout</> : "Editing Dashboard"}</b>
               <span className="muted small">Drag to arrange · click anything to change it · changes save by themselves</span>
             </span>
             {pageStatus}
             <span className="home-editbar-actions">
-            <Menu title="Add to Home" align="right" label={<><Icon name="plus" size={15} /> Add</>}>
+            <Menu title="Add to Dashboard" align="right" label={<><Icon name="plus" size={15} /> Add</>}>
               <button type="button" role="menuitem" onClick={() => openDrawer({ kind: "link-new" })}>
                 <Icon name="external" /> A link
                 <small>A card for an app or website SOCward doesn't find</small>

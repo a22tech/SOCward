@@ -89,6 +89,7 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  const offline=agents.filter(a=>a.status==="disconnected");
  const guests=snap?.guests??[];
  const disks=health.filter(h=>h.kind==="filesystem" && h.detail?.vmid!=null);
+ const measured=disks.filter(h=>h.used_pct!=null && age(h.read_at)<35).length;
  const warnings=disks.filter(h=>age(h.read_at)<35 && (h.status==="warning"||h.status==="degraded"||(h.used_pct??0)>=80));
  return <div className="page"><PageBar stream={stream} current={security?"security":"soc"}/><main className={"page-body soc"+(full?" op-wall":"")} onClick={e=>{
   if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
@@ -128,11 +129,11 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  {tab!=="Incident notebook"&&tab!=="DNS controls"&&<Operations s={snap} tab={tab} health={health} open={switchTab}
    overviewStats={<>
      <a href="#/soc?tab=Infrastructure"><small><Icon name="rack" size={14}/>Running guests</small>
-       <strong>{guests.filter(g=>g.Status==="running"&&age(g.At)<15).length} / {guests.length}</strong><span>Fresh samples</span></a>
+       <strong className={guests.length&&guests.every(g=>g.Status==="running"&&age(g.At)<15)?"good":""}>{guests.filter(g=>g.Status==="running"&&age(g.At)<15).length} / {guests.length}</strong><span>Fresh samples</span></a>
      <a href="#/health/space"><small><Icon name="device" size={14}/>Disk warnings</small>
-       <strong className={warnings.length?"op-warn":""}>{healthMissing?"Unknown":warnings.length+" / "+disks.filter(h=>h.used_pct!=null && age(h.read_at)<35).length}</strong><span>Measured file systems</span></a>
+       <strong className={warnings.length?"op-warn":""}>{healthMissing?"Unknown":measured?warnings.length+" / "+measured:warnings.length?warnings.length+" flagged":"No sample"}</strong><span>Measured file systems</span></a>
      <a href="#/security"><small><Icon name="lock" size={14}/>Disconnected agents</small>
-       <strong className={offline.length?"op-warn":""}>{status?"—":offline.length+" / "+agents.length}</strong><span>{status?"Manager unavailable":"Enrolled in Wazuh"}</span></a>
+       <strong className={offline.length?"op-warn":agents.length?"good":""}>{status?"—":offline.length+" / "+agents.length}</strong><span>{status?"Manager unavailable":"Enrolled in Wazuh"}</span></a>
      <OperationalScore s={snap} guests={guests.map(g=>g.Status==="running"&&age(g.At)<15)} agents={agents.map(a=>a.status==="active")} disks={disks} manager={!status}/>
    </>}
    sensors={<Overview s={snap} disks={disks} agents={status?undefined:agents.filter(a=>a.status==="active").length}/>}
