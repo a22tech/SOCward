@@ -10,6 +10,20 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.1.1 - 2026-12-29
+
+### Update the OpenWrt helper before your next DNS change
+
+- **Two updates are needed if you use DNS controls.** Update SOCward first, then follow [Updating an existing router helper](deploy/DNS.md#updating-an-existing-router-helper) on OpenWrt. The server updater cannot replace the router script. Keep the existing RPC account, ACL, certificate and saved rules. Read-only installations need no router changes.
+- Previously, blocking or unblocking a domain could take DNS offline during a full restart. A saved rule could appear as an unknown outcome, and later requests could stay busy. The new helper uses OpenWrt's reload action for both apply and rollback. It checks dnsmasq and a local DNS lookup before editing and after reload. A failed apply triggers an attempt to restore the previous rule if the configuration is unchanged.
+- Requests now use an operating system lock and separate temporary UCI files. Interrupted operations no longer leave a directory that blocks future requests. A second request while the first is running still returns busy. Do not remove the lock file.
+- **Security → DNS controls** and **Notifications** distinguish a responsive resolver from a saved rule with unverified resolution. For example, “DNS rule added · router DNS responding” means the rule and marker were saved and the router answered a local query. Confirm the domain on a client that uses that resolver.
+- The server waits up to 40 seconds instead of 20 and keeps recording the outcome if the browser closes. A timeout after submission can still mean the rule was saved. Check the router before retrying. The app does not automatically retry writes.
+
+### See the installed v3 interface
+
+- The README now shows Dashboard, a Suricata investigation, Notifications, Map and Capacity advisor from the packaged v3.1.1 app using fictional readings. The standalone demo remains on v3.0.
+
 ## v3.1 - 2026-12-29
 
 ### Find your way from an overview to the details

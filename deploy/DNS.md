@@ -1,10 +1,10 @@
 # Optional OpenWrt DNS actions
 
-Disabled by default. Existing collectors keep their read-only credentials. This feature changes DNS for all clients using a single dnsmasq instance. A restart can briefly interrupt resolution. Use a test router first. Keep a separate router backup and console access. Avoid concurrent edits in LuCI or UCI.
+Disabled by default. Existing collectors keep their read-only credentials. This feature changes DNS for all clients using a single dnsmasq instance. The v3.1.1 helper asks OpenWrt to reload DNS. A service interruption is still possible. Use a test router first. Keep a separate router backup and console access. Avoid concurrent edits in LuCI or UCI.
 
 ## Router preparation
 
-Review [socward.dns](socward.dns) from the same commit as the application. It needs rpcd, jsonfilter, UCI, dnsmasq and HTTPS /ubus. Transfer the reviewed script to /tmp/socward.dns on OpenWrt. Verify the SHA256 against your source copy. Confirm there is only one dnsmasq instance, no uncommitted DHCP edits and no existing socward-dns login. Keep the web port restricted to your management network.
+Review [socward.dns](socward.dns) from the same commit as the application. It needs rpcd, jsonfilter, UCI, dnsmasq, flock, mktemp, nslookup and HTTPS /ubus. The local resolver must answer an A query for `localhost.` on `127.0.0.1`. Transfer the reviewed script to /tmp/socward.dns on OpenWrt. Verify the SHA256 against your source copy. Confirm there is only one dnsmasq instance, no uncommitted DHCP edits and no existing socward-dns login. Keep the web port restricted to your management network.
 
 Run once in an interactive root shell on the router. This creates a separate account whose only custom write permissions are the two plugin methods. Use a unique random password and store it privately. Use a separate terminal for the application setup.
 
@@ -12,6 +12,9 @@ Run once in an interactive root shell on the router. This creates a separate acc
 (
 set -e
 test -s /tmp/socward.dns
+command -v flock
+/etc/init.d/dnsmasq running
+nslookup -type=A -retry=1 -timeout=1 localhost. 127.0.0.1
 test ! -e /usr/libexec/rpcd/socward.dns
 test ! -e /usr/share/rpcd/acl.d/socward-dns.json
 test -z "$(uci changes rpcd)"
@@ -46,28 +49,47 @@ Check both methods are present. Verify the HTTPS certificate SHA-256 fingerprint
 
 ## Updating an existing router helper
 
-Updating the SOCward server leaves the separately installed OpenWrt helper in place. Older helpers used `uci -P`, which silently skipped the commit. The corrected helper uses `uci -t` and reads back both the address rule and SOCward ownership marker before restarting dnsmasq. A mismatch returns `conflict`. Inspect the router before retrying.
+**Update the SOCward server first, then update the helper separately before using DNS controls.** Updating the server alone leaves the old restart behavior on the router. No new login, ACL, certificate, or server configuration is required. The v3.1.1 helper keeps the same two RPC methods.
 
-After verifying the new copy in /tmp/socward.dns as above, wait for any active request to finish and run these commands on OpenWrt. Keep the existing login, ACL, certificate and server configuration.
+Pause DNS actions and let any earlier requests finish. Run this as root on OpenWrt with console access. It checks the v3.1.1 file, a local DNS lookup and the required commands, then saves a temporary backup and replaces only the helper. It does not reload DNS or change your block list. If the hash does not match, stop and check the version.
 
 ~~~sh
 (
 set -e
 p=/usr/libexec/rpcd/socward.dns
 test -x "$p"
-test ! -e /tmp/socward-dns.lock
-sh -n /tmp/socward.dns
+command -v flock
+command -v jsonfilter
+/etc/init.d/dnsmasq running
+nslookup -type=A -retry=1 -timeout=1 localhost. 127.0.0.1 | grep -E '^Name:[[:space:]]+localhost\.?[[:space:]]*$'
+changes=$(uci changes dhcp)
+test -z "$changes"
+for f in /proc/[0-9]*/cmdline; do
+  cmd=$(tr '\000' ' ' 2>/dev/null < "$f") || continue
+  case "$cmd" in *socward.dns*) echo "Helper active. Wait for it to finish."; exit 1 ;; esac
+done
 backup=$(mktemp -d)
+wget -O "$backup/helper" https://raw.githubusercontent.com/a22tech/SOCward/12efcecab40d8fa50666423f9b7e5f7812737c85/deploy/socward.dns
+echo "3a9c98d5f377664063f143386b381d760704ae01b7af7355fb609d4b6946734d  $backup/helper" | sha256sum -c -
+sh -n "$backup/helper"
 cp -p "$p" "$backup/original"
 echo "Temporary backup in $backup/original"
-cp /tmp/socward.dns "$p.new"
+cp "$backup/helper" "$p.new"
 chmod 755 "$p.new"
 mv "$p.new" "$p"
+sha256sum "$p"
 ubus -v list socward.dns
 )
 ~~~
 
-The method names are unchanged. Verify with a new request as described below. An older log entry will keep its original outcome.
+The old /tmp/socward-dns.lock directory may remain after a timeout. Leave it alone. The new helper uses a kernel lock in /var/lock and a fresh UCI staging directory per request. A leftover lock file does not mean a process still holds the lock. Never delete an active lock file.
+
+## What the status means
+
+- **Router DNS responding** means both the rule and ownership marker were read back, OpenWrt accepted a reload and the router answered a local lookup. This does not test the target domain on a client.
+- **Local DNS check failed before change** means the helper wrote nothing. Check dnsmasq and the localhost query above. Do not retry until they work.
+- **Previous rule restored** means the helper reversed its edit after an apply failure. **Recovery failed** means the rollback could not be verified. Inspect DNS service status and both lists before taking further action.
+- **Timed out** or **Unknown outcome** can mean the rule was committed. Do not blindly retry. Inspect the router. Older log entries keep their original result.
 
 ## SOCward container
 

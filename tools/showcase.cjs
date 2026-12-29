@@ -50,7 +50,7 @@ async function showcase(page, data, origin) {
     await page.evaluate(()=>document.fonts.ready);
     await page.waitForTimeout(650);
     const png=await page.screenshot({path:'ui-checks/showcase-'+name+'.png',animations:'disabled'});
-    for(const chunk of png.toString('base64').match(/.{1,4096}/g)) console.log('PNG-'+name+' '+chunk);
+    if(name==='map') for(const chunk of png.toString('base64').match(/.{1,4096}/g)) console.log('PNG-'+name+' '+chunk);
     console.log('SHOWCASE',name,png.length);
   };
   await page.goto(origin+'/#/home');
@@ -78,15 +78,8 @@ async function showcase(page, data, origin) {
   await page.goto(origin+'/#/map');
   await page.locator('.react-flow__node').filter({hasText:'CORE-01'}).first().waitFor();
   await page.waitForTimeout(1100);
+  await page.locator('.react-flow__controls-zoomout').click();
   await shoot('map');
-  const {spawnSync}=require('node:child_process');
-  const files=['dashboard','alert','notifications','map','planner'].map(key=>'ui-checks/showcase-'+key+'.png');
-  const args=['-delay','350','-loop','0',...files,'-resize','1200x795','-gravity','center','-background','#090e1b','-extent','1200x795','+dither','-colors','256','ui-checks/tour.gif'];
-  const result=spawnSync('convert',args);
-  if(result.status===0) {
-    const gif=fs.readFileSync('ui-checks/tour.gif');
-    for(const chunk of gif.toString('base64').match(/.{1,4096}/g)) console.log('PNG-tour '+chunk);
-    console.log('SHOWCASE','tour',gif.length);
-  } else console.log('SHOWCASE unavailable',result.error?.code,result.stderr?.toString()?.slice(0,200));
+
 }
 module.exports=showcase;
