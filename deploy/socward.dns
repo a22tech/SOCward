@@ -17,11 +17,28 @@ printf '%s\n' "$d" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,6
 L=/tmp/socward-dns.lock
 mkdir "$L" || reply busy
 trap 'rm -f "$L/dhcp"; rmdir "$L" 2>/dev/null || true' EXIT
-[ -z "$(uci changes dhcp)" ] || reply pending
+clean() {
+ changes=$(uci changes dhcp) || reply conflict
+ [ -z "$changes" ] || reply pending
+}
+clean
 [ "$(uci -q get 'dhcp.@dnsmasq[0]')" = dnsmasq ] || reply conflict
 if uci -q get 'dhcp.@dnsmasq[1]' >/dev/null; then reply conflict; fi
 base='dhcp.@dnsmasq[0]'
-u() { uci -P "$L" "$@"; }
+# -t isolates our changes. -P would silently disable commit.
+u() { uci -t "$L" "$@"; }
+# Read through normal UCI, outside our staging directory, before restarting DNS.
+commit_checked() {
+ clean
+ u commit dhcp || reply conflict
+ clean
+ [ "$(uci -q get "$base")" = dnsmasq ] || reply conflict
+ saved_rules=$(uci -q get "$base.address" || true)
+ saved_owned=$(uci -q get "$base.socward_block" || true)
+ case " $saved_rules " in *" $rule "*) address=add_list;; *) address=del_list;; esac
+ case " $saved_owned " in *" $d "*) marker=add_list;; *) marker=del_list;; esac
+ [ "$address" = "$1" ] && [ "$marker" = "$1" ] || reply conflict
+}
 rules=$(u -q get "$base.address" || true)
 owned=$(u -q get "$base.socward_block" || true)
 rule="/$d/"
@@ -38,13 +55,12 @@ case "$2" in
 esac
 u "$verb" "$base.address=$rule"
 u "$verb" "$base.socward_block=$d"
-[ -z "$(uci changes dhcp)" ] || reply pending
-u commit dhcp
+commit_checked "$verb"
 if ! /etc/init.d/dnsmasq restart >/dev/null 2>&1; then
  [ -z "$(uci changes dhcp)" ] || reply conflict
  u "$undo" "$base.address=$rule"
  u "$undo" "$base.socward_block=$d"
- u commit dhcp
+ commit_checked "$undo"
  /etc/init.d/dnsmasq restart >/dev/null 2>&1 || reply conflict
  reply reverted
 fi

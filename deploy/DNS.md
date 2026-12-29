@@ -44,6 +44,31 @@ ubus -v list socward.dns
 
 Check both methods are present. Verify the HTTPS certificate SHA-256 fingerprint independently on the router. For example, with OpenSSL use **openssl x509 -in /etc/uhttpd.crt -noout -fingerprint -sha256** on the active PEM certificate. Adjust the path or use -inform DER for a DER certificate. Use a trusted local copy if OpenSSL is unavailable. Certificate renewal requires a new pin.
 
+## Updating an existing router helper
+
+Updating the SOCward server leaves the separately installed OpenWrt helper in place. Older helpers used `uci -P`, which silently skipped the commit. The corrected helper uses `uci -t` and reads back both the address rule and SOCward ownership marker before restarting dnsmasq. A mismatch returns `conflict`. Inspect the router before retrying.
+
+After verifying the new copy in /tmp/socward.dns as above, wait for any active request to finish and run these commands on OpenWrt. Keep the existing login, ACL, certificate and server configuration.
+
+~~~sh
+(
+set -e
+p=/usr/libexec/rpcd/socward.dns
+test -x "$p"
+test ! -e /tmp/socward-dns.lock
+sh -n /tmp/socward.dns
+backup=$(mktemp -d)
+cp -p "$p" "$backup/original"
+echo "Temporary backup in $backup/original"
+cp /tmp/socward.dns "$p.new"
+chmod 755 "$p.new"
+mv "$p.new" "$p"
+ubus -v list socward.dns
+)
+~~~
+
+The method names are unchanged. Verify with a new request as described below. An older log entry will keep its original outcome.
+
 ## SOCward container
 
 Run as root. The address must be the private router IPv4 address. The service uses HTTPS port 443, checks the exact pinned leaf certificate and validity dates, and refuses redirects. Protect this file and backups as sensitive credentials.

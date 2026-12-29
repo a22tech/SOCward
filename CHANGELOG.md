@@ -30,6 +30,7 @@ so the same notes work in Settings and What's new. -->
 
 - Security → DNS controls and the DNS form in investigations now accept HTTP from the local network. Previously only the loopback address worked over HTTP. Remote HTTP stays read-only. HTTP does not encrypt the session. Restrict access to a trusted management network.
 - If the control says Disabled, follow deploy/DNS.md to configure the restricted OpenWrt account. The update does not create credentials or change existing rules. You still need a signed-in password session and must retype the exact domain. SOCward checks the request origin, records the action and verifies the router certificate. Check the resolver separately to confirm the effect.
+- **Existing DNS users need to update the OpenWrt helper separately.** The previous helper could discard a block or unblock when it exited. The replacement verifies the saved rule and ownership marker before restarting DNS, including during rollback. Follow [Updating an existing router helper](deploy/DNS.md#updating-an-existing-router-helper). Keep your existing account and certificate. Check the router before repeating a request with an unknown outcome.
 
 ## v3.0 - 2026-12-29
 
