@@ -497,7 +497,7 @@ interface Toast {
 }
 
 import { LabOverview } from "./LabOverview";
-export function HomePage({ onLoggedOut, layout }: { onLoggedOut: () => void; layout?: string }) {
+export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () => void; layout?: string; boardUser?: string }) {
   // Decision 0109: a layout opened by URL is this tab's; otherwise this browser's choice.
   const [picked, setPicked] = useState(() => layout ?? chosenHomeLayout());
   useEffect(() => setPicked(layout ?? chosenHomeLayout()), [layout]);
@@ -1545,6 +1545,101 @@ export function HomePage({ onLoggedOut, layout }: { onLoggedOut: () => void; lay
   const drawerBm = drawer?.kind === "bookmark" ? data?.bookmarks.find((b) => b.id === drawer.id) : undefined;
   const pageStatus = <SaveStatus state={saveState} error={saveErr} />;
 
+  function renderBoard(){
+    const info=data && (
+          <InfoStrip items={data.info} edit={edit} drag={drag} start={start} editing={drawer?.kind === "info" ? drawer.id : null} drafts={infoDrafts}
+            previews={previews} canAddWidget={!!data.widgets} onEdit={(id) => openDrawer({ kind: "info", id })} onRemove={removeInfo}
+            onKeyMove={(id, st) => keyMove("info", String(id), st)} onAdd={(k) => void addInfo(k)} />
+        );
+    const apps=(split:boolean)=><>
+        {edit && importOpen && <HomeImport onClose={() => setImportOpen(false)} onDone={changed} />}
+        {edit && yamlOpen && <HomeYAML onClose={() => setYamlOpen(false)} onDone={changed} />}
+        {edit && newGroup !== null && (
+          <form className="card home-newgroup" onSubmit={(e) => (e.preventDefault(), addGroup(newGroup))}
+            onBlur={(e) => {
+              // Clicking away keeps a typed name: the group is made (decision 0075). Cancel drops it.
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null) && newGroup.trim()) addGroup(newGroup);
+            }}>
+            <label>
+              The new group's name
+              <input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} maxLength={40} placeholder="Family" autoFocus
+                onKeyDown={(e) => e.key === "Escape" && setNewGroup(null)} />
+            </label>
+            <button type="submit" className="primary" disabled={!newGroup.trim()}>
+              Make it
+            </button>
+            <button type="button" onClick={() => setNewGroup(null)}>
+              Cancel
+            </button>
+          </form>
+        )}
+        {tabs.length > 0 && (
+          <nav className="home-tabs seg" aria-label="Tabs">
+            {tabs.map((t) => (
+              <button key={t} aria-pressed={!q && curTab === t} onClick={() => pickTab(t)}>
+                {t}
+              </button>
+            ))}
+          </nav>
+        )}
+
+        {data && tiles.length === 0 && allBookmarks.length === 0 && (
+          <section className="card home-empty">
+            <h3>No web apps found yet</h3>
+            <p className="muted">
+              SOCward finds web apps on your running VMs and containers, and adds your sources' own pages. Add a
+              source on the <a href={href({ page: "sources" })}>Sources</a> page, or wait for the first scan to
+              finish. You can also add a link by hand under <b>Edit</b>.
+            </p>
+          </section>
+        )}
+        {data && q && shown.length === 0 && !groups.some((g) => g.bookmarks.length) && <p className="muted">Nothing matches “{q}”.</p>}
+
+        {(pinned.length > 0 || edit) && (
+          <section className="home-group home-favorites">
+            <h2 className="home-group-head">
+              <Icon name="pin" size={15} /> Favorites
+            </h2>
+            {tileList("__pinned", pinned)}
+          </section>
+        )}
+        {!split && <div className="home-flow">{flow("groups", topGroups.map((g) => g.name))}</div>}
+        {edit && by === "category" && newGroup === null && !drag && (
+          <button type="button" className="home-addgroup" onClick={() => setNewGroup("")}>
+            <Icon name="plus" size={15} /> A new group
+          </button>
+        )}
+
+        {(hidden.length > 0 || (edit && !q)) && (
+          <section className="home-group home-hidden">
+            {edit ? (
+              <h2 className="home-group-head">
+                <Icon name="eyeOff" size={15} /> Hidden <span className="count">{hidden.length}</span>
+              </h2>
+            ) : (
+              <button className="link-btn" onClick={() => setShowHidden(!showHidden)} aria-expanded={showHidden}>
+                <Icon name={showHidden ? "chevronDown" : "chevronRight"} size={15} /> Hidden ({hidden.length})
+              </button>
+            )}
+            {(showHidden || edit) && (
+              <>
+                <p className="muted small">
+                  {edit ? "Only you see these, here in edit mode. Drag a card here to hide it, or out to show it." : "Metrics endpoints (like Node Exporter) start hidden. Use Edit to show one."}
+                </p>
+                {tileList("__hidden", hidden)}
+              </>
+            )}
+          </section>
+        )}
+    </>;
+    if(boardUser===undefined || layout!==undefined || (q&&!edit))return <>{info}{apps(false)}</>;
+    const keyName="socward:panels:"+JSON.stringify([boardUser,data?.layout??picked,by]);
+    const sections=topGroups.map((g,i)=>({
+      id:"group:"+g.name,title:g.name,app:true,width:groupWidth(g.name)||6,
+      body:<div className="home-flow"><div className="home-row" style={{"--row":"minmax(0,1fr)"} as React.CSSProperties}>{groupSection(g,"groups",i,"y")}</div></div>
+    }));
+    return <LabOverview dashboard board={{keyName,edit,info,apps,groups:sections}}/>;
+  }
   const s = data?.summary;
   const apps = shown.filter((t) => t.kind !== "card").length;
   const attention = (look.problems && data?.attention) || [];
@@ -1620,7 +1715,6 @@ export function HomePage({ onLoggedOut, layout }: { onLoggedOut: () => void; lay
             </button>
           )}
         </PageHeader>
-        {!edit && !q && layout===undefined && <LabOverview dashboard/>}
 
         {edit && (
           <div className="home-editbar" role="toolbar" aria-label="Edit Home">
@@ -1767,91 +1861,7 @@ export function HomePage({ onLoggedOut, layout }: { onLoggedOut: () => void; lay
           </section>
         )}
 
-        {data && (
-          <InfoStrip items={data.info} edit={edit} drag={drag} start={start} editing={drawer?.kind === "info" ? drawer.id : null} drafts={infoDrafts}
-            previews={previews} canAddWidget={!!data.widgets} onEdit={(id) => openDrawer({ kind: "info", id })} onRemove={removeInfo}
-            onKeyMove={(id, st) => keyMove("info", String(id), st)} onAdd={(k) => void addInfo(k)} />
-        )}
-
-        {edit && importOpen && <HomeImport onClose={() => setImportOpen(false)} onDone={changed} />}
-        {edit && yamlOpen && <HomeYAML onClose={() => setYamlOpen(false)} onDone={changed} />}
-        {edit && newGroup !== null && (
-          <form className="card home-newgroup" onSubmit={(e) => (e.preventDefault(), addGroup(newGroup))}
-            onBlur={(e) => {
-              // Clicking away keeps a typed name: the group is made (decision 0075). Cancel drops it.
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null) && newGroup.trim()) addGroup(newGroup);
-            }}>
-            <label>
-              The new group's name
-              <input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} maxLength={40} placeholder="Family" autoFocus
-                onKeyDown={(e) => e.key === "Escape" && setNewGroup(null)} />
-            </label>
-            <button type="submit" className="primary" disabled={!newGroup.trim()}>
-              Make it
-            </button>
-            <button type="button" onClick={() => setNewGroup(null)}>
-              Cancel
-            </button>
-          </form>
-        )}
-        {tabs.length > 0 && (
-          <nav className="home-tabs seg" aria-label="Tabs">
-            {tabs.map((t) => (
-              <button key={t} aria-pressed={!q && curTab === t} onClick={() => pickTab(t)}>
-                {t}
-              </button>
-            ))}
-          </nav>
-        )}
-
-        {data && tiles.length === 0 && allBookmarks.length === 0 && (
-          <section className="card home-empty">
-            <h3>No web apps found yet</h3>
-            <p className="muted">
-              SOCward finds web apps on your running VMs and containers, and adds your sources' own pages. Add a
-              source on the <a href={href({ page: "sources" })}>Sources</a> page, or wait for the first scan to
-              finish. You can also add a link by hand under <b>Edit</b>.
-            </p>
-          </section>
-        )}
-        {data && q && shown.length === 0 && !groups.some((g) => g.bookmarks.length) && <p className="muted">Nothing matches “{q}”.</p>}
-
-        {(pinned.length > 0 || edit) && (
-          <section className="home-group home-favorites">
-            <h2 className="home-group-head">
-              <Icon name="pin" size={15} /> Favorites
-            </h2>
-            {tileList("__pinned", pinned)}
-          </section>
-        )}
-        <div className="home-flow">{flow("groups", topGroups.map((g) => g.name))}</div>
-        {edit && by === "category" && newGroup === null && !drag && (
-          <button type="button" className="home-addgroup" onClick={() => setNewGroup("")}>
-            <Icon name="plus" size={15} /> A new group
-          </button>
-        )}
-
-        {(hidden.length > 0 || (edit && !q)) && (
-          <section className="home-group home-hidden">
-            {edit ? (
-              <h2 className="home-group-head">
-                <Icon name="eyeOff" size={15} /> Hidden <span className="count">{hidden.length}</span>
-              </h2>
-            ) : (
-              <button className="link-btn" onClick={() => setShowHidden(!showHidden)} aria-expanded={showHidden}>
-                <Icon name={showHidden ? "chevronDown" : "chevronRight"} size={15} /> Hidden ({hidden.length})
-              </button>
-            )}
-            {(showHidden || edit) && (
-              <>
-                <p className="muted small">
-                  {edit ? "Only you see these, here in edit mode. Drag a card here to hide it, or out to show it." : "Metrics endpoints (like Node Exporter) start hidden. Use Edit to show one."}
-                </p>
-                {tileList("__hidden", hidden)}
-              </>
-            )}
-          </section>
-        )}
+        {renderBoard()}
       </main>
 
       {edit && drawer?.kind === "card" && drawerTile && (

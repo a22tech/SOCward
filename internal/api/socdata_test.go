@@ -177,3 +177,23 @@ func TestDeliveryBudget(t *testing.T) {
 		t.Fatal(m.Pending)
 	}
 }
+
+func TestTemperatureIdentityAndSampleClock(t *testing.T) {
+	var m socMemory
+	m.init()
+	temp := 84.6
+	s := socSample{At: 10000, HostNode: "hv", HostTemp: &temp}
+	m.sampleTemperature("a/hv", "hv", 2, s, 10010)
+	m.sampleTemperature("a/hv", "other", 1, s, 10010)
+	m.sampleTemperature("a/hv", "hv", 1, s, 10200)
+	m.sampleTemperature("a/hv", "hv", 1, s, 9900)
+	if len(m.Series) != 0 {
+		t.Fatal("attributed an ambiguous, mismatched or stale reading")
+	}
+	m.sampleTemperature("a/hv", "hv", 1, s, 10010)
+	m.sampleTemperature("a/hv", "hv", 1, s, 10070)
+	got := m.Series["hosttemp/a/hv"]
+	if len(got) != 1 || got[0].At != s.At || got[0].Value != temp {
+		t.Fatalf("unexpected series %v", got)
+	}
+}

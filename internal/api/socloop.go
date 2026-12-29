@@ -161,11 +161,21 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 				delete(m.Series, k)
 			}
 		}
-		for _, host := range proxmox.SOCHosts() {
+		hosts := proxmox.SOCHosts()
+		nodeCounts := make(map[string]int)
+		for _, host := range hosts {
+			nodeCounts[host.Node]++
+		}
+		var thermal socSample
+		if !socRead(socSensorFile("pve"), &thermal) {
+			thermal = socSample{}
+		}
+		for _, host := range hosts {
 			if host.Status != "online" || now-host.At.Unix() > 900 {
 				continue
 			}
 			id := host.Cluster + "/" + host.Node
+			m.sampleTemperature(id, host.Node, nodeCounts[host.Node], thermal, now)
 			if host.CPU != nil {
 				m.sample("hostcpu/"+id, host.At.Unix(), 100*(*host.CPU))
 			}

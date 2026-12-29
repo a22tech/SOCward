@@ -1,4 +1,5 @@
 import {freshAt} from "./evidence";
+import {nearest,timeline} from "./dashboardModel";
 import { useState } from "react";
 import type { HealthDTO } from "./api";
 
@@ -40,15 +41,47 @@ export function Overview({s,guests,agents,disks,manager}:{s:Insights;guests:bool
  {fs.filter(d=>d.used_pct!>=80).map(d=><div role="alert" key={diskKey(d)} className="soc-warning">{d.used_pct!>=90?"Critical":"Warning"} · {d.device_name} {d.name} · {d.used_pct!.toFixed(1)} %</div>)}
  </>
 }
-export function Plot({points,label,hours}:{points:Point[];label:string;hours:number}){
- const end=Date.now()/1000,span=hours*3600;
- const p=points.filter(v=>v.At>end-span);
+export function Plot({points,label,hours,temperature=false}:{points:Point[];label:string;hours:number;temperature?:boolean}){
+ const [chosen,set]=useState<{at:number;hours:number;locked:boolean}>();
+ const end=Date.now()/1000,span=hours*3600,start=end-span;
+ const p=timeline(points,end,hours);
  if(p.length<2)return <small>{label} · collecting samples</small>;
- const line=p.map((v,i)=>(i===0||v.At-p[i-1]!.At>2100?"M":"L")+((v.At-end+span)/span*300).toFixed(2)+","+(48-Math.min(100,v.Value)*.46).toFixed(2)).join(" ");
- return <div><small>{label} · max {Math.max(...p.map(v=>v.Value)).toFixed(1)} %</small>
- <svg viewBox="0 0 300 50" width="100%" role="img" aria-label={label+" as a percentage"}>
- <path d="M0 2H300 M0 25H300 M0 48H300" stroke="#8595ac38"/>
- <path d={line} stroke="#52c6bc" strokeWidth="1.8" fill="none"/></svg>
+ const peak=p.reduce((best,v)=>v.Value>best.Value?v:best);
+ const low=temperature?Math.min(0,...p.map(x=>x.Value)):0;
+ const high=Math.max(100,peak.Value);
+ const x=(v:Point)=>(v.At-start)/span*300;
+ const y=(v:Point)=>49-46*(v.Value-low)/(high-low);
+ const line=p.map((v,i)=>(i===0||v.At-p[i-1]!.At>2100?"M":"L")+x(v).toFixed(2)+","+y(v).toFixed(2)).join(" ");
+ const idx=chosen?.hours===hours?p.findIndex(v=>v.At===chosen.at):-1;
+ const index=idx<0?p.length-1:idx;
+ const point=p[index]!;
+ const fmt=(v:number)=>Number(v.toFixed(2))+(temperature?" °C":"%");
+ const readout=fmt(point.Value)+" · "+local(point.At);
+ function pick(el:SVGSVGElement,cx:number,locked:boolean){
+   const b=el.getBoundingClientRect();
+   if(!b.width)return;
+   const at=p[nearest(p,start+(cx-b.left)/b.width*span)]!.At;
+   set(old=>old?.at===at&&old.locked===locked&&old.hours===hours?old:{at,hours,locked});
+ }
+ return <div className="sw-plot">
+ <div><small>{label}</small><button type="button" aria-label={"Show "+label+" peak"} onClick={()=>set({at:peak.At,hours,locked:true})}>Peak {fmt(peak.Value)}</button></div>
+ <output>{readout}</output>
+ <svg viewBox="0 0 300 52" width="100%" role="slider" tabIndex={0} aria-label={label+" history"} aria-valuemin={0} aria-valuemax={p.length-1} aria-valuenow={index} aria-valuetext={readout}
+ onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.focus();pick(e.currentTarget,e.clientX,true)}}
+ onPointerMove={e=>{if(e.buttons||idx<0||!chosen?.locked)pick(e.currentTarget,e.clientX,!!e.buttons)}}
+ onPointerLeave={()=>{if(!chosen?.locked)set(undefined)}}
+ onBlur={()=>set(undefined)}
+ onKeyDown={e=>{
+   const offset:Record<string,number>={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1,Home:-index,End:p.length-1-index};
+   if(e.key==="Escape"){set(undefined);return}
+   const d=offset[e.key];if(d===undefined)return;
+   e.preventDefault();set({at:p[Math.max(0,Math.min(p.length-1,index+d))]!.At,hours,locked:true});
+ }}>
+ <title>Move to inspect · press to pin · arrows to step · Escape to reset</title>
+ <path d="M0 3H300 M0 26H300 M0 49H300" stroke="#8595ac38"/>
+ <path d={line} stroke={temperature?"var(--accent)":"#35c7ac"} strokeWidth="1.6" fill="none"/>
+ <path d={"M"+x(point)+" 0v52"} stroke="currentColor" opacity=".45" strokeDasharray="2 2"/>
+ <circle cx={x(point)} cy={y(point)} r="3" fill="var(--accent)" stroke="var(--panel)"/></svg>
  <small>{local(p[0]!.At)} → {local(p[p.length-1]!.At)}</small></div>
 }
 export function History({s,id,fs}:{s:Insights;id:string;fs:HealthDTO[]}){

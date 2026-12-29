@@ -1,4 +1,8 @@
-import {freshAt,usablePool} from "./evidence";
+import {DashboardBoard,type Block,type HomeBlocks} from "./DashboardBoard";
+import {groupedSignals} from "./dashboardModel";
+import {Investigate} from "./Investigation";
+import type {DeviceDTO} from "./api";
+import {freshAt,usablePool,securityChecks} from "./evidence";
 import {useEffect,useState} from "react";
 import {api,type HealthDTO} from "./api";
 import {Capacity,type Host,type Snapshot,type Guest} from "./SOCPage";
@@ -65,21 +69,23 @@ function HostCard({host,s,health,dashboard}:{host:Host;s:Snapshot;health:HealthD
  <select aria-label="Performance history" value={hours} onChange={e=>set(+e.target.value)}><option value="1">1 hour</option><option value="24">24 hours</option><option value="168">7 days</option></select></div>
  <div className="lab27-stats"><div>CPU<strong>{fmt(host.CPU==null?null:host.CPU*100,"%")}</strong><Plot points={s.series?.["hostcpu/"+id]??[]} label="CPU" hours={hours}/></div>
  <div>RAM in use<strong>{fmt(host.Mem==null?null:host.Mem/gib)} / {fmt(host.MaxMem?host.MaxMem/gib:null)}</strong><Plot points={s.series?.["hostram/"+id]??[]} label="RAM" hours={hours}/></div>
- <div>CPU package<strong>{fmt(sample?.HostTemp," °C")}</strong>Load · 1 / 5 / 15 min<strong>{sample?.HostLoad?.map(n=>fmt(n,"")).join(" / ")||"Unknown"}</strong>{(!sample||sample.HostTemp==null||!sample.HostLoad?.length)&&<small>{!sensor?"No host sample":!freshAt(sensor.At,Date.now()/1000)?"Check sample age or clock":sensor.HostNode!==host.Node?"Sensor node does not match":!sample?"Ambiguous node name":sample.Error||"Sensor omitted temperature or load"}</small>}</div></div></section>
+ <div>CPU package<strong>{fmt(sample?.HostTemp," °C")}</strong><Plot points={s.series?.["hosttemp/"+id]??[]} label="Temperature" hours={hours} temperature/>Load · 1 / 5 / 15 min<strong>{sample?.HostLoad?.map(n=>fmt(n,"")).join(" / ")||"Unknown"}</strong>{(!sample||sample.HostTemp==null||!sample.HostLoad?.length)&&<small>{!sensor?"No host sample":!freshAt(sensor.At,Date.now()/1000)?"Check sample age or clock":sensor.HostNode!==host.Node?"Sensor node does not match":!sample?"Ambiguous node name":sample.Error||"Sensor omitted temperature or load"}</small>}</div></div></section>
  {!dashboard&&(guests.every(g=>fresh(g.At))?<Planner key={JSON.stringify(guests.map(g=>[g.VMID,g.Status,g.MaxMem,g.MaxCPU,g.MaxDisk]))} host={host} guests={guests} health={health}/>:<p>Waiting for fresh guest inventory.</p>)}</>;
 }
 function Gauge({label,n}:{label:string;n?:number|null}){
  return <div>{label} · {fmt(n,"%")}{n!=null&&<div className="lab27-meter"><span style={{width:Math.min(100,Math.max(0,n))+"%",background:n>=90?"#f08392":n>=80?"#e6ae60":"#47bda8"}}/></div>}</div>
 }
-export function LabOverview({dashboard=false,health=[]}:{dashboard?:boolean;health?:HealthDTO[]}){
+export function LabOverview({dashboard=false,health=[],board}:{dashboard?:boolean;health?:HealthDTO[];board?:Omit<HomeBlocks,"compact"|"toggle">}){
  const [healthMissing,setHealthMissing]=useState(false);
  const [homeHealth,setHomeHealth]=useState<HealthDTO[]>([]);
  if(dashboard)health=homeHealth;
  const [s,update]=useState<Snapshot>(),[unavailable,error]=useState(false);
+ const [inventory,inventorySet]=useState<DeviceDTO[]>();
  const [period,periodSet]=useState(24);
  const [compact,collapse]=useState(()=>{try{return dashboard&&localStorage.getItem("socward:briefing-hidden")==="yes"}catch{return false}});
+ const collapsed=compact&&!board?.edit;
  useEffect(()=>{
-  if(compact)return;
+  if(collapsed)return;
   let live=true;
   const abort=new AbortController();
   let loading=false;
@@ -88,38 +94,81 @@ export function LabOverview({dashboard=false,health=[]}:{dashboard?:boolean;heal
    if(!r.ok)throw Error();
    const body:Snapshot=await r.json();
    if(live){update(body);error(false)}
-   if(dashboard){const h=await api.health().catch(()=>null);if(live){setHomeHealth(h?.items??[]);setHealthMissing(!h)}}
+   if(dashboard){const [h,list]=await Promise.all([api.health().catch(()=>null),api.deviceList().catch(()=>undefined)]);if(live){inventorySet(list);setHomeHealth(h?.items??[]);setHealthMissing(!h)}}
   }catch{if(live)error(true)}finally{loading=false}};
   void load();const timer=setInterval(load,60000);
   return ()=>{live=false;clearInterval(timer);abort.abort()};
- },[dashboard,compact]);
+ },[dashboard,collapsed]);
  const toggle=dashboard?<button type="button" onClick={()=>{collapse(!compact);try{localStorage.setItem("socward:briefing-hidden",compact?"no":"yes")}catch{ /* Browser storage is optional. */ }}}>{compact?"Show dashboard":"Applications only"}</button>:null;
- if(compact)return toggle;
- if(unavailable)return <p>Monitoring sample unavailable. <a href="#/sources">Check integrations</a></p>;
- if(!s)return null;
+ const content=(s:Snapshot)=>{
  const guests=s.guests??[],now=Date.now()/1000;
  const changes=[...(s.feed??[]),...(s.drift??[])].filter(r=>r.At>=now-period*3600).sort((a,b)=>b.At-a.At);
  const events=signals(s,now);
- return <div className="lab27">
- {dashboard&&healthMissing&&<p role="status">Disk readings unavailable. Retrying automatically.</p>}
- {dashboard&&<section className="card"><div className="lab27-tools"><h2>Daily briefing</h2>{toggle}
- <select aria-label="Activity period" value={period} onChange={e=>periodSet(+e.target.value)}><option value="24">24 hours</option><option value="168">7 days</option></select>
- <a href="#/soc">Command center</a><a href="#/map">Network map</a><a href="#/health">Health</a><a href="#/security">Security</a><a href="#/soc?tab=Topology">Topology</a></div>
- <div className="lab27-stats"><a href="#/health">Running · fresh<strong>{guests.filter(g=>fresh(g.At)&&g.Status==="running").length} / {guests.length}</strong></a>
- <a href="#/security?tab=Investigate">Priority signals · 24 h<strong>{events.filter(e=>e.priority<=2).length} in sample</strong></a>
- <a href="#/security">Active agents<strong>{s.wazuh&&!s.wazuh.error&&freshAt(s.wazuh.at,now)?(s.wazuh.agents??[]).filter(a=>a.status==="active").length+" / "+(s.wazuh.agents??[]).length:"Unknown"}</strong></a></div>
- {events.slice(0,2).map((r,i)=><p key={i}><a href="#/security?tab=Investigate">{r.source} · {r.title}</a></p>)}
- <small>Recent activity · sampled history</small>{changes.slice(0,4).map((r,i)=><p key={i}><a href="#/soc?tab=Documentation">{local(r.At)} · {r.Text}</a></p>)}
- {!changes.length&&<p>No changes in the available sample.</p>}</section>}
- {(s.hosts??[]).map(h=><HostCard key={JSON.stringify([h.Cluster,h.Node])} host={h} s={s} dashboard={dashboard} health={health}/>)}
- {!!guests.length&&<div className="lab27-stats">{guests.map(g=>{
+
+ const cards=guests.map(g=>{
  const fs=health.filter(h=>h.kind==="filesystem"&&h.detail?.node===g.Node&&Number(h.detail?.vmid)===g.VMID&&!guests.some(v=>v.Node===g.Node&&v.VMID===g.VMID&&g.Cluster!==v.Cluster));
  return <section className="card" key={keyOf(g)}><h3>{g.Name||g.VMID}</h3><small>{g.Node} · {g.Type} {g.VMID} · {fresh(g.At)?g.Status:"Stale"}</small>
  {fresh(g.At)&&g.Status==="running"&&<><Gauge label="CPU" n={g.CPU==null?null:g.CPU*100}/><Gauge label="RAM" n={g.Mem!=null&&g.MaxMem?100*g.Mem/g.MaxMem:null}/>
  {fs.map(h=><Gauge key={h.name} label={h.name} n={Math.abs(Date.now()-Date.parse(h.read_at))<2100000?h.used_pct:null}/>)}
  {!fs.length&&<a href="#/health/space">{dashboard?"Disk health":"Disk unknown"}</a>}
  <History s={s} id={keyOf(g)} fs={fs}/></>}</section>
- })}</div>}
- {!dashboard&&guests.length>0&&<Capacity s={s}/>}
- </div>;
+
+ });
+ const hosts=s.hosts??[];
+ if(!board)return <div className="lab27">
+ {hosts.map(h=><HostCard key={JSON.stringify([h.Cluster,h.Node])} host={h} s={s} dashboard={false} health={health}/>)}
+ {!!guests.length&&<div className="lab27-stats">{cards}</div>}
+ {!!guests.length&&<Capacity s={s}/>}</div>;
+ const groups=groupedSignals(events);
+ const briefing=<section className="card"><div className="lab27-tools"><h2>Daily briefing</h2>
+ <a href="#/soc">Command center</a><a href="#/map">Network map</a><a href="#/health">Health</a><a href="#/security">Security</a><a href="#/soc?tab=Topology">Topology</a></div>
+ <div className="lab27-stats"><a href="#/health">Running · fresh<strong>{guests.filter(g=>fresh(g.At)&&g.Status==="running").length} / {guests.length}</strong></a>
+ <a href="#/security?tab=Investigate">Priority signals · 24 h<strong>{events.filter(e=>e.priority<=2).length} in sample</strong></a>
+ <a href="#/security">Active agents<strong>{s.wazuh&&!s.wazuh.error&&freshAt(s.wazuh.at,now)?(s.wazuh.agents??[]).filter(a=>a.status==="active").length+" / "+(s.wazuh.agents??[]).length:"Unknown"}</strong></a></div>
+</section>;
+ const signalsCard=<section className="card"><div className="lab27-tools"><h3>Priority signals</h3><a href="#/security?tab=Alerts%20%26%20findings">All alerts &amp; findings →</a></div>
+ {!groups.length&&<small>No P1 or P2 signals in the available 24-hour sample.</small>}
+ {groups.slice(0,4).map((rows,index)=>{
+ const row=rows[0]!;
+ return <details className="sw-hits" key={JSON.stringify([row.source,row.at,row.title,row.detail,index])}>
+ <summary><b>P{row.priority} · {row.title}</b><small>{row.source} · {rows.length} {rows.length===1?"hit":"hits"} · {local(row.at)}</small></summary>
+ {rows.map((r,j)=><div key={j}><small>{local(r.at)} · {r.detail}{r.incident?.Flow?" · Flow "+r.incident.Flow:""}</small>
+ {r.incident?<Investigate e={r.incident} s={s} devices={inventory??[]}/>:<a href="#/security?tab=Investigate">Investigate →</a>}</div>)}
+ </details>})}
+ {groups.length>4&&<small>Showing 4 of {groups.length} groups in the sample.</small>}</section>;
+ const activity=<section className="card"><div className="lab27-tools"><h3>Recent activity</h3>
+ <select aria-label="Activity period" value={period} onChange={e=>periodSet(+e.target.value)}><option value="24">24 hours</option><option value="168">7 days</option></select></div>
+ {changes.slice(0,4).map((r,i)=><p key={i}><a href="#/soc?tab=Documentation">{local(r.At)} · {r.Text}</a></p>)}
+ {!changes.length&&<p>No changes in the available sample.</p>}</section>;
+ const blocks:Block[]=[
+ {id:"brief",title:"Daily briefing",body:briefing},
+ {id:"priority",title:"Priority signals",body:signalsCard,width:6},
+ {id:"activity",title:"Recent activity",body:activity,width:6},
+ ...hosts.map(h=>({id:"host:"+JSON.stringify([h.Cluster,h.Node]),title:h.Cluster+" / "+h.Node,body:<HostCard host={h} s={s} dashboard health={health}/>})),
+ ...guests.map((g,i)=>({id:"guest:"+JSON.stringify([g.Cluster,g.Type,g.VMID]),title:g.Name||String(g.VMID),body:cards[i],width:3}))];
+ const posture=securityChecks(s,now);
+ const active=hosts.filter(h=>fresh(h.At)&&h.Status==="online");
+ const spare=active.length===hosts.length&&active.length&&active.every(h=>h.Mem!=null&&h.MaxMem!=null&&h.MaxMem>=h.Mem)
+  ?fmt(active.reduce((sum,h)=>sum+h.MaxMem!-h.Mem!,0)/gib):"Unknown";
+ const pools=health.filter(item=>active.some(h=>usablePool(item,h,now)));
+ const storage=pools.map(item=>item.name+" · "+fmt(Number(item.detail?.avail)/gib)+" free").join(" / ");
+ for(const [id,title,value,path] of [
+  ["devices","Devices",inventory?String(inventory.length):"Unknown","#/map"],
+  ["posture","Security posture",posture.score==null?"Incomplete":posture.score+" / 100","#/security"],
+  ["available","Available RAM",spare,"#/health"],
+  ["storage","Storage pool",storage||"Unknown","#/health/space"]
+ ] as const)blocks.push({id,title,width:3,body:<section className="card"><h3>{title}</h3><a href={path}>{value}</a></section>});
+ return blocks;
+ };
+ const panels=s&&!unavailable&&!collapsed?content(s):null;
+ if(!board){
+  if(unavailable)return <p>Monitoring sample unavailable. <a href="#/sources">Check integrations</a></p>;
+  return Array.isArray(panels)?null:panels;
+ }
+ const blocks=Array.isArray(panels)?panels:[];
+ return <>
+ {healthMissing&&!collapsed&&<p role="status">Disk readings unavailable. Retrying automatically.</p>}
+ {unavailable&&!collapsed&&<p role="status">Monitoring sample unavailable. <a href="#/sources">Check integrations</a></p>}
+ <DashboardBoard key={board.keyName} home={{...board,compact:collapsed,toggle}} blocks={blocks}/>
+ </>;
 }

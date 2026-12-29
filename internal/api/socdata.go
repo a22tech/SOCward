@@ -356,3 +356,13 @@ func (m *socMemory) sensorHealth(name string, at, now int64, problem ...string) 
 	}
 	m.state(now, key, status, name, true)
 }
+
+// A sensor identifies its node, but not the cluster. Never attribute a
+// temperature to more than one node or give a repeated sample a new time.
+func (m *socMemory) sampleTemperature(id, node string, matches int, sensor socSample, now int64) {
+	if matches != 1 || node == "" || sensor.HostNode != node || sensor.HostTemp == nil ||
+		sensor.At < now-180 || sensor.At > now+30 || math.IsNaN(*sensor.HostTemp) || math.IsInf(*sensor.HostTemp, 0) {
+		return
+	}
+	m.sample("hosttemp/"+id, sensor.At, *sensor.HostTemp)
+}
