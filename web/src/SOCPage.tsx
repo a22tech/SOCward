@@ -1,4 +1,4 @@
-import {dnsTitle} from "./notices";
+import {DNSHistory} from "./DNSHistory";
 import {capacityStats,freshAt} from "./evidence";
 import {sectionReturn} from "./route";
 import {pages} from "./pages";
@@ -43,12 +43,13 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  const [health,setHealth]=useState<HealthDTO[]>([]);
  const [err,setErr]=useState("");
  const tab=readTab(security,network);
+ const dnsHistory=tab==="DNS controls"&&new URLSearchParams(location.hash.split("?")[1]).get("view")==="history";
  const switchTab=(v:string)=>{location.hash=sectionLink(v)};
  const [healthMissing,setHealthMissing]=useState(false);
  const current=useRef<AbortController|null>(null);
  const needsHealth=["Overview","Security","Infrastructure"].includes(tab);
  const main=useRef<HTMLElement>(null);
- useEffect(()=>{main.current?.closest(".content")?.scrollTo(0,0)},[tab]);
+ useEffect(()=>{main.current?.closest(".content")?.scrollTo(0,0)},[tab,dnsHistory]);
  const omitSeries=["Activity","DNS controls","Investigate","Alerts & findings","Incident notebook","Policy matrix","Dependencies","Topology","Documentation"].includes(tab);
  const load=useCallback(async()=>{
  current.current?.abort();
@@ -64,7 +65,7 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  setHealthMissing(needsHealth&&!h);setHealth(h?.items??[]);setSnap(data);setErr("");
  }catch(e){if(!request.signal.aborted)setErr(String(e))}
  },[onLoggedOut,omitSeries,needsHealth]);
- useEffect(()=>{void load();const timer=setInterval(load,30000);return ()=>{clearInterval(timer);current.current?.abort()}},[load]);
+ useEffect(()=>{void load();const timer=setInterval(load,30000);return ()=>{clearInterval(timer);current.current?.abort()}},[load,dnsHistory]);
  useEffect(()=>{
   const refresh=()=>void load();
   window.addEventListener("socward:dns-change",refresh);
@@ -106,11 +107,10 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  {snap && !err && <>
  {tab==="Investigation lab"&&<SecurityTools/>}
  {tab==="Investigate"&&<div className="sw-tools"><a href="#/security?tab=Investigation%20lab">Indicator lookup &amp; investigation lab →</a></div>}
- {tab==="DNS controls"&&<section className="card"><h2>DNS controls</h2>
- <DNSControl s={snap} initial="" />
- <h3>Recent DNS changes</h3>
- {snap.dnsAudit?.map((row,i)=><div className="soc-agent" key={i}><span>{local(row.At)} · {row.User}</span><b>{row.Operation} · {row.Domain}</b><span>{dnsTitle(row)}</span></div>)}
- {snap.dnsAuditError?<p role="alert">DNS audit history unavailable.</p>:!snap.dnsAudit?.length&&<p>No recorded DNS changes.</p>}</section>}
+ {tab==="DNS controls"&&<section className="card">
+ <div hidden={dnsHistory}><h2>DNS controls</h2><DNSControl s={snap} initial="" /></div>
+ <DNSHistory s={snap} focused={dnsHistory}/>
+ </section>}
  {tab==="Activity"&&<Activity s={snap}/>}
  {tab==="Incident notebook"&&<section className="card"><h2>Incident notebook</h2>
  <p>Incident records use your existing Notes history and exports. Keep “Incident” in the title to find them here.</p>

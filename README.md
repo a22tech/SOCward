@@ -32,6 +32,10 @@ After approval, install with --binary, verify the version, service and
 and rollback steps. If you have no host access, give me commands instead.
 ```
 
+## What's new in v3.1.2
+
+In **Security → DNS controls**, sort recent changes by time, user, domain or status. **View DNS changes** opens the history directly, including from an alert investigation. [See the changelog](CHANGELOG.md).
+
 ## What's new in v3.1.1
 
 **Using DNS controls?** [Update SOCward](LAB.md#updating), then [update the OpenWrt helper](deploy/DNS.md#updating-an-existing-router-helper) before your next block or unblock. The new helper requests a reload, checks local DNS availability and releases its lock after an interrupted request. Keep your existing account and certificate. [Read the changelog](CHANGELOG.md).

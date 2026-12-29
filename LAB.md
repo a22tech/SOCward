@@ -1,6 +1,6 @@
 # Install and update SOCward
 
-SOCward v3.1.1 runs on **Linux amd64 with systemd**, including a Debian container on Proxmox VE. GitHub Actions publishes one package with the executable, matching source, checksums and notices. The service and paths still use `rackward` so existing installations keep their data.
+SOCward v3.1.2 runs on **Linux amd64 with systemd**, including a Debian container on Proxmox VE. GitHub Actions publishes one package with the executable, matching source, checksums and notices. The service and paths still use `rackward` so existing installations keep their data.
 
 [Deploy with AI](#deploy-with-ai) · [Get the package](#get-the-package) · [Linux](#fresh-installation) · [Proxmox](#new-proxmox-container) · [First login](#first-login) · [Updating](#updating) · [Recovery](#recovery) · [Source build](#build-from-source) · [Lab.6 migration](#moving-from-rackward-lab6)
 
@@ -38,7 +38,7 @@ and rollback steps. If you have no host access, give me commands instead.
 | Rackward lab.6 | Use the [migration steps](#moving-from-rackward-lab6) inside the current guest. |
 | Developer checkout | [Build the executable](#build-from-source) with Docker Buildx. |
 
-This project distributes **GitHub Actions artifacts**. There is no official SOCward v3.1.1 GHCR runtime image, Compose stack, arm64 package or GitHub Releases installer in this workflow. The upstream Rackward commands install a different product. Avoid the old lab bootstrap scripts, which assume a specific lab.
+This project distributes **GitHub Actions artifacts**. There is no official SOCward v3.1.2 GHCR runtime image, Compose stack, arm64 package or GitHub Releases installer in this workflow. The upstream Rackward commands install a different product. Avoid the old lab bootstrap scripts, which assume a specific lab.
 
 ## Get the package
 
@@ -110,7 +110,7 @@ Stay in the same shell and working directory. The outer ZIP digest and the check
 )
 ```
 
-**Stop unless you see the verified build line**, all six files report OK and the version is the one you selected. For v3.1.1 expect `SOCward v3.1.1` and database schema 64. Read the matching scripts before running them as root. The remaining package examples assume you are in the directory containing `rackward` and `socward/`.
+**Stop unless you see the verified build line**, all six files report OK and the version is the one you selected. For v3.1.2 expect `SOCward v3.1.2` and database schema 64. Read the matching scripts before running them as root. The remaining package examples assume you are in the directory containing `rackward` and `socward/`.
 
 ## Fresh installation
 
@@ -205,7 +205,7 @@ ssh -N -L 18080:127.0.0.1:8080 user@your-server
 
 **OpenWrt DNS controls** · After the server update, [replace the router helper separately](deploy/DNS.md#updating-an-existing-router-helper) before blocking or unblocking domains. Keep the existing account and certificate.
 
-On Proxmox, find the existing ID with `pct list`, then use `pct enter <ID>` to work **inside that container**. No second guest is needed. From v2.10 through v3.1.1 the database stays on schema 64. A compatible sensor continues to send samples. Temperature history begins when the new app sees a fresh reading for a uniquely matched node.
+On Proxmox, find the existing ID with `pct list`, then use `pct enter <ID>` to work **inside that container**. No second guest is needed. From v2.10 through v3.1.2 the database stays on schema 64. A compatible sensor continues to send samples. Temperature history begins when the new app sees a fresh reading for a uniquely matched node.
 
 ### Before either update path
 

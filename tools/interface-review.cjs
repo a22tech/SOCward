@@ -13,7 +13,7 @@ fs.writeFileSync(config, 'server:\n  listen: "127.0.0.1:18780"\n  auth: password
 const now = Math.floor(Date.now()/1000), iso = t => new Date(t*1000).toISOString();
 const gib = 2 ** 30;
 const host = {At:iso(now), Cluster:'Proxmox',Node:'hv-01',Status:'online',CPU:.24,Mem:15*gib,MaxMem:19*gib,MaxCPU:8};
-const data = {version:'3.1.1', enabled:true,hosts:[host],last:now,snapshotDays:14,idleMinutes:60,
+const data = {version:'3.1.2', enabled:true,hosts:[host],last:now,snapshotDays:14,idleMinutes:60,
   guests:['Wazuh','Suricata IDS','Media server','SOCward'].map((Name,i)=>({...host,Name,VMID:201+i,Status:'running',Type:i===3?'lxc':'qemu',CPU:[.18,.07,.01,.03][i],Mem:i===0?Math.round(1.76*gib):gib,MaxMem:2*gib})),
   wazuh:{at:now,agents:['Workstation','Sensor'].map((name,i)=>({id:'00'+(i+1),name,status:'active',lastKeepAlive:iso(now-12-i*10)}))},
   lastTraffic:now-5,
@@ -160,6 +160,11 @@ async function review(){
       changes.push([req.method(),req.headers()['x-lab-action'],req.postDataJSON()]);
       await route.fulfill({json:{Result:'simulated'}});
     });
+    data.dnsAudit=[
+      {At:iso(now-100),User:'anna',Domain:'mail.example.org',Operation:'block',Result:'busy'},
+      {At:iso(now-30),User:'reviewer',Domain:'news.example.org',Operation:'unblock',Result:'removed_ready'},
+      {At:iso(now-300),User:'reviewer',Domain:'cdn.example.org',Operation:'block',Result:'added'},
+    ];
     data.dnsEnabled=true;
     data.dnsLocal=true;
     await page.goto(origin+'/#/security?tab=DNS%20controls');
@@ -182,6 +187,56 @@ async function review(){
       await page.getByText(domain+' · DNS '+operation+' · simulated.',{exact:false}).first().waitFor();
     }
     assert.deepEqual(changes,['block','unblock'].map(Operation=>['POST','dns',{Domain:domain,Operation,Confirm:domain}]));
+    const viewChanges=page.getByRole('link',{name:/View DNS changes/});
+    const history=page.getByRole('table',{name:'Recent DNS changes'});
+    const back=page.getByRole('link',{name:/Back to DNS controls/});
+    const firstDomain=()=>history.locator('tbody strong').first().textContent();
+    await viewChanges.click();
+    await back.waitFor();
+    assert.match(page.url(),/view=history/);
+    assert.ok(!await input.isVisible());
+    assert.equal(await firstDomain(),'news.example.org');
+    assert.equal(await history.locator('tbody tr').count(),3);
+    const sortBy=async column=>history.getByRole('button',{name:column,exact:true}).click();
+    await sortBy('Time');
+    assert.equal(await firstDomain(),'cdn.example.org');
+    await sortBy('User');
+    assert.equal(await firstDomain(),'mail.example.org');
+    await sortBy('Domain');
+    assert.equal(await firstDomain(),'cdn.example.org');
+    await sortBy('Domain');
+    assert.equal(await firstDomain(),'news.example.org');
+    await sortBy('Status');
+    assert.equal(await firstDomain(),'mail.example.org');
+    assert.equal(await history.locator('th[aria-sort]').count(),1);
+    await sortBy('Time');
+    const starts=await history.locator('tbody strong').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().left));
+    assert.equal(new Set(starts).size,1);
+    await capture('dns-history');
+    await back.click();
+    await input.waitFor();
+    assert.equal(await input.inputValue(),domain);
+    await viewChanges.click();
+    await back.waitFor();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await back.waitFor();
+    await page.setViewportSize({width:390,height:844});
+    assert.equal((await capture('dns-history-phone')).overflow,0);
+    await page.setViewportSize({width:1440,height:900});
+    await page.goto(origin+'/#/security?tab=Investigate');
+    await page.locator('.ioc-open').first().click();
+    const modal=page.getByRole('dialog',{name:'Alert investigation'});
+    await modal.locator('summary').filter({hasText:'OpenWrt DNS controls'}).click();
+    await modal.getByLabel('DNS domain',{exact:true}).fill(domain);
+    await modal.getByLabel('Confirm DNS domain').fill(domain);
+    await modal.getByRole('button',{name:'Confirm block'}).click();
+    await modal.getByRole('link',{name:/View DNS changes/}).click();
+    await back.waitFor();
+    await history.waitFor();
+    assert.equal(await modal.count(),0);
+    assert.equal(changes.length,3);
+    await back.click();
+    await page.setViewportSize({width:1908,height:912});
     data.dnsLocal=false;
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('summary').filter({hasText:'OpenWrt DNS controls'}).first().click();

@@ -1,0 +1,30 @@
+.dns-history {container-type:inline-size;min-width:0}
+.dns-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:18px 0 12px}
+.soc .dns-heading :is(h2,h3) {margin:0}
+.dns-heading a {font-size:13px}
+.dns-history table {table-layout:fixed;width:100%;border-collapse:collapse;font-size:13px;line-height:1.45;font-variant-numeric:tabular-nums}
+.dns-history :is(th,td) {text-align:left;vertical-align:middle;border-bottom:1px solid var(--line);padding:12px;white-space:normal;overflow-wrap:anywhere}
+.dns-history th {padding:0;background:var(--accent-soft)}
+.dns-history th:nth-child(1) {width:23%}
+.dns-history th:nth-child(2) {width:15%}
+.dns-history th:nth-child(3) {width:30%}
+.dns-history th button {width:100%;display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:10px 12px;background:none;border:0;border-radius:4px;box-shadow:none;font-size:13px;font-weight:600;color:inherit}
+.dns-history th button:hover,.dns-history th button:focus-visible,.dns-history th[aria-sort] button {color:var(--sw-mark)}
+.dns-history th button:focus-visible {outline:2px solid currentColor;outline-offset:-2px}
+.dns-history th:not([aria-sort]) span {opacity:.55}
+.dns-history tbody tr:last-child td {border-bottom:0}
+.dns-history tbody tr:hover {background:#9e90ff0c}
+.dns-domain {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dns-domain strong {min-width:0}
+.dns-operation {flex:none;min-width:5.2em;text-align:center;padding:2px 6px;border-radius:20px;font-size:11px;font-weight:600;text-transform:capitalize;background:var(--accent-soft);border:1px solid #aa98ff55}
+.dns-operation[data-operation="unblock"] {background:#44c7ac1a;border-color:#44c7ac66}
+@container (max-width:760px) {
+  .dns-history table,.dns-history thead,.dns-history tbody {display:block}
+  .dns-history thead tr {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .dns-history th:nth-child(n) {width:auto}
+  .dns-history th button {padding:10px 2px;gap:3px;justify-content:center;font-size:12px;min-width:0}
+  .dns-history tbody tr {display:block;border-bottom:1px solid var(--line);padding:10px 0}
+  .dns-history tbody td {display:grid;grid-template-columns:4.7em minmax(0,1fr);gap:6px;border:none;padding:4px 0}
+  .dns-history tbody td::before {content:attr(data-field);opacity:.75}
+  .dns-domain {flex-wrap:wrap;gap:4px}
+}

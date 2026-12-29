@@ -30,5 +30,5 @@ export function DNSControl({s,initial}:{s:Snapshot;initial:string}){
  {s.dnsEnabled&&trusted&&valid&&<div className="lab-tools">
  <input aria-label="Confirm DNS domain" autoComplete="off" disabled={busy} placeholder="Retype the exact domain" value={confirm} onChange={ev=>type(ev.target.value)}/>
  <button disabled={busy||confirm!==domain} onClick={apply}>{busy?"Applying...":"Confirm "+operation}</button></div>}
- <p role="status">{result} {result&&<a href="#/security?tab=DNS%20controls">View DNS changes →</a>}</p></details>
+ <p role="status">{result} {result&&<a href="#/security?tab=DNS%20controls&amp;view=history">View DNS changes →</a>}</p></details>
 }

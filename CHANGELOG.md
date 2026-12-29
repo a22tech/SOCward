@@ -10,6 +10,14 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.1.2 - 2026-12-29
+
+### Review recent DNS changes
+
+- **View DNS changes** now opens a dedicated history view from DNS controls or an alert investigation. Previously the link pointed back to the same tab, so clicking it could appear to do nothing. Use **Back to DNS controls** to return to the form.
+- **Security → DNS controls** keeps the recent history beneath the form. Time, User, Domain and Status have aligned columns. A Block or Unblock badge stays beside the domain. The newest event appears first. Select any heading to sort, then select it again to reverse the order. Phone layouts show the same fields in labeled rows.
+- Sorting only changes the display. This patch does not change the router helper, the saved rules or earlier audit results. The v3.1.1 helper upgrade still applies if your router uses the old script.
+
 ## v3.1.1 - 2026-12-29
 
 ### Update the OpenWrt helper before your next DNS change
