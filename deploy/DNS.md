@@ -50,7 +50,8 @@ Run as root. The address must be the private router IPv4 address. The service us
 
 ~~~sh
 python3 -I - <<'PY'
-import os, json, grp, getpass, ipaddress, re
+import os, json, grp, getpass, ipaddress, re, sys
+sys.stdin = open('/dev/tty')  # The heredoc supplies the script. Read prompts from the terminal.
 router=str(ipaddress.IPv4Address(input("Router IPv4: ").strip()))
 pin=input("Verified SHA256 fingerprint: ").replace(":","").strip().lower()
 pw=getpass.getpass("DNS-only password: ")
@@ -65,10 +66,16 @@ with os.fdopen(fd,"w") as f:
 PY
 ~~~
 
-Use a password session over HTTPS or an SSH tunnel to 127.0.0.1. Open Network or Investigate, choose the exact hostname, inspect the scope and retype it. Never assume a parent domain should be blocked. Only users with the administrator session should have access. The router account can disrupt DNS and must be restricted independently. Treat its credentials as privileged.
+## Use DNS controls
+
+Sign in with a password and open **Security → DNS controls** or a live investigation. Choose Block or Unblock, check the exact hostname and scope, and retype it. If the panel says Disabled, check that the service can read the configuration file above.
+
+SOCward accepts a matching browser origin over HTTPS, or over HTTP from a nearby client using the same network check as initial setup. For example, open `http://<server-ip>:8080/` on a trusted management LAN. HTTP leaves browser traffic and session cookies unencrypted. Keep the port private and use HTTPS or a loopback SSH tunnel on untrusted networks. If you use a proxy, restrict access there and pass the actual client address in X-Forwarded-For. The browser connection is separate from the pinned HTTPS connection to OpenWrt.
+
+Never assume a parent domain should be blocked. Only users with the administrator session should have access. The router account can disrupt DNS and must be restricted independently. Treat its credentials as privileged.
 
 ## Verify and undo
 
 Use an unimportant test hostname that you control. Compare the configured resolver's A and AAAA responses before and after the operation. Check the exact hostname and a child name. A successful configuration change does not prove a client used that resolver. Cached answers, established connections and alternate resolvers can bypass the block.
 
-Network > OpenWrt DNS controls > Unblock removes a matching address entry only if its socward_block marker exists. Leave manually managed rules outside this mechanism. If changing a managed rule manually, remove its ownership marker as well. If a timeout or unknown outcome occurs, inspect UCI and DNS before retrying. Check for pending edits and compare the prior masked version in Configs. The action log keeps the newest 500 requests, including unknown outcomes. It is local and mutable. Move dns-action.json out of the service directory to disable new requests, then revoke the dedicated router login. Existing rules remain until explicitly removed.
+**Security → DNS controls → Unblock** removes a matching address entry only if its socward_block marker exists. Leave manually managed rules outside this mechanism. If changing a managed rule manually, remove its ownership marker as well. If a timeout or unknown outcome occurs, inspect UCI and DNS before retrying. Check for pending edits and compare the prior masked version in Configs. The action log keeps the newest 500 requests, including unknown outcomes. It is local and mutable. Move dns-action.json out of the service directory to disable new requests, then revoke the dedicated router login. Existing rules remain until explicitly removed.

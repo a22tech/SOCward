@@ -13,7 +13,7 @@ fs.writeFileSync(config, 'server:\n  listen: "127.0.0.1:18780"\n  auth: password
 const now = Math.floor(Date.now()/1000), iso = t => new Date(t*1000).toISOString();
 const gib = 2 ** 30;
 const host = {At:iso(now), Cluster:'Proxmox',Node:'hv-01',Status:'online',CPU:.24,Mem:15*gib,MaxMem:19*gib,MaxCPU:8};
-const data = {version:'3.0', enabled:true,hosts:[host],last:now,snapshotDays:14,idleMinutes:60,
+const data = {version:'3.1', enabled:true,hosts:[host],last:now,snapshotDays:14,idleMinutes:60,
   guests:['Wazuh','Suricata IDS','Media server','SOCward'].map((Name,i)=>({...host,Name,VMID:201+i,Status:'running',Type:i===3?'lxc':'qemu',CPU:[.18,.07,.01,.03][i],Mem:i===0?Math.round(1.76*gib):gib,MaxMem:2*gib})),
   wazuh:{at:now,agents:['Workstation','Sensor'].map((name,i)=>({id:'00'+(i+1),name,status:'active',lastKeepAlive:iso(now-12-i*10)}))},
   lastTraffic:now-5,
@@ -41,6 +41,15 @@ async function review(){
     const pw=randomUUID();
     const response=await ctx.request.post(origin+'/api/setup',{headers:{Origin:origin},data:{username:'reviewer',password:pw,confirm:pw}});
     assert.equal(response.status(),200);
+    // The test installation has no DNS credentials. A local request reaches
+    // the independent configuration check. Remote HTTP is rejected earlier.
+    const actionHeaders={Origin:origin,'X-Lab-Action':'dns'};
+    const disabled=await ctx.request.post(origin+'/api/soc/dns',{headers:actionHeaders,data:{}});
+    assert.equal(disabled.status(),403);
+    assert.match(await disabled.text(),/DNS actions disabled/);
+    const remote=await ctx.request.post(origin+'/api/soc/dns',{headers:{...actionHeaders,'X-Forwarded-For':'203.0.113.8'},data:{}});
+    assert.equal(remote.status(),403);
+    assert.match(await remote.text(),/local connection/);
     page=await ctx.newPage();
     page.setDefaultTimeout(7500);
     const errors=[];
@@ -144,6 +153,38 @@ async function review(){
     await visit('security?tab=Investigation%20lab','lab','Security');
     await visit('security?tab=Policy%20matrix','policy','Security');
     assert.equal(await page.locator('.side-nav a:is([href="#/ipam"],[href="#/backups"],[href="#/power"],[href="#/updates"],[href="#/exposure"])').count(),0);
+    // Simulate the configured router only in this browser. No router is contacted.
+    const changes=[];
+    await page.route('**/api/soc/dns',async route=>{
+      const req=route.request();
+      changes.push([req.method(),req.headers()['x-lab-action'],req.postDataJSON()]);
+      await route.fulfill({json:{Result:'simulated'}});
+    });
+    data.dnsEnabled=true;
+    data.dnsLocal=true;
+    await page.goto(origin+'/#/security?tab=DNS%20controls');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('summary').filter({hasText:'OpenWrt DNS controls'}).first().click();
+    const domain='training.example.org';
+    await page.getByLabel('DNS domain',{exact:true}).fill(domain);
+    for(const operation of ['block','unblock']){
+      await page.getByLabel('DNS action',{exact:true}).selectOption(operation);
+      const submit=page.getByRole('button',{name:'Confirm '+operation,exact:true});
+      const confirm=page.getByLabel('Confirm DNS domain',{exact:true});
+      await confirm.fill('other.example.org');
+      assert.ok(await submit.isDisabled());
+      await confirm.fill(domain);
+      await submit.click();
+      await page.getByText(operation+' / '+domain+' / simulated.',{exact:false}).first().waitFor();
+    }
+    assert.deepEqual(changes,['block','unblock'].map(Operation=>['POST','dns',{Domain:domain,Operation,Confirm:domain}]));
+    data.dnsLocal=false;
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('summary').filter({hasText:'OpenWrt DNS controls'}).first().click();
+    await page.getByText('Read-only on this connection.',{exact:false}).waitFor();
+    await page.getByLabel('DNS domain',{exact:true}).fill(domain);
+    assert.equal(await page.getByLabel('Confirm DNS domain',{exact:true}).count(),0);
+    data.dnsEnabled=false;
     await page.goto(origin+'/#/map');
     await page.locator('.content .app').waitFor();
     assert.equal(await page.locator('.workspace-bar').count(),0);

@@ -5,7 +5,7 @@ import {lookupKind} from "./triage";
 export function DNSControl({s,initial}:{s:Snapshot;initial:string}){
  const [domain,set]=useState(initial),[operation,choose]=useState("block"),[confirm,type]=useState(""),[busy,wait]=useState(false),[result,show]=useState("");
  const valid=lookupKind(domain)==="domain";
- const trusted=location.protocol==="https:"||location.hostname==="127.0.0.1";
+ const trusted=location.protocol==="https:"||(location.protocol==="http:"&&s.dnsLocal===true);
  async function apply(){
   if(!s.dnsEnabled||!trusted||busy||!valid||confirm!==domain)return;
   wait(true);show("");
@@ -19,8 +19,8 @@ export function DNSControl({s,initial}:{s:Snapshot;initial:string}){
  }
  return <details><summary>OpenWrt DNS controls &middot; {s.dnsEnabled?"Configured":"Disabled"}</summary>
  <p>Uses the configured dnsmasq resolver. A block covers this domain and all its subdomains. A restart can briefly interrupt DNS. Unblock only removes SOCward-managed entries.</p>
- {!s.dnsEnabled&&<p>Read-only mode. See the optional DNS action guide in the source package.</p>}
- {!trusted&&<p>Writes require HTTPS or a local 127.0.0.1 tunnel.</p>}
+ {!s.dnsEnabled&&<p>Read-only mode. Configure the separate OpenWrt DNS account using deploy/DNS.md to enable changes.</p>}
+ {s.dnsEnabled&&!trusted&&<p>Read-only on this connection. Use your local network or HTTPS to change DNS.</p>}
  <div className="lab-tools">
  <select aria-label="DNS action" disabled={busy} value={operation} onChange={ev=>{choose(ev.target.value);type("")}}><option value="block">Block</option><option value="unblock">Unblock</option></select>
  <input aria-label="DNS domain" maxLength={253} placeholder="Domain only" disabled={busy} value={domain} onChange={ev=>{set(ev.target.value.trim().toLowerCase());type("")}}/>

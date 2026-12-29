@@ -117,10 +117,20 @@ func routerChange(ctx context.Context, c dnsConfig, q dnsRequest) string {
 	}
 	return "Unknown outcome - verify on router"
 }
-func dnsChange(w http.ResponseWriter, r *http.Request, user string) {
+
+// Only accept a browser action for this exact host and port. The server
+// determines proximity independently of the Origin header and the UI.
+func dnsSessionAllowed(r *http.Request, user string, nearby bool) bool {
+	if r.Method != http.MethodPost || user == "" || r.Host == "" || r.Header.Get("X-Lab-Action") != "dns" {
+		return false
+	}
 	origin := r.Header.Get("Origin")
-	if r.Method != "POST" || user == "" || r.Header.Get("X-Lab-Action") != "dns" || (origin != "https://"+r.Host && !(origin == "http://"+r.Host && strings.HasPrefix(r.Host, "127.0.0.1:"))) {
-		dnsError(w, 403, "Use an authenticated HTTPS or loopback session")
+	return origin == "https://"+r.Host || (nearby && origin == "http://"+r.Host)
+}
+
+func dnsChange(w http.ResponseWriter, r *http.Request, user string, nearby bool) {
+	if !dnsSessionAllowed(r, user, nearby) {
+		dnsError(w, 403, "Use a signed-in session on this site over a local connection or HTTPS")
 		return
 	}
 	c, ok := dnsSettings()

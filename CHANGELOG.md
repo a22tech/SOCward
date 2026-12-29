@@ -10,7 +10,7 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
-## Unreleased
+## v3.1 - 2026-12-29
 
 ### Find your way from an overview to the details
 
@@ -24,6 +24,12 @@ so the same notes work in Settings and What's new. -->
 
 - Open Dashboard and choose Wallboard. Previously Command center displayed a separate scrolling report. Wallboard now fits your visible Dashboard widgets to the screen and recalculates their size when the window or content changes. Exit wallboard returns to the same layout. If the browser denies fullscreen, the board fits the window.
 - Hidden panels stay hidden. A dense layout can make text smaller on a distant screen. Use Edit before starting Wallboard to choose which widgets to show. The old Wallboard bookmark now opens Dashboard, where a click starts fullscreen.
+- The previous Wallboard included permanent network and sensor panels. For WAN speeds, IP conflicts and link status open Network. For Wazuh coverage, the agent list and individual Suricata events open Security. These panels are not all available as Dashboard widgets.
+
+### Block or unblock a domain from your management network
+
+- Security → DNS controls and the DNS form in investigations now accept HTTP from the local network. Previously only the loopback address worked over HTTP. Remote HTTP stays read-only. HTTP does not encrypt the session. Restrict access to a trusted management network.
+- If the control says Disabled, follow deploy/DNS.md to configure the restricted OpenWrt account. The update does not create credentials or change existing rules. You still need a signed-in password session and must retype the exact domain. SOCward checks the request origin, records the action and verifies the router certificate. Check the resolver separately to confirm the effect.
 
 ## v3.0 - 2026-12-29
 

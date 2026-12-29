@@ -32,6 +32,14 @@ After approval, install with --binary, verify the version, service and
 and rollback steps. If you have no host access, give me commands instead.
 ```
 
+## What's new in v3.1
+
+- **Network, Health and Security** open with focused summaries. Use the tabs below each heading for the full tools. Map stays separate. [See the installed interface](docs/sections-review/README.md).
+- **Dashboard → Wallboard** fits visible widgets to the screen. Choose your layout in Edit before opening Wallboard.
+- **Security → DNS controls** supports local HTTP sessions when [OpenWrt DNS actions](deploy/DNS.md) are configured. Keep HTTP on a trusted management network. Access to the router still uses a pinned certificate.
+
+The [demo](https://a22te.ch/socward) still shows v3.0. See the [changelog](CHANGELOG.md) for what moved.
+
 ## What's new in v3.0
 
 - **Dashboard** · Arrange the briefing, activity, hosts, guests and apps on the same page. Move an entire group above the briefing or change a panel's width.

@@ -17,7 +17,7 @@ export type Guest = { MaxCPU?:number|null; MaxDisk?:number|null; Name:string; VM
 type Agent = { id:string; name:string; status:string; lastKeepAlive?:string };
 import { Operations, type Extra } from "./Operations";
 export type Host = {Cluster:string; Node:string; Status:string; At:string; MaxMem?:number|null; Mem?:number|null; CPU?:number|null; MaxCPU?:number|null};
-export type Snapshot = Insights & Extra & {hosts?:Host[];dbBytes?:number;historyError?:boolean;eventsError?:boolean;dnsAuditError?:boolean;dropped?:number;dnsEnabled?:boolean;dnsAudit?:{At:string;Operation:string;Domain:string;User:string;Result:string}[]; version:string; enabled:boolean; guests:Guest[]; wazuh?:{at:number;error?:string;agents:Agent[]}; update?:{at:number;message:string;busy:boolean} };
+export type Snapshot = Insights & Extra & {hosts?:Host[];dbBytes?:number;historyError?:boolean;eventsError?:boolean;dnsAuditError?:boolean;dropped?:number;dnsEnabled?:boolean;dnsLocal?:boolean;dnsAudit?:{At:string;Operation:string;Domain:string;User:string;Result:string}[]; version:string; enabled:boolean; guests:Guest[]; wazuh?:{at:number;error?:string;agents:Agent[]}; update?:{at:number;message:string;busy:boolean} };
 const age = (at:string) => Math.max(0, Math.floor((Date.now()-Date.parse(at))/60000));
 function Meter({value, label, warn=80, high=90}:{value?:number;label:string;warn?:number;high?:number}){
  const c=value==null?"#8192a8":value>=high?"#ef7180":value>=warn?"#efbd59":"#38bfaf";

@@ -22,7 +22,7 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Path == "/api/soc/dns" {
-		dnsChange(w, r, s.auth.user(r))
+		dnsChange(w, r, s.auth.user(r), fromNearby(r))
 		return
 	}
 	if r.URL.Path == "/api/soc/plan" {
@@ -61,6 +61,9 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 			delete(answer, "series")
 		}
 		dnsStatus(answer)
+		if answer["dnsEnabled"] == true {
+			answer["dnsLocal"] = fromNearby(r)
+		}
 	} else {
 		delete(answer, "guests")
 		delete(answer, "wazuh")
