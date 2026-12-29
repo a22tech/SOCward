@@ -15,7 +15,7 @@ type Net={Name:string;Host:string;At:number;Ports?:Port[];Clients?:Station[];Cap
 import {Investigate} from "./Investigation";
 type EvidencePoint={Time:string;Client:string;Type?:string};
 export type Incident={Query?:string;QueryType?:string;SID?:string;Flow?:string;SrcPort?:string;DstPort?:string;Proto?:string;Action?:string;SNI?:string;Subject?:string;Issuer?:string;TLS?:string;Fingerprint?:string;SrcASN?:string;DstASN?:string;TLSCount?:number;DNS?:EvidencePoint[];History?:EvidencePoint[];Clients?:string[];Time:string;Src:string;Dst:string;Severity:number;Category:string;Signature:string};
-type ExtraSensor={At:number;RulesLoaded?:number;RulesFailed?:number;MonitorAlerts?:{Time:string;Host:string;Title:string;Level:string}[];Events?:{Time:string;Host:string;Title:string;Level:string}[];Incidents?:Incident[];Vulns?:Record<string,Record<string,number>>;Logs?:Record<string,number>;LastEvent?:number;Error?:string;Volumes?:{Name:string;Data:number;Metadata:number}[];Snapshots?:{Guest:string;Name:string;Created:number}[]};
+type ExtraSensor={At:number;HostNode?:string;HostTemp?:number;HostLoad?:number[];RulesLoaded?:number;RulesFailed?:number;MonitorAlerts?:{Time:string;Host:string;Title:string;Level:string}[];Events?:{Time:string;Host:string;Title:string;Level:string}[];Incidents?:Incident[];Vulns?:Record<string,Record<string,number>>;Logs?:Record<string,number>;LastEvent?:number;Error?:string;Volumes?:{Name:string;Data:number;Metadata:number}[];Snapshots?:{Guest:string;Name:string;Created:number}[]};
 export type Extra={lastTraffic?:number;network?:Net[];policy?:Record<string,string>;drift?:{At:number;Text:string}[];probe?:string;ignore?:string[];snapshotDays:number;idleMinutes:number;ids?:ExtraSensor;index?:ExtraSensor;pve?:ExtraSensor};
 const now=()=>Date.now()/1000;
 const fresh=(v?:{At:number},max=180)=>freshAt(v?.At,now(),max);
@@ -102,7 +102,7 @@ function agentFor(s:Snapshot,d:DeviceDTO){
  const name=uniqueName((w.agents??[]).map(a=>a.name),[d.name,d.hostname??""]);
  return name?w.agents?.find(a=>a.name===name):undefined;
 }
-export function Operations({s,tab,health,open,overviewStats,sensors}:{overviewStats:ReactNode;sensors:ReactNode;open:(tab:string)=>void;s:Snapshot;tab:string;health:HealthDTO[]}){
+export function Operations({s,tab,health,open,overviewStats,sensors,score}:{score:ReactNode;overviewStats:ReactNode;sensors:ReactNode;open:(tab:string)=>void;s:Snapshot;tab:string;health:HealthDTO[]}){
  const [dev,setDev]=useState<DeviceDTO[]>([]),[topo,setTopo]=useState<Topology>(),[ip,setIP]=useState<IPAMReport>(),[backup,setBackup]=useState<BackupsReport>(),[configs,setConfigs]=useState<ConfigsReport>();
  const [errors,setErrors]=useState<string[]>([]);
  useEffect(()=>{
@@ -130,34 +130,45 @@ export function Operations({s,tab,health,open,overviewStats,sensors}:{overviewSt
  },[]);
  const nets=s.network??[],colors=heatFor(topo,nets),ids=fresh(s.ids)?s.ids:undefined,index=fresh(s.index)?s.index:undefined,pve=fresh(s.pve)?s.pve:undefined;
  const alerts=s.feed?.slice(0,6),hosts=dev.filter(d=>d.present&&["client","server"].includes(d.kind)&&!s.ignore?.includes(d.name)),missing=hosts.filter(d=>!agentFor(s,d));
- const wan=nets.filter(n=>fresh(n,900)).flatMap(n=>n.Ports??[]).find(p=>p.Name==="wan");
+ const uplink=nets.find(n=>fresh(n,900)&&n.Ports?.some(p=>p.Name.toLowerCase()==="wan"));
+ const wan=uplink?.Ports?.find(p=>p.Name.toLowerCase()==="wan");
  const content=()=>{
  if(tab==="Topology"||tab==="Documentation")return <LabBook section={tab}/>;
  if(tab==="Integrations")return <><Hub/><Integrations s={s}/></>;
  if(tab==="Dependencies")return <Dependencies devices={dev}/>;
- if(tab==="Wi-Fi")return <Wireless s={s} t={topo}/>;
- if(tab==="Investigate")return <Triage s={s} devices={dev} compact={false} open={open}/>;
- if(tab==="Devices")return <DeviceView s={s} devices={dev} t={topo} ip={ip}/>;
- if(tab==="Network")return <>
- <VLANs ip={ip} devices={dev} s={s}/>
- <div className="lab-tools"><h2>Firewall visualizer</h2><a href="#/exposure">Exposure</a><a href="#/configs">Configuration history</a></div>
- {!nets.some(n=>n.Zones?.length)&&<p>No zone policy reported. Connect OpenWrt to populate the matrix.</p>}
- {nets.filter(n=>n.Zones?.length).map(n=><Matrix key={n.Name} n={n} s={s}/>)}
- <Panel title="Internet quality">{s.probe?<><small>ICMP · {s.probe} · four probes per check</small><div className="soc-grid">{["latency","jitter","loss"].map(k=><div key={k}><h4>{k}</h4><Trend s={s} k={k} unit={k==="loss"?"%":" ms"}/></div>)}</div>{s.feed?.filter(x=>x.Text.startsWith("Internet")).slice(0,5).map((v,i)=><Row key={i} a={local(v.At)} b={v.Text}/>)}</>:<p>Optional probe off. Set Probe in lab.json to a trusted IP.</p>}</Panel>
- {nets.map(n=><Panel key={n.Name} title={n.Name+" · "+n.Host}>
- <small>{local(n.At)} · {fresh(n,900)?"Average over the last two scans":"Stale sample"} · {n.Warning}</small>
- {n.Capacity!=null&&<Row a={"PoE budget · "+fmt(n.Capacity," W")} b={n.Used==null?"Usage unavailable":fmt(n.Capacity-n.Used," W free")}/>}
- {n.Name.toLowerCase().startsWith("wlc-")&&!n.Clients?.length&&<p>No wireless station rows. Check support and read access.</p>}
+ if(tab==="Wi-Fi")return <><Wireless s={s} t={topo}/>
+ {nets.filter(n=>n.Clients?.length||n.Name.toLowerCase().startsWith("wlc-")).map(n=><Panel key={n.Name} title={n.Name+" · station history"}>
+  {n.Name.toLowerCase().startsWith("wlc-")&&!n.Clients?.length&&<p>No wireless station rows. Check support and read access.</p>}
  {n.Clients?.map(c=><details key={c.MAC}><summary>{c.SSID} · {c.IP||c.MAC} · {c.Band||"Unknown band"} · {c.RSSI?c.RSSI+" dBm":"RSSI unavailable"}</summary>
  <p>{c.MAC} · AP {c.AP} · VLAN {c.VLAN||"unknown"} · observed since {local(c.Since)}</p><Trend s={s} k={"wifi/"+c.MAC} unit=" Mbps"/></details>)}
- <div className="op-table"><table><thead><tr><th>Interface</th><th>Label</th><th>In Mbps</th><th>Out Mbps</th><th>PoE W</th><th>Load</th></tr></thead><tbody>
- {n.Ports?.filter(p=>p.Up||!!p.Watts).map(p=><tr key={p.Name}><td>{p.Name}</td><td>{p.Label}</td><td>{fmt(p.In)}</td><td>{fmt(p.Out)}</td><td>{fmt(p.Watts)}</td><td><span style={{color:heat(p)}}>● </span>{p.Speed&&p.In!=null&&p.Out!=null?fmt(100*Math.max(p.In,p.Out)/p.Speed,"%"):"—"}</td></tr>)}</tbody></table></div>
- <details><summary>Traffic history</summary>{n.Ports?.filter(p=>p.Up).map(p=><div key={p.Name}><b>{p.Name}</b>{["rx","tx"].map(k=><div key={k}>{k==="rx"?"Inbound":"Outbound"}<Trend s={s} k={k+"/"+n.Name+"/"+p.Name} unit=" Mbps"/></div>)}</div>)}</details></Panel>)}
+</Panel>)}</>;
+ if(tab==="Investigate")return <Triage s={s} devices={dev} compact={false} open={open}/>;
+ if(tab==="Devices")return <DeviceView s={s} devices={dev} t={topo} ip={ip}/>;
+ if(tab==="VLANs")return <>
+ <VLANs ip={ip} devices={dev} s={s}/>
  <Panel title="DHCP and address conflicts"><a href="#/ipam">Open IPAM</a>{ip?.conflicts?.map(c=><Row key={c.ip} a={c.ip} b={c.devices.map(d=>d.name).join(" / ")} warn/>)}
  {ip?.subnets?.map(x=>{const total=x.pools?.reduce((a,p)=>a+p.count,0)??0,free=x.free?.filter(p=>p.in_pool).reduce((a,p)=>a+p.count,0)??0;
  return <Row key={x.cidr} a={x.cidr+" · "+(x.name??"")} b={total?free+" / "+total+" pool addresses free":x.used+" known addresses"} warn={total>0&&free/total<=.1}/>})}</Panel></>;
- if(tab==="Activity")return <Panel title="Configuration changes"><a href="#/configs">Compare configurations</a>
- {s.drift?.map((e,i)=><Row key={i} a={local(e.At)} b={e.Text}/>)}{!s.drift?.length&&<p>No observed changes since baseline.</p>}</Panel>;
+ if(tab==="Internet")return <>
+ <Panel title="WAN throughput">
+ {wan&&uplink?<><Row a="Download / upload" b={fmt(wan.In)+" / "+fmt(wan.Out)+" Mbps"}/>
+ <small>{uplink.Name} · {local(uplink.At)}</small>
+ <div className="soc-grid">{["rx","tx"].map(k=><div key={k}><h4>{k==="rx"?"Download":"Upload"}</h4>
+ <Trend s={s} k={k+"/"+uplink.Name+"/"+wan.Name} unit=" Mbps"/></div>)}</div></>:<p>No current WAN sample.</p>}</Panel>
+ <Panel title="Internet quality">{s.probe?<><small>ICMP · {s.probe} · four probes per check</small><div className="soc-grid">{["latency","jitter","loss"].map(k=><div key={k}><h4>{k}</h4><Trend s={s} k={k} unit={k==="loss"?"%":" ms"}/></div>)}</div>{s.feed?.filter(x=>x.Text.startsWith("Internet")).slice(0,5).map((v,i)=><Row key={i} a={local(v.At)} b={v.Text}/>)}</>:<p>Optional probe off. Set Probe in lab.json to a trusted IP.</p>}</Panel>
+</>;
+ if(tab==="Switch ports")return <>
+ <nav className="sw-shortcuts"><a href="#/ipam/vlans">Full VLAN port matrix →</a><a href="#/map">Map ↗</a></nav>
+ {!nets.some(n=>n.Ports?.length)&&<Panel title="Switch ports">No interface samples. <a href="#/sources">Check integrations</a></Panel>}
+ {nets.filter(n=>n.Ports?.length||n.Capacity!=null).map(n=><Panel key={n.Name} title={n.Name+" · "+n.Host}>
+ <small>{local(n.At)} · {fresh(n,900)?"Average over the last two scans":"Stale sample"} · {n.Warning}</small>
+ {n.Capacity!=null&&<Row a={"PoE budget · "+fmt(n.Capacity," W")} b={n.Used==null?"Usage unavailable":fmt(n.Capacity-n.Used," W free")}/>}
+ <div className="op-table"><table><thead><tr><th>Interface</th><th>State</th><th>Label</th><th>In Mbps</th><th>Out Mbps</th><th>PoE W</th><th>Load</th></tr></thead><tbody>
+ {n.Ports?.map(p=><tr key={p.Name}><td>{p.Name}</td><td>{p.Up?"Up":"Down"}</td><td>{p.Label}</td><td>{fmt(p.In)}</td><td>{fmt(p.Out)}</td><td>{fmt(p.Watts)}</td><td><span style={{color:heat(p)}}>● </span>{p.Speed&&p.In!=null&&p.Out!=null?fmt(100*Math.max(p.In,p.Out)/p.Speed,"%"):"—"}</td></tr>)}</tbody></table></div>
+ <details><summary>Traffic history</summary>{n.Ports?.filter(p=>p.Up).map(p=><div key={p.Name}><b>{p.Name}</b>{["rx","tx"].map(k=><div key={k}>{k==="rx"?"Inbound":"Outbound"}<Trend s={s} k={k+"/"+n.Name+"/"+p.Name} unit=" Mbps"/></div>)}</div>)}</details></Panel>)}
+</>;
+ if(tab==="Changes")return <Panel title="Configuration changes"><a href="#/configs">Open configuration history</a><div className="soc-scroll">{s.drift?.map((e,i)=><Row key={i} a={local(e.At)} b={e.Text}/>)}{!s.drift?.length&&<p>No observed changes since baseline.</p>}</div>
+ {configs?.configs?.map(c=><Row key={c.key} a={<a href={"#/configs?key="+encodeURIComponent(c.key)}>{c.name}</a>} b={c.versions+" versions"}/>)}</Panel>;
  if(tab==="Policy matrix")return <>{nets.some(n=>n.Zones?.length)?nets.filter(n=>n.Zones?.length).map(n=><Matrix key={n.Name} n={n} s={s}/>):<p>No zone policy reported. Connect OpenWrt to populate the matrix.</p>}</>;
  if(tab==="Alerts & findings")return <>
  <Panel title="Suricata engine">
@@ -170,9 +181,8 @@ export function Operations({s,tab,health,open,overviewStats,sensors}:{overviewSt
  {!index?.MonitorAlerts&&<p>Wazuh monitor alerts unavailable.</p>}
  </Panel>
  <Triage s={s} devices={dev} compact={false} eventsOnly open={open}/></>;
- if(tab==="Security")return <>
- <Posture s={s}/>
- <div className="sw-tools"><button onClick={()=>open("Alerts & findings")}>Alerts &amp; findings · {ids?.RulesLoaded??"Unknown"} rules loaded</button><button onClick={()=>open("Investigate")}>Investigate</button></div>
+ if(tab==="Posture")return <Posture s={s}/>;
+ if(tab==="Agents")return <>
  <div className="soc-grid"><Panel title="Sensor coverage">{[["Suricata",ids],["Wazuh indexer",index],["Proxmox host",pve]].map(([name,v])=>{const sensor=v as ExtraSensor|undefined;return <Row key={String(name)} a={String(name)} b={sensor?.Error||(sensor?local(sensor.At):"No fresh sample")} warn={!sensor||!!sensor.Error}/>})}
  <Row a="Last indexed finding" b={index?.LastEvent?local(index.LastEvent):"Unknown"} warn={!!index?.LastEvent&&now()-index.LastEvent>60*s.idleMinutes}/>
  <Row a="Last observed packet activity" b={ids&&s.lastTraffic?local(s.lastTraffic):"Unknown"} warn={!!s.lastTraffic&&now()-s.lastTraffic>60*s.idleMinutes}/>
@@ -180,9 +190,7 @@ export function Operations({s,tab,health,open,overviewStats,sensors}:{overviewSt
  <Panel title="Wazuh · vulnerability records"><small>Critical / high by agent</small>{index?.Vulns?Object.entries(index.Vulns).map(([name,v])=><Row key={name} a={name} b={(v.critical??0)+" / "+(v.high??0)} warn={!!v.critical}/>):<p>Requires index access and an updated sensor.</p>}{index?.Vulns&&Object.keys(index.Vulns).length===0&&<p>No agent buckets reported.</p>}</Panel></div>
  <Panel title="Agent coverage"><small>Present clients and servers without a unique agent name match. Review exceptions before treating these as gaps.</small>
  <p>{missing.length} / {hosts.length} unmatched</p><div className="soc-scroll">{missing.map(d=><Row key={d.id} a={<a href={"#/device/"+d.id}>{d.name}</a>} b={d.mgmt_ip}/>)}</div></Panel>
- {nets.filter(n=>n.Zones?.length).map(n=><Matrix key={n.Name} n={n} s={s}/>)}
- <Panel title="Configuration changes"><a href="#/configs">Open configuration history</a><div className="soc-scroll">{s.drift?.map((e,i)=><Row key={i} a={local(e.At)} b={e.Text}/>)}{!s.drift?.length&&<p>No observed changes since baseline.</p>}</div>
- {configs?.configs?.map(c=><Row key={c.key} a={<a href={"#/configs?key="+encodeURIComponent(c.key)}>{c.name}</a>} b={c.versions+" versions"}/>)}</Panel></>;
+</>;
  if(tab==="Infrastructure")return <>
  <Panel title="Health exceptions"><a href="#/health">All health checks</a>
  {health.filter(x=>x.status==="warning"||x.status==="degraded").map((x,i)=><Row key={i} warn a={<a href={"#/device/"+x.device_id}>{x.device_name} / {x.name}</a>} b={x.summary||x.status}/>)}
@@ -196,31 +204,74 @@ export function Operations({s,tab,health,open,overviewStats,sensors}:{overviewSt
  const issues=health.filter(h=>h.status==="warning"||h.status==="degraded");
  const review=backup?.items?.filter(x=>x.flagged);
  const priority=signals(s,now()).filter(event=>event.priority<=2).length;
- return <>{tab==="Overview"?<>
+ const priorityCard=<a href="#/security?tab=Investigate"><small><Icon name="shield" size={14}/>Priority alerts</small><strong className={priority?"warn-text":""}>{priority} {priority===1?"signal":"signals"}</strong><span>P1 &amp; P2 · last 24h</span></a>;
+ const wanCard=<a href="#/network?tab=Internet"><small><Icon name="globe" size={14}/>WAN ↓ / ↑</small><strong>{fmt(wan?.In)} / {fmt(wan?.Out)} Mbps</strong><span>{uplink?local(uplink.At):"No fresh sample"}</span></a>;
+ const conflictCard=<a href="#/ipam"><small><Icon name="ip" size={14}/>IP conflicts</small><strong className={ip?.conflicts?.length?"op-warn":""}>{ip?ip.conflicts?.length??0:"—"}</strong><span>Address plan</span></a>;
+ const coverageCard=<a href="#/security?tab=Agents"><small><Icon name="client" size={14}/>Wazuh coverage</small><strong className={missing.length?"op-warn":""}>{s.wazuh&&!s.wazuh.error&&freshAt(s.wazuh.at,now())&&hosts.length?hosts.length-missing.length+" / "+hosts.length:"—"}</strong><span>Hosts matched by name</span></a>;
+ const linkCard=<a href="#/network?tab=Switch%20ports"><small><Icon name="map" size={14}/>Network links</small><strong>{topo?.links.length??"—"} mapped</strong><span>{topo?topo.links.filter(l=>l.status==="down").length+" down":"No sample"}</span></a>;
+ const linkPanel=<Panel title="Network links"><a href="#/map">Open map</a> · <small>Port load · teal &lt;50% · amber ≥50% · red ≥80%</small>
+ <div className="soc-scroll">{topo?.links.slice(0,24).map(l=>{const label=(id:string)=>topo.nodes.find(d=>d.id===id)?.name??id;return <div key={l.id} className="op-link"><span>{label(l.a.device_id)}</span><i style={{background:l.status==="down"?"#fb7185":colors.get(l.id)??"#738099"}}/><span>{label(l.b.device_id)}</span></div>})}</div></Panel>;
+ if(tab==="Network"){
+   const ports=nets.filter(n=>fresh(n,900)).flatMap(n=>n.Ports??[]);
+   const hot=ports.filter(p=>p.Up&&p.Speed>0&&p.In!=null&&p.Out!=null&&Math.max(p.In,p.Out)/p.Speed>=.8);
+   return <>
+    <nav className="sw-summary sw-overview" aria-label="Network summary">
+      {wanCard}{conflictCard}{linkCard}
+      <a href="#/network?tab=VLANs"><small><Icon name="cable" size={14}/>VLANs</small>
+       <strong>{ip?.vlans?.length??"—"}</strong><span>{ip?ip.subnets.length+" subnets":"No address data"}</span></a>
+    </nav>
+    <div className="soc-grid">
+     <Panel title="Traffic">
+       {uplink&&wan?<>{["rx","tx"].map(k=><div key={k}><h4>{k==="rx"?"Download":"Upload"}</h4><Trend s={s} k={k+"/"+uplink.Name+"/"+wan.Name} unit=" Mbps"/></div>)}</>:<p>Waiting for a fresh WAN sample.</p>}
+       <a href="#/network?tab=Internet">Internet quality →</a>
+     </Panel>
+     <Panel title="Network status">
+       <Row a={<a href="#/ipam">Address conflicts</a>} b={ip?.conflicts?.length??"—"} warn={!!ip?.conflicts?.length}/>
+       <Row a={<a href="#/network?tab=Switch%20ports">Ports up</a>} b={ports.length?ports.filter(p=>p.Up).length+" / "+ports.length:"No fresh sample"}/>
+       <Row a="Port load ≥ 80%" b={ports.some(p=>p.Up&&p.Speed&&p.In!=null&&p.Out!=null)?hot.length:"—"} warn={!!hot.length}/>
+       <Row a={<a href="#/map">Mapped links down</a>} b={topo?.links.filter(l=>l.status==="down").length??"—"} warn={topo?.links.some(l=>l.status==="down")}/>
+       <Row a={<a href="#/network?tab=Wi-Fi">Access points</a>} b={topo?.nodes.filter(n=>n.kind==="ap").length??"—"}/>
+     </Panel>
+    </div>
+    {linkPanel}
+   </>;
+ }
+ if(tab==="Security"){
+   const w=s.wazuh, valid=w&&!w.error&&freshAt(w.at,now());
+   return <>
+     <nav className="sw-summary sw-overview" aria-label="Security summary">
+      {priorityCard}{score}{coverageCard}
+      <a href="#/security?tab=Agents"><small><Icon name="lock" size={14}/>Active agents</small>
+      <strong>{valid?(w.agents??[]).filter(a=>a.status==="active").length+" / "+(w.agents??[]).length:"—"}</strong>
+      <span>{valid?"Enrolled in Wazuh":"No fresh sample"}</span></a>
+     </nav>
+     {sensors}
+     <Triage s={s} devices={dev} compact priorityOnly open={open}/>
+   </>;
+ }
+ return <>
  <nav className="sw-summary sw-overview" aria-label="Monitoring overview">
    <a href="#/health"><small><Icon name="health" size={14}/>Health</small><strong className={issues.length?"op-warn":""}>{health.length?issues.length+" to review":"No sample"}</strong><span>{issues[0]?.device_name||health.length+" checks"}</span></a>
    <a href="#/backups"><small><Icon name="backup" size={14}/>Backups</small><strong className={review?.length?"op-warn":""}>{backup?.items?.length?(review?.length??0)+" flagged":"No sample"}</strong><span>{backup?.items?.length??0} records</span></a>
    <a href="#/configs"><small><Icon name="config" size={14}/>Configurations</small><strong>{configs?.configs?.length??"—"} tracked</strong><span>Review changes</span></a>
-   <a href="#/security?tab=Investigate"><small><Icon name="shield" size={14}/>Priority alerts</small><strong className={priority?"warn-text":""}>{priority} {priority===1?"signal":"signals"}</strong><span>P1 &amp; P2 · last 24h</span></a>
-   {overviewStats}
-   <a href="#/soc?tab=Network"><small><Icon name="globe" size={14}/>WAN ↓ / ↑</small><strong>{fmt(wan?.In)} / {fmt(wan?.Out)} Mbps</strong><span>Current traffic</span></a>
-   <a href="#/ipam"><small><Icon name="ip" size={14}/>IP conflicts</small><strong className={ip?.conflicts?.length?"op-warn":""}>{ip?ip.conflicts?.length??0:"—"}</strong><span>Address plan</span></a>
-   <a href="#/security"><small><Icon name="client" size={14}/>Wazuh coverage</small><strong className={missing.length?"op-warn":""}>{hosts.length?hosts.length-missing.length+" / "+hosts.length:"—"}</strong><span>Hosts matched by name</span></a>
-   <a href="#/map"><small><Icon name="map" size={14}/>Network links</small><strong>{topo?.links.length??"—"} mapped</strong><span>{topo?topo.links.filter(l=>l.status==="down").length+" down":"No sample"}</span></a>
+   {priorityCard}
+   {overviewStats}{score}
+   {wanCard}
+   {conflictCard}
+   {coverageCard}
+   {linkCard}
  </nav>
  {sensors}
  <nav className="sw-shortcuts" aria-label="Operations shortcuts">
-   <a href="#/map">Network map</a><a href="#/soc?tab=Topology">Topology</a><a href="#/alerts">Alert center · rules and delivery</a>
+   <a href="#/map">Network map</a><a href="#/network?tab=Topology">Topology</a><a href="#/alerts">Alert center · rules and delivery</a>
    <a href="#/security?tab=Activity">Recent activity</a><a href="#/security">Security overview</a>
  </nav>
  <Launch open={open} devices={dev}/>
- </>:<div className="soc-grid"><Panel title="WAN · in / out"><b className="op-big">{fmt(wan?.In)} / {fmt(wan?.Out)}</b> Mbps</Panel><Panel title="IP conflicts"><b className="op-big">{ip?.conflicts?.length??"—"}</b></Panel><Panel title="Wazuh coverage"><b className="op-big">{hosts.length?hosts.length-missing.length+" / "+hosts.length:"—"}</b> matched by name</Panel></div>}
+
  {tab==="Overview"&&<Triage s={s} devices={dev} compact open={open}/>}
- <div className="soc-grid"><Panel title="Network links"><a href="#/map">Open map</a> · <small>Port load · teal &lt;50% · amber ≥50% · red ≥80%</small>
- <div className="soc-scroll">{topo?.links.slice(0,24).map(l=>{const label=(id:string)=>topo.nodes.find(d=>d.id===id)?.name??id;return <div key={l.id} className="op-link"><span>{label(l.a.device_id)}</span><i style={{background:l.status==="down"?"#fb7185":colors.get(l.id)??"#738099"}}/><span>{label(l.b.device_id)}</span></div>})}</div></Panel>
+ <div className="soc-grid">{linkPanel}
  <Panel title="Recent activity">{alerts?.map((a,i)=><Row key={i} a={local(a.At)} b={a.Text}/>)}</Panel></div>
- {tab==="Wallboard"&&<><div className="sw-summary sw-overview">{overviewStats}</div>{sensors}</>}
- {tab==="Wallboard"&&<Panel title="Suricata alerts"><IncidentList s={s} devices={dev} rows={ids?.Incidents?.slice(0,4)}/></Panel>}</>
+ </>
  };
  return <>{errors.length>0&&<p role="status">Unavailable · {errors.join(", ")}. Retrying automatically.</p>}{content()}</>
 }

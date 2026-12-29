@@ -1,3 +1,4 @@
+import {useWallboard, Wallboard} from "./Wallboard";
 // Start page (M10, decision 0024): every web app SOCward found, with its own
 // icon and live status, grouped by kind or by device. M32 (decision 0065):
 // cards carry a description, a bundled or uploaded icon, a guest's status line
@@ -517,6 +518,7 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
   // screenshot or a screen others see (decision 0104).
   const [addrPref, setAddrPref] = useState<AddressPref>(() => addressPref(load(addressKey)));
   const [edit, setEdit] = useState(false);
+  const wall=useWallboard();
   const [appsOnly, setAppsOnly] = useState(() => {
     try { return localStorage.getItem("socward:briefing-hidden") === "yes"; }
     catch { return false; }
@@ -1701,6 +1703,7 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
             )
           }
         >
+          {data&&!edit&&!q&&<button type="button" onClick={wall.enter} title="Fit visible dashboard widgets to this screen"><Icon name="expand" size={15}/> Wallboard</button>}
           {boardUser !== undefined && layout === undefined && !q && !edit && (
             <button type="button" aria-pressed={appsOnly} onClick={toggleApps}>
               {appsOnly ? "Show dashboard" : "Applications only"}
@@ -1875,7 +1878,7 @@ export function HomePage({ onLoggedOut, layout, boardUser }: { onLoggedOut: () =
           </section>
         )}
 
-        {renderBoard()}
+        <Wallboard wall={wall}>{renderBoard()}</Wallboard>
       </main>
 
       {edit && drawer?.kind === "card" && drawerTile && (

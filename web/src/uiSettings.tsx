@@ -2,7 +2,7 @@
 // 0044). Saved on the server, so every browser and phone gets the same.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, HttpError, type InternetService, type UISettings } from "./api";
-import { defaultNav, pageInfo, type NavPage } from "./pages";
+import { mainTabs, defaultNav, pageInfo, type NavPage } from "./pages";
 import { insertTab, knownTabs, placeTab, usualOrder } from "./sidebar";
 
 export interface UI {
@@ -89,10 +89,10 @@ export function UIProvider({ initial, onLoggedOut, children }: {
 
   const ui = useMemo<UI>(() => {
     // The newest list, also when two changes come before the next draw.
-    const now = () => knownTabs(latest.current.nav ?? defaultNav);
+    const now = () => mainTabs(knownTabs(latest.current.nav ?? defaultNav));
     return {
       startPage: startPageOf(settings),
-      pinned: knownTabs(settings.nav ?? defaultNav),
+      pinned: mainTabs(knownTabs(settings.nav ?? defaultNav)),
       customNav: settings.nav !== null,
       error,
       setStartPage: (p) => change({ default_page: p }),

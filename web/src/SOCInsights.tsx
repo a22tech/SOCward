@@ -48,7 +48,7 @@ export function Overview({s,disks,agents}:{s:Snapshot;disks:HealthDTO[];agents?:
    <div className="sw-reading"><b>{num(ix?.Alerts)} {ix?.Alerts===1?"alert":"alerts"} · {num(ix?.Findings)} {ix?.Findings===1?"rule finding":"rule findings"}</b></div>
  {Object.entries(ix?.Levels??{}).map(([k,v])=><span className="soc-tag" key={k}>{k} {num(v)}</span>)}
  <small>{ix?.Error|| (ix?local(ix.At):"No recent indexer sample")}</small><hr/>
-   <div className="sw-reading"><b>{agents==null?"Active agents unknown":agents+(agents===1?" active agent":" active agents")}</b><a href="#/security">Coverage →</a></div>
+   <div className="sw-reading"><b>{agents==null?"Active agents unknown":agents+(agents===1?" active agent":" active agents")}</b><a href="#/security?tab=Agents">Coverage →</a></div>
    <small>Wazuh manager</small></section>
  </div>
  {fs.filter(d=>d.used_pct!>=80).map(d=><div role="alert" key={diskKey(d)} className="soc-warning">{d.used_pct!>=90?"Critical":"Warning"} · {d.device_name} {d.name} · {d.used_pct!.toFixed(1)} %</div>)}

@@ -6,12 +6,12 @@ import type { Snapshot } from "./SOCPage";
 import {local} from "./SOCInsights";
 import {signals,matches} from "./triage";
 
-export function Triage({s,devices,compact,open,eventsOnly=false}:{eventsOnly?:boolean;s:Snapshot;devices:DeviceDTO[];compact:boolean;open:(tab:string)=>void}){
+export function Triage({s,devices,compact,open,priorityOnly=false,eventsOnly=false}:{priorityOnly?:boolean;eventsOnly?:boolean;s:Snapshot;devices:DeviceDTO[];compact:boolean;open:(tab:string)=>void}){
  const [q,query]=useState<string>(eventsOnly?"":history.state?.signalQuery??""),[src,source]=useState<string>(eventsOnly?"":history.state?.signalSource??"");
  const remember=(values:Record<string,string>)=>!eventsOnly&&history.replaceState({...history.state,...values},"");
  const now=Date.now()/1000, sources=["Suricata","Wazuh finding","Wazuh alert"];
  const signals24=signals(s,now);
- const all=eventsOnly?signals24.filter(r=>sources.includes(r.source)).sort((a,b)=>b.at-a.at):signals24;
+ const all=priorityOnly?signals24.filter(r=>r.priority<=2):eventsOnly?signals24.filter(r=>sources.includes(r.source)).sort((a,b)=>b.at-a.at):signals24;
  const rows=compact?all.slice(0,4):matches(all,q,src);
  const integrations=[
   ["Suricata",s.ids?.At,s.ids?.Error|| (s.ids?.Running===false?"Stopped":"")],

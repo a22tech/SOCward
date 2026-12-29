@@ -3,7 +3,8 @@ import {sectionReturn} from "./route";
 import {pages} from "./pages";
 import {Icon} from "./Icons";
 import {SecurityTools} from "./Investigation";
-const tabs=["Overview","Network","Wi-Fi","Devices","Dependencies","Topology","Documentation","Infrastructure","Integrations","Wallboard"];
+import {networkTabs,securityTabs,sectionLink} from "./sections";
+const tabs=["Overview","Devices","Dependencies","Documentation","Infrastructure","Integrations"];
 import {DNSControl} from "./DNSControl";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { api, type HealthDTO } from "./api";
@@ -30,35 +31,19 @@ const related:Record<string,string[]>={
  Documentation:["notes","configs","recovery","assets"],Infrastructure:["health","backups","power","services","updates"],
  Security:["exposure","alerts","logs","configs"],Investigate:["alerts","logs","exposure","notes"],Integrations:["sources","start"]
 };
-const securityTabs=["Security","Alerts & findings","Investigate","Policy matrix","Incident notebook","DNS controls","Activity"];
-function readTab(security:boolean){
+function readTab(security:boolean,network:boolean){
  const params=new URLSearchParams(location.hash.split("?")[1]);
  const value=params.get("tab")||"";
- if(security)return securityTabs.includes(value)?value:"Security";
+ if(security)return securityTabs.some(([key])=>key===value)&&value!=="exposure"?value:"Security";
+ if(network)return networkTabs.some(([key])=>key===value)&&!["ipam","domains","floors"].includes(value)?value:"Network";
  return tabs.includes(value)?value:params.has("device")?"Devices":"Overview";
 }
-export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;security?:boolean}){
+export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:()=>void;security?:boolean;network?:boolean}){
  const [snap,setSnap]=useState<Snapshot>();
  const [health,setHealth]=useState<HealthDTO[]>([]);
  const [err,setErr]=useState("");
- const [tab,choose]=useState(()=>readTab(security));
- const full=tab==="Wallboard";
- useEffect(()=>{
-  const sync=()=>choose(readTab(security));
-  window.addEventListener("hashchange",sync);
-  return ()=>window.removeEventListener("hashchange",sync);
- },[security]);
- const switchTab=(v:string)=>{
-  const secure=securityTabs.includes(v);
-  const target=(secure?"#/security":"#/soc")+"?tab="+encodeURIComponent(v);
-  if(secure!==security){
-   sectionReturn.follow(target,tab==="Overview"?"Command center":tab);
-   location.hash=target;return;
-  }
-  history.replaceState({...history.state},"",target);
-  choose(v);
-  document.querySelector(".page-body.soc")?.scrollTo(0,0);
- };
+ const tab=readTab(security,network);
+ const switchTab=(v:string)=>{location.hash=sectionLink(v)};
  const [healthMissing,setHealthMissing]=useState(false);
  const current=useRef<AbortController|null>(null);
  const omitSeries=["Activity","DNS controls","Investigate","Alerts & findings","Incident notebook","Policy matrix","Dependencies","Topology","Documentation"].includes(tab);
@@ -91,31 +76,33 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  const disks=health.filter(h=>h.kind==="filesystem" && h.detail?.vmid!=null);
  const measured=disks.filter(h=>h.used_pct!=null && age(h.read_at)<35).length;
  const warnings=disks.filter(h=>age(h.read_at)<35 && (h.status==="warning"||h.status==="degraded"||(h.used_pct??0)>=80));
- return <div className="page"><PageBar stream={stream} current={security?"security":"soc"}/><main className={"page-body soc"+(full?" op-wall":"")} onClick={e=>{
+ return <div className="page"><PageBar stream={stream} current={security?"security":network?"network":"soc"}/><main className="page-body soc" onClick={e=>{
   if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
   const link=e.target instanceof Element?e.target.closest("a"):null;
-  if(link&&!link.target&&!link.hasAttribute("download")){
+  if(link&&!link.closest(".section-tabs,.op-tabs")&&!link.target&&!link.hasAttribute("download")){
     const dest=link.getAttribute("href")||"";
     if(dest!==location.hash)sectionReturn.follow(dest,tab==="Overview"?"Command center":tab);
   }
  }}>
- <PageHeader title={security?"Security":full?"Home lab wallboard":"Command center"}>
- {full?<button onClick={()=>switchTab("Overview")}>Exit wallboard</button>:<a href="#/map">Network map</a>}<button onClick={load}>Refresh</button></PageHeader>
- {!full&&<nav className="op-tabs" aria-label="Operations">{(security?securityTabs:tabs).map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{security&&v==="Security"?"Overview":v}</button>)}
- {security&&<a href="#/exposure">Attack surface ↗</a>}
- {!security&&<><a href="#/security">Security ↗</a><a href="#/security?tab=Investigate">Investigate ↗</a></>}
+ <PageHeader title={security?"Security":network?"Network":"Command center"} activeTab={tab}>
+ {network?<><a href="#/map">Map ↗</a><a href="#/security?tab=Policy%20matrix">Zone policy</a><a href="#/security?tab=DNS%20controls">DNS controls</a></>:<a href="#/map">Network map</a>}
+ <button onClick={load}>Refresh</button></PageHeader>
+ {!security&&!network&&<nav className="op-tabs" aria-label="Operations">
+ {tabs.map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}
+ <a href="#/network">Network ↗</a><a href="#/health">Health ↗</a><a href="#/security">Security ↗</a><a href="#/security?tab=Investigate">Investigate ↗</a>
  </nav>}
  {snap?.historyError&&<p role="alert">Monitoring history unavailable. Check storage and restore the history file before relying on trends.</p>}
  {snap?.eventsError&&<p role="alert">Inventory activity unavailable.</p>}
  {!!snap?.dropped&&<p role="status">Notification queue overflow · {snap.dropped} deliveries skipped in saved history. Check destinations.</p>}
  {healthMissing&&!err&&<p role="status">Disk readings unavailable. Retrying automatically.</p>}
  {err && <p role="alert" className="error">{err}</p>}
- {!full&&related[tab]&&<nav aria-label="Related pages" className="sw-related">{related[tab]?.map(k=>{
+ {!network&&!security&&related[tab]&&<nav aria-label="Related pages" className="sw-related">{related[tab]?.map(k=>{
  const page=pages.find(x=>x.page===k);
  return page&&<a key={k} href={"#/"+k}><Icon name={page.icon} size={15}/>{page.label}</a>
  })}</nav>}
  {snap && !err && <>
- {(tab==="Security"||tab==="Investigate")&&<SecurityTools/>}
+ {tab==="Investigation lab"&&<SecurityTools/>}
+ {tab==="Investigate"&&<div className="sw-tools"><a href="#/security?tab=Investigation%20lab">Indicator lookup &amp; investigation lab →</a></div>}
  {tab==="DNS controls"&&<section className="card"><h2>DNS controls</h2>
  <DNSControl s={snap} initial="" />
  <h3>Recent DNS changes</h3>
@@ -125,21 +112,20 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  {tab==="Incident notebook"&&<section className="card"><h2>Incident notebook</h2>
  <p>Incident records use your existing Notes history and exports. Keep “Incident” in the title to find them here.</p>
  <div className="lab27-tools"><a href="#/notes/new?title=Incident%20-%20">New incident</a><a href="#/notes?q=Incident">Browse incidents</a></div></section>}
- {tab==="Network"&&<section className="card"><h3>Block or unblock a domain</h3><DNSControl s={snap} initial=""/></section>}
- {tab!=="Incident notebook"&&tab!=="DNS controls"&&<Operations s={snap} tab={tab} health={health} open={switchTab}
+ {!["Incident notebook","DNS controls","Activity","Investigation lab"].includes(tab)&&<Operations s={snap} tab={tab} health={health} open={switchTab}
    overviewStats={<>
      <a href="#/soc?tab=Infrastructure"><small><Icon name="rack" size={14}/>Running guests</small>
        <strong className={guests.length&&guests.every(g=>g.Status==="running"&&age(g.At)<15)?"good":""}>{guests.filter(g=>g.Status==="running"&&age(g.At)<15).length} / {guests.length}</strong><span>Fresh samples</span></a>
      <a href="#/health/space"><small><Icon name="device" size={14}/>Disk warnings</small>
        <strong className={warnings.length?"op-warn":""}>{healthMissing?"Unknown":measured?warnings.length+" / "+measured:warnings.length?warnings.length+" flagged":"No sample"}</strong><span>Measured file systems</span></a>
-     <a href="#/security"><small><Icon name="lock" size={14}/>Disconnected agents</small>
+     <a href="#/security?tab=Agents"><small><Icon name="lock" size={14}/>Disconnected agents</small>
        <strong className={offline.length?"op-warn":agents.length?"good":""}>{status?"—":offline.length+" / "+agents.length}</strong><span>{status?"Manager unavailable":"Enrolled in Wazuh"}</span></a>
-     <OperationalScore s={snap} guests={guests.map(g=>g.Status==="running"&&age(g.At)<15)} agents={agents.map(a=>a.status==="active")} disks={disks} manager={!status}/>
    </>}
+   score={<OperationalScore s={snap} guests={guests.map(g=>g.Status==="running"&&age(g.At)<15)} agents={agents.map(a=>a.status==="active")} disks={disks} manager={!status}/>}
    sensors={<Overview s={snap} disks={disks} agents={status?undefined:agents.filter(a=>a.status==="active").length}/>}
  />}
 
- {(tab==="Infrastructure"||full)&&<><h2>Guest resources</h2><Capacity s={snap}/>
+ {tab==="Infrastructure"&&<><h2>Guest resources</h2><Capacity s={snap}/>
  {!guests.length && <p>Waiting for a Proxmox inventory scan.</p>}
  <div className="soc-grid">{guests.map(g=>{
  const live=g.Status==="running"&&age(g.At)<15;
@@ -157,7 +143,7 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  {(!fs.length||fs.some(d=>d.used_pct==null||age(d.read_at)>=35))&&<p><a href="#/health/space">Disk unknown · check guest agent and health</a></p>}</>}
  </section>})}</div>
  </>}
- {(tab==="Security"||full)&&<><h2>Wazuh agents</h2>
+ {tab==="Agents"&&<><h2>Wazuh agents</h2>
  <section className="card">
  {status||(!agents.length?"No enrolled agents":null)}
  {[...agents].sort((a,b)=>Number(a.status==="active")-Number(b.status==="active")).map(a=><div key={a.id} className="soc-agent"><span>{a.id} · {a.name}</span><small>{a.lastKeepAlive?local(a.lastKeepAlive):'-'}</small><strong style={{color:a.status==="active"?"#38bfaf":"#efbd59"}}>{a.status}</strong></div>)}

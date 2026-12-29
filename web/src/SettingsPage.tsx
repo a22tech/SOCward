@@ -4,7 +4,7 @@
 import {useState,useEffect} from "react";
 import { api, type Session } from "./api";
 import { Icon } from "./Icons";
-import { fixedPage, groups, pages, type NavPage } from "./pages";
+import { parentPages, pageInfo, fixedPage, groups, pages, type NavPage } from "./pages";
 import { deviceExportFormats, portMapFormats } from "./PortMapExport";
 import { href, type Route } from "./route";
 import { PageBar, PageHeader } from "./Shell";
@@ -94,7 +94,7 @@ export function SettingsPage({ session, onLoggedOut }: { session: Session; onLog
                         </span>
                       </a>
                       {ui.startPage === p.page && <span className="badge st-badge">start page</span>}
-                      {p.page === fixedPage ? (
+                      {parentPages[p.page] ? <span className="muted small">Under {pageInfo(parentPages[p.page]!)?.label}</span> : p.page === fixedPage ? (
                         <span className="muted small">Always at the bottom of the sidebar</span>
                       ) : (
                         <label className="st-pin">

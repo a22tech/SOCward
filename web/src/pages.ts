@@ -6,7 +6,7 @@ import type { IconName } from "./Icons";
 
 export type NavPage =
   | "home" | "map" | "racks" | "floors" | "domains" | "ipam" | "exposure" | "models"
-  | "services" | "security" | "soc" | "health" | "backups" | "power" | "updates" | "configs" | "alerts" | "logs" | "media"
+  | "network" | "services" | "security" | "soc" | "health" | "backups" | "power" | "updates" | "configs" | "alerts" | "logs" | "media"
   | "notes" | "recovery" | "assets" | "labels" | "showcase"
   | "start" | "sources" | "account";
 
@@ -27,9 +27,10 @@ const page = (p: NavPage, label: string, icon: IconName, group: PageGroup, about
 });
 
 export const pages: PageInfo[] = [
-  page("soc", "Command center", "command", "Overview", "Network traffic, security, guest resources and wallboard."),
-  page("home", "Dashboard", "home", "Overview", "Daily briefing, resource usage and saved applications."),
+  page("soc", "Command center", "command", "Overview", "Lab overview, devices, dependencies and documentation."),
+  page("home", "Dashboard", "home", "Overview", "Daily briefing, resource usage saved applications and fullscreen wallboard."),
   page("security", "Security", "lock", "Overview", "Alerts, findings, investigations, agents and DNS controls."),
+  page("network", "Network", "cable", "Network", "Traffic, Wi-Fi, VLANs, addresses, ports and topology."),
   page("map", "Map", "map", "Network", "The live topology: devices, cables, what's up."),
   page("racks", "Racks", "rack", "Network", "Your racks, what's mounted where, and the patching."),
   page("floors", "Floor plans", "floor", "Network", "Wall jacks, access points and Wi-Fi coverage."),
@@ -38,7 +39,7 @@ export const pages: PageInfo[] = [
   page("exposure", "Exposure", "shield", "Network", "What the internet can reach."),
   page("models", "Models", "models", "Network", "Which hardware model each faceplate is drawn from."),
   page("services", "Services", "services", "Monitoring", "Uptime checks for every service found."),
-  page("health", "Health", "health", "Monitoring", "Disks, pools, storage and certificates."),
+  page("health", "Health", "health", "Monitoring", "Proxmox resources, capacity, checks, backups, power and updates."),
   page("backups", "Backups", "backup", "Monitoring", "What's protected, what isn't, and what failed."),
   page("power", "Power", "power", "Monitoring", "UPSes, power draw and what a power cut takes down."),
   page("updates", "Updates", "update", "Monitoring", "What's outdated, and every version change."),
@@ -64,8 +65,22 @@ export function pageInfo(p: string): PageInfo | undefined {
 
 /** What the sidebar shows until someone chooses (decision 0049). */
 export const defaultNav: NavPage[] = [
-  "soc", "home", "security", "map", "racks", "exposure", "configs", "notes", "services", "backups", "power", "updates", "alerts", "logs", "media", "sources",
+  "home", "soc", "security", "network", "map", "racks", "notes", "services", "health", "alerts", "logs", "media", "sources",
 ];
 
 /** Always at the bottom of the sidebar (with a login), so never one of its tabs. */
 export const fixedPage: NavPage = "account";
+
+// Existing deep links and start-page preferences remain valid. Only the
+// sidebar groups these pages under their parent.
+export const parentPages: Partial<Record<NavPage,NavPage>> = {
+  ipam:"network", floors:"network", domains:"network",
+  exposure:"security", configs:"security",
+  backups:"health", power:"health", updates:"health",
+};
+export function parentFor(page:string){
+  return pageInfo(page) && parentPages[page as NavPage] || page;
+}
+export function mainTabs(pins:NavPage[]):NavPage[]{
+  return [...new Set(pins.map(p=>parentPages[p]??p))];
+}

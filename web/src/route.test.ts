@@ -4,7 +4,7 @@ import { closeTo, href, navigate, parseRoute } from "./route";
 test("security bookmarks and saved dashboard links", () => {
   expect(parseRoute("#/soc?tab=Investigate")).toEqual({page:"security"});
   expect(parseRoute("#/soc?tab=Security")).toEqual({page:"security"});
-  expect(parseRoute("#/soc?tab=Topology")).toEqual({page:"soc"});
+  expect(parseRoute("#/soc?tab=Topology")).toEqual({page:"network"});
   expect(parseRoute(href({page:"security"}))).toEqual({page:"security"});
   expect(parseRoute("#/home?layout=old")).toEqual({page:"home",layout:"old"});
 });
@@ -74,4 +74,23 @@ test("a device on the map has an address", () => {
   expect(parseRoute("#/map?device=dev%2F1")).toEqual({ page: "map", device: "dev/1" });
   expect(href({ page: "map", device: "dev/1" })).toBe("#/map?device=dev%2F1");
   expect(href({ page: "map" })).toBe("#/map");
+});
+
+import {mainTabs} from "./pages";
+import {healthTabs,networkTabs,securityTabs,sectionLink} from "./sections";
+
+test("sidebar groups previous pins once without dropping custom pages",()=>{
+ expect(mainTabs(["home","map","ipam","domains","exposure","security","backups","updates","health","notes"]))
+  .toEqual(["home","map","network","security","health","notes"]);
+});
+test("section tabs keep stable addresses and legacy URLs",()=>{
+ for(const [id] of [...healthTabs,...networkTabs,...securityTabs]){
+   expect(parseRoute(sectionLink(id)).page).not.toBe("root");
+ }
+ expect(parseRoute("#/health/capacity")).toEqual({page:"health",tab:"capacity"});
+ expect(parseRoute("#/health/space")).toEqual({page:"health",tab:"space"});
+ expect(parseRoute("#/ipam/vlans")).toEqual({page:"ipam",tab:"vlans"});
+ expect(parseRoute("#/soc?tab=Wallboard").page).toBe("home");
+ expect(parseRoute("#/soc?tab=Wi-Fi").page).toBe("network");
+ expect(href({page:"network"})).toBe("#/network");
 });

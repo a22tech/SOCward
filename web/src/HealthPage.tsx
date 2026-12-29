@@ -9,7 +9,7 @@ import { diskSpace } from "./fix";
 import { poolSpace } from "./poolSpace";
 import { HowToFix } from "./HowToFix";
 import { PageBar, PageHeader } from "./Shell";
-import { href, navigate } from "./route";
+import { href, type Route } from "./route";
 import { timeAgo } from "./time";
 import { useStream } from "./useStream";
 
@@ -157,7 +157,7 @@ export function HealthTable({ items, showDevice = false }: { items: HealthDTO[];
 }
 
 import { LabOverview } from "./LabOverview";
-export function HealthPage({ tab, onLoggedOut }: { tab?: "space"; onLoggedOut: () => void }) {
+export function HealthPage({ tab, onLoggedOut }: { tab?: Extract<Route,{page:"health"}>["tab"]; onLoggedOut: () => void }) {
   const [items, setItems] = useState<HealthDTO[] | null>(null);
   const [counts, setCounts] = useState<HealthBadge | null>(null);
   const [problems, setProblems] = useState(false);
@@ -187,27 +187,21 @@ export function HealthPage({ tab, onLoggedOut }: { tab?: "space"; onLoggedOut: (
 
   const space = tab === "space";
   const disks = useMemo(() => diskSpace(items ?? []), [items]);
-  const show = (only: boolean) => (setProblems(only), space && navigate({ page: "health" }));
+  const detailed = space || tab === "checks";
 
   return (
     <div className="page">
       <PageBar stream={stream} current="health" />
       <main className="page-body">
-        <PageHeader title="Health" sub={counts ? <HealthSummary b={counts} /> : "Disks, pools, storage, backups and certificates."}>
-          <span className="seg" role="group" aria-label="Show">
-            <button aria-pressed={!space && !problems} onClick={() => show(false)}>
-              All
-            </button>
-            <button aria-pressed={!space && problems} onClick={() => show(true)}>
-              Problems only
-            </button>
-            <button aria-pressed={space} onClick={() => navigate({ page: "health", tab: "space" })}>
-              Disk space
-            </button>
-          </span>
+        <PageHeader activeTab={tab??"health"} title="Health" sub={counts && <HealthSummary b={counts} />}>
+          {tab==="checks"&&<span className="seg" role="group" aria-label="Show">
+            <button aria-pressed={!problems} onClick={() => setProblems(false)}>All</button>
+            <button aria-pressed={problems} onClick={() => setProblems(true)}>Problems only</button>
+          </span>}
         </PageHeader>
-        {!space && !problems && <LabOverview health={items??[]}/>}
-        {err && <p className="error">{err}</p>}
+        {!detailed && <LabOverview view={tab==="capacity"||tab==="guests"?tab:"overview"} health={items??[]}/>}
+        {detailed && <>
+
         {items && items.length === 0 && (
           <section className="card">
             <p className="muted">
@@ -237,6 +231,8 @@ export function HealthPage({ tab, onLoggedOut }: { tab?: "space"; onLoggedOut: (
             <HealthTable items={g.items} />
           </section>
         ))}
+        </>}
+        {err && <p className="error">{err}</p>}
       </main>
     </div>
   );

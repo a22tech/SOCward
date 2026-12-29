@@ -19,8 +19,9 @@ export type Route =
   | { page: "account" }
   | { page: "settings" } // every page, what's pinned, the start page, appearance, exports
   | { page: "soc" }
+  | { page: "network" }
   | { page: "security" }
-  | { page: "health"; tab?: "space" } // tab: how full everything is (decision 0097)
+  | { page: "health"; tab?: "space" | "checks" | "capacity" | "guests" } // tab: how full everything is (decision 0097)
   | { page: "ipam"; tab?: "vlans" } // M16
   | { page: "exposure" } // M17
   | { page: "backups" } // M18
@@ -37,6 +38,9 @@ export type Route =
 
 export function parseRoute(hash: string): Route {
   const [path = "", query] = hash.replace(/^#\/?/, "").split("?", 2);
+  const oldTab = path === "soc" ? new URLSearchParams(query).get("tab") : null;
+  if (path === "network" || (oldTab && ["Network","Wi-Fi","Topology"].includes(oldTab))) return {page:"network"};
+  if (oldTab === "Wallboard") return {page:"home"};
   if (path === "security" || (path === "soc" && ["Security","Investigate"].includes(new URLSearchParams(query).get("tab") ?? ""))) return { page: "security" };
   if (path === "logs") return { page: "logs", q: query || undefined };
   if (path.startsWith("notes")) {
@@ -97,7 +101,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === "account") return { page: "account" };
   if (parts[0] === "settings") return { page: "settings" };
   if (parts[0] === "soc") return { page: "soc" };
-  if (parts[0] === "health") return { page: "health", tab: parts[1] === "space" ? "space" : undefined };
+  if (parts[0] === "health") return { page: "health", tab: parts[1] === "space" || parts[1] === "checks" || parts[1] === "capacity" || parts[1] === "guests" ? parts[1] : undefined };
   if (parts[0] === "exposure") return { page: "exposure" };
   if (parts[0] === "backups") return { page: "backups" };
   if (parts[0] === "power") return { page: "power" };
@@ -151,6 +155,7 @@ export function href(r: Route): string {
     case "settings":
       return "#/settings";
     case "security": return "#/security";
+    case "network": return "#/network";
     case "soc": return "#/soc";
     case "health":
       return r.tab ? `#/health/${r.tab}` : "#/health";

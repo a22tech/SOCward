@@ -59,6 +59,59 @@ function Planner({host,guests,health}:{host:Host;guests:Guest[];health:HealthDTO
  </section>;
 }
 const colors=["#a99afa","#50cdb9","#70aeff","#efb375","#ff89ac"];
+function HostSummary({s,health}:{s:Snapshot;health:HealthDTO[]}){
+ const [id,select]=useState(""),[metric,pick]=useState<"CPU"|"RAM"|"Temperature">("CPU"),[hours,range]=useState(24);
+ const key=(h:Host)=>h.Cluster+"/"+h.Node;
+ const hosts=s.hosts??[];
+ const host=hosts.find(h=>key(h)===id)??hosts[0];
+ const current=host&&fresh(host.At)&&host.Status==="online"?host:undefined;
+ const now=Date.now()/1000;
+ const sensor=current&&hosts.filter(h=>h.Node===current.Node).length===1&&s.pve?.HostNode===current.Node&&freshAt(s.pve.At,now)?s.pve:undefined;
+ const pools=current?health.filter(h=>usablePool(h,current,now)):[];
+ const issues=health.filter(h=>h.status==="degraded"||h.status==="warning").map(h=>({
+   name:h.device_name+" · "+h.name, detail:h.summary||h.status,
+   url:h.kind==="backup"?"#/backups":h.kind==="filesystem"?"#/health/space":"#/device/"+encodeURIComponent(h.device_id)
+ }));
+ for(const g of s.guests??[]){
+   if(!fresh(g.At)||g.Status!=="running"||!g.MaxMem||g.Mem==null||g.Mem/g.MaxMem<.85)continue;
+   issues.push({name:g.Name||"VM "+g.VMID,detail:fmt(100*g.Mem/g.MaxMem,"% RAM in use"),url:"#/health/guests"});
+ }
+ const series=metric==="CPU"?"hostcpu":metric==="RAM"?"hostram":"hosttemp";
+ return <div className="health-landing">
+  {hosts.length>1&&<label className="host-picker">Proxmox host <select value={host&&key(host)} onChange={e=>select(e.target.value)}>
+   {hosts.map(h=><option key={key(h)} value={key(h)}>{h.Cluster} · {h.Node}</option>)}
+  </select></label>}
+  <nav className="sw-summary sw-overview" aria-label="Host summary">
+   <a href="#/health/guests"><small>CPU</small><strong>{fmt(current?.CPU==null?null:current.CPU*100,"%")}</strong><span>Load · {sensor?.HostLoad?.map(n=>fmt(n,"")).join(" / ")||"Unknown"}</span></a>
+   <a href="#/health/capacity"><small>Memory</small><strong>{current?.Mem!=null&&current.MaxMem?fmt(current.Mem/gib,"")+" / "+fmt(current.MaxMem/gib):"Unknown"}</strong>
+    <span>{current?.Mem!=null&&current.MaxMem&&current.MaxMem>=current.Mem?fmt((current.MaxMem-current.Mem)/gib)+" available":"Capacity advisor →"}</span></a>
+   <a href="#/health/checks"><small>CPU temperature</small><strong>{fmt(sensor?.HostTemp," °C")}</strong><span>{sensor?local(sensor.At):"No matching fresh sensor"}</span></a>
+   <a href="#/health/space"><small>{pools[0]?.name||"Host storage"}</small><strong>{pools[0]?fmt(Number(pools[0].detail?.avail)/gib)+" free":"Unknown"}</strong><span>{pools.length>1?pools.length+" pools · View all →":"Disk space →"}</span></a>
+  </nav>
+  <div className="landing-pair">
+   <section className="card">
+    <div className="lab27-tools"><h3>Host performance</h3>
+     <select value={hours} aria-label="Performance history" onChange={e=>range(+e.target.value)}>
+      <option value="1">1 hour</option><option value="24">24 hours</option><option value="168">7 days</option>
+     </select>
+    </div>
+    {host?<><div className="seg" role="group" aria-label="Host metric">
+      {(["CPU","RAM","Temperature"] as const).map(m=><button key={m} aria-pressed={m===metric} onClick={()=>pick(m)}>{m==="Temperature"?"Temp":m}</button>)}
+    </div>
+    <Plot key={key(host)+metric} points={s.series?.[series+"/"+key(host)]??[]} label={metric} temperature={metric==="Temperature"} hours={hours}/>
+    <small>{host.Cluster} · {host.Node} · {fresh(host.At)?host.Status:"Stale"} · {local(host.At)}</small></>:<p>Waiting for Proxmox inventory. <a href="#/sources">Check integrations</a></p>}
+   </section>
+   <section className="card">
+    <div className="lab27-tools"><h3>Needs attention</h3><a href="#/health/checks">All checks →</a></div>
+    {issues.slice(0,4).map((v,i)=><a key={i} href={v.url} className="sw-event sw-change"><Icon name="alerts" size={16}/><span><b>{v.name}</b><small>{v.detail}</small></span>Details →</a>)}
+    {issues.length>4&&<small>{issues.length-4} more · <a href="#/health/checks">Health checks</a> · <a href="#/health/guests">Guest usage</a></small>}
+    {!issues.length&&<p>{health.length?"No warnings in reported checks.":"No health checks reported yet."}</p>}
+    <div className="sw-brief-links"><a href="#/health/guests">{s.guests?.length??0} guests →</a><a href="#/health/capacity">Capacity advisor →</a></div>
+   </section>
+  </div>
+ </div>;
+}
+
 function HostCard({host,s,health,dashboard}:{host:Host;s:Snapshot;health:HealthDTO[];dashboard:boolean}){
  const [hours,set]=useState(24);
  const guests=(s.guests??[]).filter(g=>g.Cluster===host.Cluster&&g.Node===host.Node).sort((a,b)=>a.VMID-b.VMID);
@@ -66,17 +119,20 @@ function HostCard({host,s,health,dashboard}:{host:Host;s:Snapshot;health:HealthD
  const sensor=s.pve as (Snapshot["pve"] & {HostNode?:string;HostTemp?:number;HostLoad?:number[]})|undefined;
  const sample=sensor&&sensor.HostNode===host.Node&&s.hosts?.filter(h=>h.Node===host.Node).length===1&&freshAt(sensor.At,Date.now()/1000)?sensor:undefined;
  if(!fresh(host.At)||host.Status!=="online")return <p>{id} · {host.Status} · last sample {local(host.At)} · planning unavailable</p>;
+ if(!dashboard)return <section className="capacity-host"><h3>{host.Cluster} · {host.Node}</h3>
+ {guests.every(g=>fresh(g.At))?<Planner key={JSON.stringify(guests.map(g=>[g.VMID,g.Status,g.MaxMem,g.MaxCPU,g.MaxDisk]))} host={host} guests={guests} health={health}/>:<p>Waiting for fresh guest inventory.</p>}
+ </section>;
  return <><section className="card sw-host"><div className="lab27-tools"><h3><Icon name="rack" size={17}/>{host.Cluster} · {host.Node}</h3>{dashboard&&<a href="#/health">Health →</a>}<small>{local(host.At)}</small>
  <select aria-label="Performance history" value={hours} onChange={e=>set(+e.target.value)}><option value="1">1 hour</option><option value="24">24 hours</option><option value="168">7 days</option></select></div>
  <div className="lab27-stats"><div>CPU<strong>{fmt(host.CPU==null?null:host.CPU*100,"%")}</strong><Plot points={s.series?.["hostcpu/"+id]??[]} label="CPU" hours={hours}/></div>
  <div>RAM in use<strong>{host.Mem!=null&&host.MaxMem?<>{Math.round(host.Mem/host.MaxMem*100)}% <span>{fmt(host.Mem/gib,"")} / {fmt(host.MaxMem/gib)}</span></>:<>{fmt(host.Mem==null?null:host.Mem/gib)} / {fmt(host.MaxMem?host.MaxMem/gib:null)}</>}</strong><Plot points={s.series?.["hostram/"+id]??[]} label="RAM" hours={hours}/></div>
  <div>CPU package<strong>{fmt(sample?.HostTemp," °C")}</strong><Plot points={s.series?.["hosttemp/"+id]??[]} label="Temperature" hours={hours} temperature/><small className="host-load">Load · 1 / 5 / 15 min</small><strong className="load-value">{sample?.HostLoad?.map(n=>fmt(n,"")).join(" / ")||"Unknown"}</strong>{(!sample||sample.HostTemp==null||!sample.HostLoad?.length)&&<small>{!sensor?"No host sample":!freshAt(sensor.At,Date.now()/1000)?"Check sample age or clock":sensor.HostNode!==host.Node?"Sensor node does not match":!sample?"Ambiguous node name":sample.Error||"Sensor omitted temperature or load"}</small>}</div></div></section>
- {!dashboard&&(guests.every(g=>fresh(g.At))?<Planner key={JSON.stringify(guests.map(g=>[g.VMID,g.Status,g.MaxMem,g.MaxCPU,g.MaxDisk]))} host={host} guests={guests} health={health}/>:<p>Waiting for fresh guest inventory.</p>)}</>;
+ </>;
 }
 function Gauge({label,n}:{label:string;n?:number|null}){
  return <div>{label} · {fmt(n,"%")}{n!=null&&<div className="lab27-meter"><span style={{width:Math.min(100,Math.max(0,n))+"%",background:n>=90?"#f08392":n>=80?"#e6ae60":"#47bda8"}}/></div>}</div>
 }
-export function LabOverview({dashboard=false,health=[],board}:{dashboard?:boolean;health?:HealthDTO[];board?:HomeBlocks}){
+export function LabOverview({dashboard=false,health=[],board,view="overview"}:{view?:"overview"|"capacity"|"guests";dashboard?:boolean;health?:HealthDTO[];board?:HomeBlocks}){
  const [healthMissing,setHealthMissing]=useState(false);
  const [homeHealth,setHomeHealth]=useState<HealthDTO[]>([]);
  if(dashboard)health=homeHealth;
@@ -114,10 +170,15 @@ export function LabOverview({dashboard=false,health=[],board}:{dashboard?:boolea
 
  });
  const hosts=s.hosts??[];
- if(!board)return <div className="lab27">
- {hosts.map(h=><HostCard key={JSON.stringify([h.Cluster,h.Node])} host={h} s={s} dashboard={false} health={health}/>)}
- {!!guests.length&&<div className="lab27-stats">{cards}</div>}
- {!!guests.length&&<Capacity s={s}/>}</div>;
+ if(!board){
+  if(view==="overview")return <div className="lab27"><HostSummary s={s} health={health}/></div>;
+  if(view==="guests")return <div className="lab27"><div className="lab27-tools"><h3>Guest health</h3><a href="#/health/capacity">Capacity advisor →</a></div>
+   {guests.length?<div className="lab27-stats">{cards}</div>:<p>No guest inventory yet.</p>}</div>;
+  return <div className="lab27">
+   {!hosts.length&&<p>No Proxmox host inventory yet. <a href="#/sources">Check integrations</a></p>}
+   {hosts.map(h=><HostCard key={JSON.stringify([h.Cluster,h.Node])} host={h} s={s} dashboard={false} health={health}/>)}
+   {!!guests.length&&<Capacity s={s}/>}</div>;
+ }
  const groups=groupedSignals(events);
  const clock=(at:number)=>new Date(at*1000).toLocaleTimeString("en-GB", {hour:"2-digit",minute:"2-digit"});
  const activeAgents=s.wazuh&&!s.wazuh.error&&freshAt(s.wazuh.at,now)?s.wazuh.agents??[]:null;
@@ -130,7 +191,7 @@ export function LabOverview({dashboard=false,health=[],board}:{dashboard?:boolea
  <a href="#/security"><Icon name="health" size={17}/>Active agents<strong>{activeAgents?<>{activeAgents.filter(a=>a.status==="active").length}<span> / {activeAgents.length}</span></>:"Unknown"}</strong><small>Wazuh · {activeAgents?"reporting":"no fresh data"}</small></a>
  </div>
  <nav className="sw-brief-links" aria-label="Dashboard shortcuts">
- <a href="#/soc">Command center</a><a href="#/map">Network map</a><a href="#/health">Health</a><a href="#/security">Security</a><a href="#/soc?tab=Topology">Topology</a>
+ <a href="#/soc">Command center</a><a href="#/map">Network map</a><a href="#/health">Health</a><a href="#/security">Security</a><a href="#/network?tab=Topology">Topology</a>
  </nav></section>;
  const signalsCard=<section className="card"><div className="lab27-tools"><h3><Icon name="shield" size={17}/>Priority signals</h3><a href="#/security?tab=Alerts%20%26%20findings">All alerts &amp; findings →</a></div>
  {!groups.length&&<small>No P1 or P2 signals in the available 24-hour sample.</small>}

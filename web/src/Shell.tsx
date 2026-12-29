@@ -1,3 +1,5 @@
+import {SectionTabs} from "./SectionTabs";
+import {parentFor} from "./pages";
 import { NotificationCenter } from "./NotificationCenter";
 // The app frame: a sidebar with the pinned pages, Settings (every other page is
 // one click from there, decision 0044), the live-update state and log out.
@@ -101,7 +103,7 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
     store("rackward.nav", slim ? "wide" : "slim");
   };
   // The device page belongs to the map; it has no entry of its own.
-  const current = page === "device" ? "map" : page;
+  const current = page === "device" ? "map" : parentFor(page);
   const about = useAbout();
   const [backdrop, setBackdrop] = useBackdrop();
   const bgStyle = backdropStyle(backdrop, page);
@@ -231,8 +233,9 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
 
 /** A page's title row: heading, a short summary and its actions. Pages worth
  *  opening SOCward on also get "Make this my start page" here. */
-export function PageHeader({ title, sub, className = "", search, children }: {
+export function PageHeader({ title, sub, activeTab, className = "", search, children }: {
   title: ReactNode;
+  activeTab?: string;
   sub?: ReactNode;
   search?: ReactNode;
   className?: string;
@@ -240,7 +243,8 @@ export function PageHeader({ title, sub, className = "", search, children }: {
 }) {
   const current = useContext(PageContext);
   const slot = useContext(WorkspaceSlot);
-  const pageName = pageInfo(current)?.label ?? (current === "settings" ? "Settings" : current === "device" ? "Device" : "SOCward");
+  const section=parentFor(current);
+  const pageName = pageInfo(section)?.label ?? (current === "settings" ? "Settings" : current === "device" ? "Device" : "SOCward");
   const start = <StartPageButton page={current as NavPage} />;
   const label=sectionReturn.label();
   return (
@@ -254,7 +258,8 @@ export function PageHeader({ title, sub, className = "", search, children }: {
     <header className={`dev-head ${className}`}>
       <div className="dev-head-text">
         {label&&current!=="soc"&&<button type="button" className="sw-return" onClick={()=>history.back()}><span aria-hidden="true">&larr;</span> Back to {label}</button>}
-        <h1>{title}</h1>
+        <h1>{section===current?title:pageName}</h1>
+        {current!==section&&<div className="section-subtitle">{title}</div>}
         {sub && <div className="muted dev-head-sub">{sub}</div>}
       </div>
       <div className="dev-head-actions">
@@ -263,6 +268,7 @@ export function PageHeader({ title, sub, className = "", search, children }: {
         {!slot && start}
       </div>
     </header>
+    <SectionTabs section={section} active={activeTab??(current==="configs"?"Changes":current)} />
     </>
   );
 }

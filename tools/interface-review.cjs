@@ -56,6 +56,10 @@ async function review(){
       });
       console.log(name,box);
       await page.screenshot({path:'ui-checks/'+name+'.png',animations:'disabled'});
+      if(['wallboard','health','network','security','agents','backups'].includes(name)){
+        const bytes=await page.screenshot({type:'jpeg',quality:67,animations:'disabled'});
+        for(const chunk of bytes.toString('base64').match(/.{1,6000}/g)) console.log('VIEW-'+name+' '+chunk);
+      }
       return box;
     };
     await page.goto(origin+'/#/home',{waitUntil:'domcontentloaded'});
@@ -84,6 +88,55 @@ async function review(){
       }
       assert.equal(view.overflow,0,name+' overflow');
     }
+    const panels=()=>page.locator('[data-board]').evaluateAll(nodes=>nodes.map(el=>el.dataset.board));
+    const before=await panels();
+    assert.ok(before.length>5);
+    await page.getByRole('button',{name:'Wallboard',exact:true}).click();
+    await page.locator('.wall-screen').waitFor();
+    await page.waitForTimeout(500);
+    async function checkFit(){
+      await page.waitForFunction(()=> {
+        const f=document.querySelector('.wall-screen .wall-frame')?.getBoundingClientRect();
+        return f && [...document.querySelectorAll('[data-board]')].every(el=>{
+          const b=el.getBoundingClientRect();
+          return b.left>=f.left-1&&b.right<=f.right+1&&b.top>=f.top-1&&b.bottom<=f.bottom+1;
+        });
+      });
+      assert.deepEqual(await panels(),before);
+    }
+    await checkFit();
+    await capture('wallboard');
+    await page.setViewportSize({width:1280,height:720});
+    await checkFit();
+    await capture('wallboard-small');
+    await page.getByRole('button',{name:'Exit wallboard'}).click();
+    await page.locator('.wall-screen').waitFor({state:'detached'});
+    assert.deepEqual(await panels(),before);
+    await page.setViewportSize({width:1908,height:912});
+    async function visit(path,name,section){
+      await page.goto(origin+'/#/'+path);
+      await page.locator('.section-tabs a[aria-current=page]').waitFor();
+      await page.waitForTimeout(350);
+      const view=await capture(name);
+      assert.equal(view.overflow,0,'overflow on '+path);
+      assert.equal(view.active,section);
+      assert.equal(await page.locator('.section-tabs a[aria-current=page]').count(),1);
+    }
+    await visit('network','network','Network');
+    for(const [name,tab] of [['wifi','Wi-Fi'],['vlans','VLANs'],['ports','Switch ports'],['internet','Internet'],['topology','Topology']]){
+      await visit('network?tab='+encodeURIComponent(tab),name,'Network');
+    }
+    await visit('ipam','ipam','Network');
+    await visit('ipam/vlans','matrix','Network');
+    await visit('health/capacity','capacity','Health');
+    await page.locator('.lab27-plan').first().waitFor();
+    for(const path of ['backups','power','updates','health/checks','health/space','health/guests'])await visit(path,path.split('/').pop(),'Health');
+    await visit('security?tab=Agents','agents','Security');
+    await page.getByText('Wazuh agents',{exact:true}).first().waitFor();
+    await visit('security?tab=Changes','changes','Security');
+    await visit('security?tab=Investigation%20lab','lab','Security');
+    await visit('security?tab=Policy%20matrix','policy','Security');
+    assert.equal(await page.locator('.side-nav a:is([href="#/ipam"],[href="#/backups"],[href="#/power"],[href="#/updates"],[href="#/exposure"])').count(),0);
     await page.goto(origin+'/#/map');
     await page.locator('.content .app').waitFor();
     assert.equal(await page.locator('.workspace-bar').count(),0);
