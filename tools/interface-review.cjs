@@ -16,7 +16,9 @@ const host = {At:iso(now), Cluster:'Proxmox',Node:'hv-01',Status:'online',CPU:.2
 const data = {version:'3.0', enabled:true,hosts:[host],last:now,snapshotDays:14,idleMinutes:60,
   guests:['Wazuh','Suricata IDS','Media server','SOCward'].map((Name,i)=>({...host,Name,VMID:201+i,Status:'running',Type:i===3?'lxc':'qemu',CPU:[.18,.07,.01,.03][i],Mem:gib,MaxMem:2*gib})),
   wazuh:{at:now,agents:['Workstation','Sensor'].map((name,i)=>({id:String(i),name,status:'active'}))},
-  ids:{At:now,Running:true,Incidents:[1,2,3].map(i=>({Time:iso(now-i*600),Flow:String(i),Signature:i===3?'Suspicious certificate pattern':'Large ICMP payload',SID:i===3?'2026888':'1000040',Severity:2,Src:'192.0.2.10',Dst:'192.0.2.1',Category:'Sample',Proto:i===3?'TCP':'ICMP'}))},
+  index:{At:now,Alerts:1,Findings:2148},
+  network:[{Name:'Gateway',Host:'gateway.example',At:now,Ports:[{Name:'wan',In:42.8,Out:6.1,Speed:1000,Up:true}]}],
+  ids:{At:now,Running:true,RulesLoaded:48216,RulesFailed:0,Packets:2445781,Drops:124,LogBytes:44023435,Incidents:[1,2,3].map(i=>({Time:iso(now-i*600),Flow:String(i),Signature:i===3?'Suspicious certificate pattern':'Large ICMP payload',SID:i===3?'2026888':'1000040',Severity:2,Src:'192.0.2.10',Dst:'192.0.2.1',Category:'Sample',Proto:i===3?'TCP':'ICMP'}))},
   feed:['Firewall configuration modified','Suricata IDS started','New device discovered'].map((Text,i)=>({At:now-600*(i+1),Text})),
   pve:{At:now,HostNode:host.Node,HostTemp:54,HostLoad:[1.8,1.5,1.2]},
   series:Object.fromEntries(['hostcpu','hostram','hosttemp'].map((name,k)=>[name+'/Proxmox/hv-01',Array.from({length:145},(_,i)=>({At:now-(144-i)*600,Value:i===144?[24,79,54][k]:i===53?84.6:[26,75,49][k]+Math.sin(i*2.7)*3+Math.sin(i/4)*4}))]))
@@ -64,25 +66,43 @@ async function review(){
     await page.getByText('Daily briefing',{exact:true}).first().waitFor();
     await page.locator('.sw-plot svg').first().waitFor();
     const first=await capture('dashboard',true);
+    const chart=page.getByRole('slider',{name:'Temperature history'}).first();
+    await page.getByRole('button',{name:'Show Temperature peak'}).first().click();
+    assert.match(await chart.getAttribute('aria-valuetext'),/84\.6 °C/);
+    await chart.press('ArrowRight');
+    assert.doesNotMatch(await chart.getAttribute('aria-valuetext'),/84\.6 °C/);
+    await chart.press('Escape');
     await page.getByRole('button',{name:'Edit',exact:true}).first().click();
     await page.locator('.board-tools').waitFor();
-    await capture('edit');
+    await capture('edit',true);
     await page.getByRole('button',{name:'Done',exact:true}).first().click();
     for(const name of ['soc','settings','security','health','home']){
       await page.goto(origin+'/#/'+name,{waitUntil:'domcontentloaded'});
       await page.locator('main.page-body').waitFor();
       await page.waitForTimeout(500);
-      await capture(name,name==='soc');
+      const view=await capture(name,['soc','settings','security','health'].includes(name));
+      if (name==='soc')assert.equal(await page.locator('.sw-overview > *').count(),12);
+      assert.equal(view.overflow,0,name+' overflow');
     }
+    await page.goto(origin+'/#/map');
+    await page.locator('.content .app').waitFor();
+    assert.equal(await page.locator('.workspace-bar').count(),0);
+    await capture('map');
+    await page.goto(origin+'/#/home');
+    await page.locator('.sw-plot svg').first().waitFor();
     await page.setViewportSize({width:390,height:844});
     const phone=await capture('phone',true);
     await page.setViewportSize({width:1440,height:900});
     await page.emulateMedia({colorScheme:'light'});
-    await capture('light');
+    const light=await capture('light',true);
+    assert.equal(light.shell,'none');
     await page.evaluate(()=>localStorage.setItem('rackward.theme','dark'));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('.sw-plot svg').first().waitFor();
     const dark=await capture('dark');
+    assert.match(first.shell,/radial-gradient/);
+    assert.equal(first.background,'none');
+    assert.match(first.outline,/179, 165, 255/);
     assert.equal(first.shell,dark.shell);
     assert.equal(first.outline,dark.outline);
     assert.equal(first.overflow,0);

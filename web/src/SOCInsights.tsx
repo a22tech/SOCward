@@ -1,6 +1,8 @@
+import {Icon} from "./Icons";
+import type {Snapshot} from "./SOCPage";
 import {freshAt} from "./evidence";
 import {nearest,timeline} from "./dashboardModel";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { HealthDTO } from "./api";
 
 type Point={At:number;Value:number};
@@ -11,37 +13,49 @@ const num=(n?:number)=>n==null?"—":n.toLocaleString("en-GB");
 const recent=(at?:number)=>freshAt(at,Date.now()/1000);
 const diskKey=(d:HealthDTO)=>"disk/"+d.device_id+"/"+d.name;
 
-export function Overview({s,guests,agents,disks,manager}:{s:Insights;guests:boolean[];agents:boolean[];disks:HealthDTO[];manager:boolean}){
+export function OperationalScore({s,guests,agents,disks,manager}:{s:Insights;guests:boolean[];agents:boolean[];disks:HealthDTO[];manager:boolean}){
  const ids=recent(s.ids?.At)?s.ids:undefined;
- const ix=recent(s.index?.At)?s.index:undefined;
  const fs=disks.filter(d=>d.used_pct!=null && Date.now()-Date.parse(d.read_at)<2100000);
  const tests=[...guests,...agents,manager,...fs.map(d=>d.used_pct!<80),...(ids?.Running==null?[]:[ids.Running])];
  const score=Math.round(100*tests.filter(Boolean).length/tests.length);
- const old=s.series?.logs?.find(p=>p.At>Date.now()/1000-86400);
- const delta=old && ids?.LogBytes!=null && ids.At-old.At>82800?(ids.LogBytes-old.Value)/1073741824:null;
- return <>
- <div className="soc-grid">
- <section className="card"><small>SOC HEALTH · operations</small>
- <div className="soc-num" style={{color:score===100?"#38bfaf":"#efbd59"}}>{score} / 100</div>
+ return <section className="sw-score"><small><Icon name="clock" size={14}/>SOC health</small>
+ <strong style={{color:score===100?"#38bfaf":"#efbd59"}}>{score} / 100</strong>
  <details><summary>{tests.filter(Boolean).length} of {tests.length} checks passed</summary>
  Checks running guests, connected agents, the Wazuh API, file systems below 80% usage and Suricata when available. Missing disk and sensor readings are excluded. This score measures availability, not security.</details>
  {!recent(s.last)&&<p role="alert">The background check is missing or out of date.</p>}
  </section>
- <section className="card"><small>SURICATA · {ids?local(ids.At):"no recent sample"}</small>
- <div className="soc-num">{ids?.Running==null?"—":ids.Running?"Running":"Stopped"}</div>
+}
+
+export function Overview({s,disks,agents}:{s:Snapshot;disks:HealthDTO[];agents?:number}){
+ const ids=recent(s.ids?.At)?s.ids:undefined;
+ const ix=recent(s.index?.At)?s.index:undefined;
+ const fs=disks.filter(d=>d.used_pct!=null && Date.now()-Date.parse(d.read_at)<2100000);
+ const old=s.series?.logs?.find(p=>p.At>Date.now()/1000-86400);
+ const delta=old && ids?.LogBytes!=null && ids.At-old.At>82800?(ids.LogBytes-old.Value)/1073741824:null;
+ return <>
+ <div className="soc-grid sw-sensors">
+ <section className="card">
+   <h3>Suricata <a href="#/security?tab=Alerts%20%26%20findings">Alerts &amp; findings →</a></h3>
+   <div className="sw-reading"><b>{ids?.RulesLoaded==null?"Rules unavailable":num(ids.RulesLoaded)+" rules loaded"}</b>
+   <span className={ids?.Running?"good":"muted"}>{ids?.Running==null?"Unknown":ids.Running?"Running":"Stopped"}</span></div>
+   <small>{ids?.RulesFailed!=null&&num(ids.RulesFailed)+" failed · "}{ids?local(ids.At):"No recent sample"}</small>
+   <hr/>
  <div>Kernel drops <b>{num(ids?.Drops)}</b> · packets <b>{num(ids?.Packets)}</b></div>
  <small>Counters since startup · logs {ids?.LogBytes==null?"—":(ids.LogBytes/1073741824).toFixed(2)+" GiB"}{delta!=null?" · "+(delta>=0?"+":"")+delta.toFixed(2)+" GiB/day":""}</small>
  {ids?.Error&&<p>{ids.Error}</p>}</section>
- <section className="card"><small>WAZUH · last 24 hours</small>
- <div className="soc-num">{num(ix?.Alerts)} alerts</div>
- <div>{num(ix?.Findings)} rule findings</div>
+ <section className="card">
+   <h3>Wazuh · last 24 hours <a href="#/security?tab=Investigate">View evidence →</a></h3>
+   <div className="sw-reading"><b>{num(ix?.Alerts)} alerts · {num(ix?.Findings)} rule findings</b></div>
  {Object.entries(ix?.Levels??{}).map(([k,v])=><span className="soc-tag" key={k}>{k} {num(v)}</span>)}
- <small>{ix?.Error|| (ix?local(ix.At):"No recent indexer sample")}</small></section>
+ <small>{ix?.Error|| (ix?local(ix.At):"No recent indexer sample")}</small><hr/>
+   <div className="sw-reading"><b>{agents==null?"Active agents unknown":agents+" active agents"}</b><a href="#/security">Coverage →</a></div>
+   <small>Wazuh manager</small></section>
  </div>
  {fs.filter(d=>d.used_pct!>=80).map(d=><div role="alert" key={diskKey(d)} className="soc-warning">{d.used_pct!>=90?"Critical":"Warning"} · {d.device_name} {d.name} · {d.used_pct!.toFixed(1)} %</div>)}
  </>
 }
 export function Plot({points,label,hours,temperature=false}:{points:Point[];label:string;hours:number;temperature?:boolean}){
+ const fillId=useId();
  const [chosen,set]=useState<{at:number;hours:number;locked:boolean}>();
  const end=Date.now()/1000,span=hours*3600,start=end-span;
  const p=timeline(points,end,hours);
@@ -52,6 +66,11 @@ export function Plot({points,label,hours,temperature=false}:{points:Point[];labe
  const x=(v:Point)=>(v.At-start)/span*300;
  const y=(v:Point)=>49-46*(v.Value-low)/(high-low);
  const line=p.map((v,i)=>(i===0||v.At-p[i-1]!.At>2100?"M":"L")+x(v).toFixed(2)+","+y(v).toFixed(2)).join(" ");
+ // Close each contiguous run separately so gaps in telemetry stay empty.
+ const area=line.split("M").slice(1).map(run=>{
+   const coords=run.split("L");
+   return "M"+run+"L"+coords.at(-1)!.split(",")[0]+",49L"+coords[0]!.split(",")[0]+",49Z";
+ }).join(" ");
  const idx=chosen?.hours===hours?p.findIndex(v=>v.At===chosen.at):-1;
  const index=idx<0?p.length-1:idx;
  const point=p[index]!;
@@ -79,9 +98,13 @@ export function Plot({points,label,hours,temperature=false}:{points:Point[];labe
  }}>
  <title>Move to inspect · press to pin · arrows to step · Escape to reset</title>
  <path d="M0 3H300 M0 26H300 M0 49H300" stroke="#8595ac38"/>
- <path d={line} stroke={temperature?"var(--accent)":label==="CPU"?"var(--chart-cpu,#4b9ae5)":"var(--chart-ram,#20ae98)"} strokeWidth="1.6" fill="none"/>
+ <defs><linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
+ <stop stopColor="var(--chart-ink)" stopOpacity=".24"/><stop offset="1" stopColor="var(--chart-ink)" stopOpacity="0"/>
+ </linearGradient></defs>
+ <path d={area} fill={"url(#"+fillId+")"}/>
+ <path d={line} stroke="var(--chart-ink)" strokeWidth="1.6" fill="none"/>
  <path d={"M"+x(point)+" 0v52"} stroke="currentColor" opacity=".45" strokeDasharray="2 2"/>
- <circle cx={x(point)} cy={y(point)} r="3" fill={temperature?"var(--accent)":label==="CPU"?"var(--chart-cpu,#4b9ae5)":"var(--chart-ram,#20ae98)"} stroke="var(--panel)"/></svg>
+ <circle cx={x(point)} cy={y(point)} r="3" fill="var(--chart-ink)" stroke="var(--panel)"/></svg>
  <small>{local(p[0]!.At)} → {local(p[p.length-1]!.At)}</small></div>
 }
 export function History({s,id,fs}:{s:Insights;id:string;fs:HealthDTO[]}){

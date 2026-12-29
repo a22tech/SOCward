@@ -20,6 +20,8 @@
   --side-line: #c1cdff20;
   --side-ink: #bec8df;
   --side-muted: #a9b5cf;
+}
+.shell :is(.sidebar,.page-body,.workspace-slot) {
   font: 14px/1.5 "Segoe UI",system-ui,sans-serif;
   letter-spacing: -.08px;
 }
@@ -42,7 +44,7 @@
 .shell .side-title { font-weight: 700; font-size: 10px; letter-spacing: 1.55px; padding: 8px 12px 6px; }
 .shell .side-link {
   min-height: 38px; gap: 12px; margin: 2px 0; padding: 8px 11px;
-  font-size: 13px; font-weight: 550; line-height: 1.4; border: 1px solid transparent;
+  font-size: 13px; font-weight: 500; line-height: 1.4; border: 1px solid transparent;
   border-radius: 13px; color: var(--side-ink);
 }
 .shell .sidebar .nc-bell { width: auto; margin: 2px 12px 5px; }
@@ -102,7 +104,7 @@
 :root[data-theme=dark] .page-body button.primary:hover:not(:disabled) { background:#c1b6ff; }
 .shell .page-body.soc .op-tabs { gap:4px; margin:8px 0 18px; }
 .shell :is(.soc .op-tabs,.st .sw-related) :is(button,a) {
-  font-size:13px; padding:8px 11px; font-weight:550; border:1px solid transparent; border-radius:13px;
+  font-size:13px; padding:8px 11px; font-weight:500; border:1px solid transparent; border-radius:13px;
 }
 :root[data-theme=dark] .shell :is(.soc .op-tabs,.st .sw-related) :is(button,a):not([aria-pressed=true]) {
   color:var(--ink-2); background:transparent;
@@ -174,3 +176,44 @@
   :root[data-theme=dark] .shell:not(.has-backdrop) .page-body.home .lab27 .card.sw-briefing { background:#242946; }
 }
 @media print { .workspace-slot {display:none} }
+
+/* Keep the summary legible as a single grid. Each target remains a real link. */
+.shell .sw-overview {
+  gap:1px; background:var(--line); border:1px solid var(--line);
+  overflow:hidden; border-radius:15px; margin-bottom:14px;
+}
+.shell .sw-overview > * {
+  display:grid; align-content:start; gap:4px; background:var(--panel);
+  border:none; border-radius:0; padding:13px 15px; overflow-wrap:anywhere; min-width:0;
+}
+:root[data-theme=dark] .shell .sw-overview > * { background:#10192b; }
+.shell .sw-overview small { display:flex; align-items:center; gap:8px; opacity:1; font-size:13px; }
+.sw-overview svg { color:var(--accent); flex-shrink:0; }
+.shell .sw-overview strong { font-size:17px; font-variant-numeric:tabular-nums; }
+.shell .sw-overview :is(span,summary) { color:var(--muted); font-size:12px; opacity:1; margin:0; }
+.shell .sw-overview a:is(:hover,:focus-visible) { box-shadow:inset 0 0 0 1px var(--accent); color:var(--accent); outline-offset:-3px; }
+.shell .sw-sensors .card { padding:21px; }
+.sw-sensors h3,.sw-reading,.sw-shortcuts { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:7px; }
+.shell .sw-sensors h3 { margin:4px 0 24px; font-size:16px; }
+.sw-sensors hr { margin:16px 0; border:0; border-top:1px solid var(--line); }
+.sw-sensors a,.sw-shortcuts { font-size:13px; font-weight:500; }
+.sw-shortcuts { margin:0 6px 22px; }
+.sw-reading { font-size:14px; margin-bottom:4px; }
+.sw-reading .good { font-size:11px; background:color-mix(in srgb,currentColor 10%,transparent); padding:4px 8px; border-radius:14px; }
+@media(max-width:1050px) {
+  .shell .sw-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .shell .sw-overview > * { padding:11px; }
+  .shell .sw-overview strong { font-size:15px; }
+}
+
+.content:has(> .workspace-slot:not(:empty)) { display:flex; flex-direction:column; }
+.content:has(> .workspace-slot:not(:empty)) > .page { flex:1 0 auto; min-height:0; }
+.workspace-slot { flex-shrink:0; }
+.shell .op-tabs > :is(button,a) { box-shadow:none; }
+.shell .sw-host strong span { font-size:13px; white-space:nowrap; }
+.shell .sw-event { padding-block:10px; }
+.shell .sw-plot output { padding-top:4px; }
+.shell .sw-plot button { border-radius:14px; background:color-mix(in srgb,var(--chart-ink) 9%,transparent); color:var(--chart-ink); }
+.sw-plot { --chart-ink:var(--accent); }
+.sw-plot[data-series=CPU] { --chart-ink:var(--chart-cpu,#286aa8); }
+.sw-plot[data-series=RAM] { --chart-ink:var(--chart-ram,#0d7364); }

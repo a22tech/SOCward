@@ -1,3 +1,5 @@
+import { Icon } from "./Icons";
+import { signals } from "./triage";
 import {freshAt,securityChecks,uniqueName} from "./evidence";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Topology, type DeviceDTO, type IPAMReport, type BackupsReport, type ConfigsReport, type HealthDTO, type Impact } from "./api";
@@ -100,7 +102,7 @@ function agentFor(s:Snapshot,d:DeviceDTO){
  const name=uniqueName((w.agents??[]).map(a=>a.name),[d.name,d.hostname??""]);
  return name?w.agents?.find(a=>a.name===name):undefined;
 }
-export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapshot;tab:string;health:HealthDTO[]}){
+export function Operations({s,tab,health,open,overviewStats,sensors}:{overviewStats:ReactNode;sensors:ReactNode;open:(tab:string)=>void;s:Snapshot;tab:string;health:HealthDTO[]}){
  const [dev,setDev]=useState<DeviceDTO[]>([]),[topo,setTopo]=useState<Topology>(),[ip,setIP]=useState<IPAMReport>(),[backup,setBackup]=useState<BackupsReport>(),[configs,setConfigs]=useState<ConfigsReport>();
  const [errors,setErrors]=useState<string[]>([]);
  useEffect(()=>{
@@ -193,17 +195,31 @@ export function Operations({s,tab,health,open}:{open:(tab:string)=>void;s:Snapsh
  <Panel title="Log growth">{Object.entries(s.series??{}).filter(([k])=>k.startsWith("log/")).map(([k,p])=>{const end=p.at(-1),start=p.find(v=>v.At>now()-86400);return <Row key={k} a={k.slice(4)} b={end&&start&&end!==start?fmt((end.Value-start.Value)/1048576," MiB since "+local(start.At)):"Collecting data"}/>})}<small>Net change over up to 24 hours, including rotation.</small></Panel></>;
  const issues=health.filter(h=>h.status==="warning"||h.status==="degraded");
  const review=backup?.items?.filter(x=>x.flagged);
- return <>{tab==="Overview"&&<>
- <nav className="sw-summary" aria-label="Monitoring overview">
- <a href="#/health"><small>Health</small><strong>{health.length?issues.length+" to review":"No sample"}</strong><span>{issues[0]?.device_name||health.length+" checks"}</span></a>
- <a href="#/backups"><small>Backups</small><strong>{backup?.items?.length?(review?.length??0)+" flagged":"No sample"}</strong><span>{backup?.items?.length??0} records</span></a>
- <a href="#/configs"><small>Configurations</small><strong>{configs?.configs?.length??"-"} tracked</strong><span>Review changes</span></a>
- <a href="#/alerts"><small>Alerts</small><strong>Alert center</strong><span>Rules and delivery</span></a>
- </nav><Launch open={open} devices={dev}/></>}<div className="soc-grid"><Panel title="WAN · in / out"><b className="op-big">{fmt(wan?.In)} / {fmt(wan?.Out)}</b> Mbps</Panel><Panel title="IP conflicts"><b className="op-big">{ip?.conflicts?.length??"—"}</b></Panel><Panel title="Wazuh coverage"><b className="op-big">{hosts.length?hosts.length-missing.length+" / "+hosts.length:"—"}</b> matched by name</Panel></div>
+ const priority=signals(s,now()).filter(event=>event.priority<=2).length;
+ return <>{tab==="Overview"?<>
+ <nav className="sw-summary sw-overview" aria-label="Monitoring overview">
+   <a href="#/health"><small><Icon name="health" size={14}/>Health</small><strong className={issues.length?"op-warn":""}>{health.length?issues.length+" to review":"No sample"}</strong><span>{issues[0]?.device_name||health.length+" checks"}</span></a>
+   <a href="#/backups"><small><Icon name="backup" size={14}/>Backups</small><strong className={review?.length?"op-warn":""}>{backup?.items?.length?(review?.length??0)+" flagged":"No sample"}</strong><span>{backup?.items?.length??0} records</span></a>
+   <a href="#/configs"><small><Icon name="config" size={14}/>Configurations</small><strong>{configs?.configs?.length??"—"} tracked</strong><span>Review changes</span></a>
+   <a href="#/security?tab=Investigate"><small><Icon name="shield" size={14}/>Priority alerts</small><strong className={priority?"op-warn":""}>{priority} signals</strong><span>P1 &amp; P2 · last 24h</span></a>
+   {overviewStats}
+   <a href="#/soc?tab=Network"><small><Icon name="globe" size={14}/>WAN ↓ / ↑</small><strong>{fmt(wan?.In)} / {fmt(wan?.Out)} Mbps</strong><span>Current traffic</span></a>
+   <a href="#/ipam"><small><Icon name="ip" size={14}/>IP conflicts</small><strong className={ip?.conflicts?.length?"op-warn":""}>{ip?ip.conflicts?.length??0:"—"}</strong><span>Address plan</span></a>
+   <a href="#/security"><small><Icon name="client" size={14}/>Wazuh coverage</small><strong className={missing.length?"op-warn":""}>{hosts.length?hosts.length-missing.length+" / "+hosts.length:"—"}</strong><span>Hosts matched by name</span></a>
+   <a href="#/map"><small><Icon name="map" size={14}/>Network links</small><strong>{topo?.links.length??"—"} mapped</strong><span>{topo?topo.links.filter(l=>l.status==="down").length+" down":"No sample"}</span></a>
+ </nav>
+ {sensors}
+ <nav className="sw-shortcuts" aria-label="Operations shortcuts">
+   <a href="#/map">Network map</a><a href="#/soc?tab=Topology">Topology</a><a href="#/alerts">Alert center · rules and delivery</a>
+   <a href="#/security?tab=Activity">Recent activity</a><a href="#/security">Security overview</a>
+ </nav>
+ <Launch open={open} devices={dev}/>
+ </>:<div className="soc-grid"><Panel title="WAN · in / out"><b className="op-big">{fmt(wan?.In)} / {fmt(wan?.Out)}</b> Mbps</Panel><Panel title="IP conflicts"><b className="op-big">{ip?.conflicts?.length??"—"}</b></Panel><Panel title="Wazuh coverage"><b className="op-big">{hosts.length?hosts.length-missing.length+" / "+hosts.length:"—"}</b> matched by name</Panel></div>}
  {tab==="Overview"&&<Triage s={s} devices={dev} compact open={open}/>}
  <div className="soc-grid"><Panel title="Network links"><a href="#/map">Open map</a> · <small>Port load · teal &lt;50% · amber ≥50% · red ≥80%</small>
  <div className="soc-scroll">{topo?.links.slice(0,24).map(l=>{const label=(id:string)=>topo.nodes.find(d=>d.id===id)?.name??id;return <div key={l.id} className="op-link"><span>{label(l.a.device_id)}</span><i style={{background:l.status==="down"?"#fb7185":colors.get(l.id)??"#738099"}}/><span>{label(l.b.device_id)}</span></div>})}</div></Panel>
  <Panel title="Recent activity">{alerts?.map((a,i)=><Row key={i} a={local(a.At)} b={a.Text}/>)}</Panel></div>
+ {tab==="Wallboard"&&<><div className="sw-summary sw-overview">{overviewStats}</div>{sensors}</>}
  {tab==="Wallboard"&&<Panel title="Suricata alerts"><IncidentList s={s} devices={dev} rows={ids?.Incidents?.slice(0,4)}/></Panel>}</>
  };
  return <>{errors.length>0&&<p role="status">Unavailable · {errors.join(", ")}. Retrying automatically.</p>}{content()}</>

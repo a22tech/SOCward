@@ -10,7 +10,7 @@ import { api, type HealthDTO } from "./api";
 import { PageBar, PageHeader } from "./Shell";
 import { useStream } from "./useStream";
 import "./soc.css";
-import { Overview, Activity, History, local, type Insights } from "./SOCInsights";
+import { Overview, OperationalScore, Activity, History, local, type Insights } from "./SOCInsights";
 
 export type Guest = { MaxCPU?:number|null; MaxDisk?:number|null; Name:string; VMID:number; Cluster:string; Node:string; Type:string; Status:string; CPU:number|null; Mem:number|null; MaxMem:number|null; At:string };
 type Agent = { id:string; name:string; status:string; lastKeepAlive?:string };
@@ -98,7 +98,7 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
     if(dest!==location.hash)sectionReturn.follow(dest,tab==="Overview"?"Command center":tab);
   }
  }}>
- <PageHeader title={security?"Security":full?"Home lab wallboard":"Command center"} sub="SOCward / Home lab">
+ <PageHeader title={security?"Security":full?"Home lab wallboard":"Command center"}>
  {full?<button onClick={()=>switchTab("Overview")}>Exit wallboard</button>:<a href="#/map">Network map</a>}<button onClick={load}>Refresh</button></PageHeader>
  {!full&&<nav className="op-tabs" aria-label="Operations">{(security?securityTabs:tabs).map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{security&&v==="Security"?"Overview":v}</button>)}
  {security&&<a href="#/exposure">Attack surface ↗</a>}
@@ -125,13 +125,18 @@ export function SOCPage({onLoggedOut,security=false}:{onLoggedOut:()=>void;secur
  <p>Incident records use your existing Notes history and exports. Keep “Incident” in the title to find them here.</p>
  <div className="lab27-tools"><a href="#/notes/new?title=Incident%20-%20">New incident</a><a href="#/notes?q=Incident">Browse incidents</a></div></section>}
  {tab==="Network"&&<section className="card"><h3>Block or unblock a domain</h3><DNSControl s={snap} initial=""/></section>}
- {tab!=="Incident notebook"&&tab!=="DNS controls"&&<Operations s={snap} tab={tab} health={health} open={switchTab}/>}
- {(tab==="Overview"||full)&&<>
- <div className="soc-grid">
- {[[guests.filter(g=>g.Status==="running"&&age(g.At)<15).length+" / "+guests.length,"Running · fresh samples"],[healthMissing?"Unknown":warnings.length+" / "+disks.filter(h=>h.used_pct!=null && age(h.read_at)<35).length,"Disk warnings / measured"],[status?"—":offline.length+" / "+agents.length,"Disconnected / enrolled"]].map(([n,l])=><section className="card" key={l}><small>{l}</small><div className="soc-num">{n}</div></section>)}
- </div>
- <Overview s={snap} guests={guests.map(g=>g.Status==="running"&&age(g.At)<15)} agents={agents.map(a=>a.status==="active")} disks={disks} manager={!status}/>
- </>}
+ {tab!=="Incident notebook"&&tab!=="DNS controls"&&<Operations s={snap} tab={tab} health={health} open={switchTab}
+   overviewStats={<>
+     <a href="#/soc?tab=Infrastructure"><small><Icon name="rack" size={14}/>Running guests</small>
+       <strong>{guests.filter(g=>g.Status==="running"&&age(g.At)<15).length} / {guests.length}</strong><span>Fresh samples</span></a>
+     <a href="#/health/space"><small><Icon name="device" size={14}/>Disk warnings</small>
+       <strong className={warnings.length?"op-warn":""}>{healthMissing?"Unknown":warnings.length+" / "+disks.filter(h=>h.used_pct!=null && age(h.read_at)<35).length}</strong><span>Measured file systems</span></a>
+     <a href="#/security"><small><Icon name="lock" size={14}/>Disconnected agents</small>
+       <strong className={offline.length?"op-warn":""}>{status?"—":offline.length+" / "+agents.length}</strong><span>{status?"Manager unavailable":"Enrolled in Wazuh"}</span></a>
+     <OperationalScore s={snap} guests={guests.map(g=>g.Status==="running"&&age(g.At)<15)} agents={agents.map(a=>a.status==="active")} disks={disks} manager={!status}/>
+   </>}
+   sensors={<Overview s={snap} disks={disks} agents={status?undefined:agents.filter(a=>a.status==="active").length}/>}
+ />}
 
  {(tab==="Infrastructure"||full)&&<><h2>Guest resources</h2><Capacity s={snap}/>
  {!guests.length && <p>Waiting for a Proxmox inventory scan.</p>}
