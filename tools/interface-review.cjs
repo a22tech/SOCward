@@ -60,10 +60,6 @@ async function review(){
       });
       console.log(name,box);
       await page.screenshot({path:'ui-checks/'+name+'.png',animations:'disabled'});
-      if(['wallboard','health','network','security','agents','backups'].includes(name)){
-        const bytes=await page.screenshot({type:'jpeg',quality:67,animations:'disabled'});
-        for(const chunk of bytes.toString('base64').match(/.{1,6000}/g)) console.log('VIEW-'+name+' '+chunk);
-      }
       return box;
     };
     await page.goto(origin+'/#/home',{waitUntil:'domcontentloaded'});
