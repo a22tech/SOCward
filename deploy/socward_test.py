@@ -4,6 +4,22 @@ import lab
 sensor=runpy.run_path(str(Path(__file__).with_name("soc-sensor.py")))
 
 class TestTelemetry(unittest.TestCase):
+    def test_https_anchor_requires_valid_proof_for_this_packet(self):
+        import base64, hmac
+        key, packet, root = bytes(range(32)), b'sample', b'public root'
+        proof = hmac.digest(key, b'SOCward HTTPS v1\x00' + packet + root, 'sha256')
+        headers = {'Socward-Root': base64.b64encode(root), 'Socward-Proof': base64.b64encode(proof)}
+        verify = sensor['verified_root']
+        self.assertIsNone(verify({}, key, packet))
+        self.assertEqual(verify(headers, key, packet), root)
+        with self.assertRaises(RuntimeError):
+            verify(headers, key, packet + b'x')
+        with self.assertRaises(RuntimeError):
+            verify(headers, bytes(32), packet)
+        headers['Socward-Root'] = base64.b64encode(b'other root')
+        with self.assertRaises(RuntimeError):
+            verify(headers, key, packet)
+
     def test_sensor_guide_matches_script(self):
         import hashlib
         root = Path(__file__).parent
