@@ -2,7 +2,7 @@
 
 SOCward v3.2.0 runs on **Linux amd64 with systemd**, including a Debian container on Proxmox VE. GitHub Actions publishes one package with the executable, matching source, checksums and notices. The installer migrates standard legacy installations on the first update.
 
-[Deploy with AI](#deploy-with-ai) · [Get the package](#get-the-package) · [Linux](#fresh-installation) · [Proxmox](#new-proxmox-container) · [First login](#first-login) · [Updating](#updating) · [Recovery](#recovery) · [Source build](#build-from-source) · [Lab.6 migration](#moving-from-rackward-lab6)
+[Deploy with AI](#deploy-with-ai) · [Get the package](#get-the-package) · [Linux](#fresh-installation) · [Proxmox](#new-proxmox-container) · [First login](#first-login) · [Helpers and sensors](#helpers-and-sensors) · [Updating](#updating) · [Recovery](#recovery) · [Source build](#build-from-source) · [Lab.6 migration](#moving-from-rackward-lab6)
 
 ## Deploy with AI
 
@@ -20,7 +20,8 @@ successful main push of lab.yml from a22tech/SOCward. Report the run ID,
 commit and version. Verify the package, checksums and matching source.
 Read the install scripts before running them. Stop on any mismatch.
 Back up an existing install before upgrading. Keep access private.
-Do not change other guests, firewall rules or DNS. Never request secrets
+Ask which optional helpers and sensors I want. Explain where each runs.
+Do not change other guests, firewall rules or DNS without explicit approval. Never request secrets
 in chat. Let me enter credentials locally and create the first admin.
 
 After approval, install with --binary, verify the version, service and
@@ -60,13 +61,17 @@ pwd
 
 Expect `x86_64` on the target. Pick **one** download method.
 
-**Browser** — Sign in to GitHub and download the **socward-linux-amd64** artifact from the selected run. Copy the ZIP to the working directory. If the run shows an artifact digest, compare it with the ZIP checksum before unpacking.
+**Browser** — Sign in to GitHub and download the **socward-linux-amd64** artifact from the selected run. From the workstation's Downloads directory, use `scp socward-linux-amd64.zip user@server:/path/printed/by/pwd/` with your own SSH login, host and working directory. Return to the target shell. Open the run's build log and copy the SHA-256 digest from the upload step. Use the full 40-character commit from the run's linked commit page.
 
 ```bash
-sha256sum socward-linux-amd64.zip
-unzip socward-linux-amd64.zip
+read -r -p "Artifact SHA-256 (64 hex digits): " DIGEST
+[[ "$DIGEST" =~ ^[0-9a-fA-F]{64}$ ]] &&
+  echo "$DIGEST  socward-linux-amd64.zip" | sha256sum -c - &&
+  unzip socward-linux-amd64.zip
 read -r -p "Full commit SHA from the selected run: " EXPECTED
 ```
+
+Stop if the ZIP check fails. If you have extracted it, skip the CLI block and continue to verification.
 
 **GitHub CLI** — With an authenticated `gh` account that can read Actions, list recent successful builds. Choose the run you reviewed. The CLI extracts the ZIP for you.
 
@@ -102,6 +107,10 @@ Stay in the same shell and working directory. The outer ZIP digest and the check
   sha256sum --check SHA256SUMS
   tar -xzf source.tar.gz
   test -f source/deploy/install.sh
+  test -f source/deploy/lab.py
+  test -f source/deploy/lab-install.sh
+  test -f source/deploy/soc-sensor.py
+  test -f source/deploy/socward.dns
   test -f source/deploy/proxmox-lxc.sh
   cat source/VERSION
   chmod 0755 socward
@@ -110,7 +119,7 @@ Stay in the same shell and working directory. The outer ZIP digest and the check
 )
 ```
 
-**Stop unless you see the verified build line**, all six files report OK and the version is the one you selected. For v3.2.0 expect `SOCward v3.2.0` and database schema 64. Read the matching scripts before running them as root. The remaining package examples assume you are in the directory containing `socward` and `socward/`.
+**Stop unless you see the verified build line**, all six files report OK and the version is the one you selected. For v3.2.0 expect `SOCward v3.2.0` and database schema 64. Read the matching scripts before running them as root. The remaining package examples assume you are in the directory containing `socward` and `source/`.
 
 ## Fresh installation
 
@@ -119,7 +128,7 @@ Run these commands **inside** the intended Linux host, VM or existing empty cont
 ```bash
 ps -p 1 -o comm=
 ss -ltn 'sport = :8080'
-systemctl status socward.service --no-pager
+systemctl status socward.service rackward.service --no-pager
 bash source/deploy/install.sh --help
 ```
 
@@ -177,7 +186,7 @@ pct exec "$CT" -- hostname -I
 pct enter "$CT"
 ```
 
-Run the next checks inside the guest. Type `exit` afterwards to return to the host.
+If the guest lacks curl, run `apt-get update && apt-get install -y curl ca-certificates` there first. Run the next checks inside the guest. Type `exit` afterwards to return to the host.
 
 ## First login
 
@@ -189,7 +198,7 @@ systemctl is-active socward.service
 curl -fsS http://127.0.0.1:8080/healthz
 ```
 
-Look for `active` and both `"database":"ok"` and `"status":"ok"`. If the guest lacks curl, install it there first. The default private address is `http://<server-ip>:8080/`. For a loopback-only setup, run the following from the workstation and open `http://127.0.0.1:18080/` while the tunnel is connected.
+Look for `active` and both `"database":"ok"` and `"status":"ok"`. The default private address is `http://<server-ip>:8080/`. For a loopback-only setup, run the following from the workstation and open `http://127.0.0.1:18080/` while the tunnel is connected.
 
 ```bash
 ssh -N -L 18080:127.0.0.1:8080 user@your-server
@@ -197,13 +206,279 @@ ssh -N -L 18080:127.0.0.1:8080 user@your-server
 
 1. Create your admin account immediately. Sign in with a password to use the full dashboard, Command center and Notifications.
 2. Connect one source at a time under **Integrations**. Start with read-only credentials. See the [home lab guide](HOME-LAB.md) and [config example](config.example.yaml).
-3. Open **Map → Scan now** and check a known device and port. Add [optional sensors](deploy/SOC.md) for Suricata, Wazuh and Proxmox. Check timestamps and host identity before relying on the charts.
+3. Open **Map → Scan now** and check a known device and port. Add [optional sensors](#helpers-and-sensors) for Suricata, Wazuh and Proxmox. Check timestamps and host identity before relying on the charts.
 4. Open **Dashboard → Edit**. Try moving an app above the briefing. Select **Add hidden panels** to add capacity or posture cards. Review **Settings → Changelog** after updates.
 5. Keep [OpenWrt DNS actions](deploy/DNS.md) disabled until you have configured the separate restricted account and tested the resolver. The [Orion Lab demo](https://a22te.ch/socward) lets you rehearse the workflow locally.
 
+## Helpers and sensors
+
+The server works on its own. Install only the rows you need. These steps assume an existing Proxmox host, running sensor VMs and working Suricata or Wazuh installations. The senders report selected measurements and alerts, not a complete log archive.
+
+| What you want | Where to run setup | What to check |
+| --- | --- | --- |
+| [Update from GitHub](#server-helper) | SOCward server | Update button and enabled marker |
+| [Wazuh agent status](#server-helper) | Same server helper, separate Wazuh API reader | Fresh agent list |
+| [Host disks, snapshots and temperatures](#proxmox-host-sensor) | Proxmox host | Recent host sample |
+| [Suricata alerts and Wazuh findings](#vm-sensors) | Proxmox host, then indexer VM | Recent samples in Security |
+| [DNS blocking](#openwrt-dns-helper) | OpenWrt and SOCward server | Both RPC methods and DNS response |
+
+Use the same verified package throughout. Commands below assume a root shell on the named machine. On Debian or Ubuntu use `sudo -i` if needed. Type `exit` to leave a guest shell. Changing machines does not transfer files or shell variables.
+
+### Server helper
+
+**Proxmox host with a SOCward CT** — Start in the verified package directory on the host. The LXC installer removes its temporary files, so the helper scripts must be copied separately. Run these commands on the node that owns the CT. Check the name and address before continuing.
+
+```bash
+pct list
+read -r -p "SOCward container ID: " CT
+pct exec "$CT" -- hostname -I
+pct exec "$CT" -- /usr/local/bin/socward version
+```
+
+```bash
+(
+  set -eu
+  cd source/deploy
+  pct exec "$CT" -- install -d -m 0700 /root/socward-helper
+  for f in lab-install.sh lab.py; do
+    pct push "$CT" "$f" "/root/socward-helper/$f" --perms 0600
+    sha256sum "$f"
+    pct exec "$CT" -- sha256sum "/root/socward-helper/$f"
+  done
+)
+```
+
+Each pair of hashes must match. Run `pct enter "$CT"` and then `cd /root/socward-helper`. For **standalone Linux**, skip the CT commands and change into the verified package's `source/deploy` directory on the server instead. For a source checkout use `deploy`.
+
+**Inside the server** — Review the scripts. The helper requires the standard service account and a healthy local listener. The updater can install a new executable as root. Enable this only if you trust the repository and its main workflow. Allow outbound HTTPS to GitHub and its artifact storage. Do not expose a new inbound port.
+
+```bash
+apt-get update && apt-get install -y python3 ca-certificates curl
+systemctl show socward.service -p User --value
+curl -fsS http://127.0.0.1:8080/healthz
+```
+
+Expect `socward` and two OK values. Stop if they differ. Check the listener and service before proceeding. Use manual upgrades for a custom listener.
+
+```bash
+bash lab-install.sh
+systemctl is-active socward-lab-init.service socward-lab.path socward-sensor.timer
+```
+
+Expect three active units. The update service itself runs only on demand. The timer checks Wazuh manager status each minute and reports an unconfigured manager until you add one.
+
+**For GitHub updates** — In the GitHub account that owns the repository, open [Fine-grained tokens](https://github.com/settings/personal-access-tokens), choose **Generate new token**, select the repository owner, set an expiry and select **Only select repositories → SOCward**. Give **Actions** read-only access. Keep the required metadata access and leave write permissions off. If you cannot select this repository, use the manual update path. Keep the token private. Use a trusted interactive console, never a chat message or a command argument.
+
+**For Wazuh manager status** — Have a separate API user with `agent:read` on the intended agents. Verify the manager certificate name resolves from the SOCward server. For a private CA, copy the public CA PEM to the server and make it readable by `socward-sensor`. For example, from a trusted local copy run `install -m 0644 manager-ca.pem /usr/local/share/manager-ca.pem` and test `runuser -u socward-sensor -- test -r /usr/local/share/manager-ca.pem`. Never copy a private key.
+
+```bash
+/usr/local/sbin/socward-lab setup
+```
+
+1. At **GitHub Actions read token**, paste the token and press Enter. Nothing echoes. Press Enter without typing for Wazuh-only setup.
+2. At **Wazuh API**, press Enter for GitHub-only setup. Otherwise enter a URL such as `https://manager.example.net:55000`, then the API username, password and absolute CA file path. Leave CA blank only for a certificate trusted by the system.
+3. Blank answers for the token or URL retain any existing settings. To rotate credentials, repeat setup. Do not print the files under `/etc/socward-lab`.
+
+If you use a Proxmox web console, run setup inside `pct enter` so the password prompt has a terminal. For GitHub, check the following before refreshing **Settings → Update from GitHub** in a password-authenticated admin session.
+
+```bash
+test -s /etc/socward-lab/github && test -f /run/socward-lab/socward-enabled && echo "Token configured"
+systemctl is-active socward-lab.path
+```
+
+The marker confirms a saved token, not its permissions. The button **installs** the latest successful main build and can restart SOCward. Follow [Updating](#updating) before testing a real update. For a missing button, repeat setup and check the marker. For a failed update inspect `journalctl -u socward-lab.service -n 25 --no-pager` and check expiry, repository selection, Actions read access, DNS and HTTPS. For Wazuh, check `journalctl -u socward-sensor.service -n 20 --no-pager` and **Command center → Agents & sensors**. Agent status is separate from indexer alerts.
+
+### Proxmox host sensor
+
+**Proxmox host** — Type `exit` to leave the CT. Return to the verified package directory (`cd "$WORK"` in the original host shell). The following preparation applies to both the host sensor and VM sensors. Use the private server origin, including its scheme and port, without a path or trailing slash. Use a stable address that the senders can reach. The URL must not be localhost.
+
+```bash
+cd source/deploy
+pct list
+qm list
+read -r -p "SOCward CT ID: " CT
+read -r -p "Receiver origin, e.g. http://192.0.2.30:8080: " URL
+pct exec "$CT" -- /usr/local/bin/socward version
+curl -fsS "$URL/healthz"
+sha256sum soc-sensor.py
+```
+
+Expect v3.2.0, a healthy database and script SHA-256 `f2d6b5bba6c41bcbf53613b410c7d9a24af3c4acbbd37c6e471a77d78437a7a4`. Stop on mismatch. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
+
+**Optional host sender** — Skip these commands if you only want VM sensors. The sender reads local infrastructure data as root. Add the Proxmox inventory source under Integrations too, with a matching node name.
+
+```bash
+apt-get install -y python3-cryptography
+/usr/bin/python3 -c 'import cryptography' && python3 soc-sensor.py host "$CT" "$URL"
+systemctl is-active socward-metrics.timer
+journalctl -u socward-metrics.service -n 15 --no-pager
+```
+
+### VM sensors
+
+Use the host preparation above first. Install at most one role per VM and one sender per role per SOCward server. A new installation replaces that role's receiver key. For existing senders use the refresh commands below.
+
+**Inside each Debian or Ubuntu sensor VM** — Enable QEMU Guest Agent in the VM's Proxmox Options. If the guest channel is missing, schedule a full stop and start of that VM. Install dependencies and verify the actual receiver address from each VM.
+
+```bash
+apt-get update && apt-get install -y qemu-guest-agent python3-cryptography ca-certificates curl
+systemctl start qemu-guest-agent
+/usr/bin/python3 -c 'import cryptography'
+read -r -p "SOCward receiver origin: " RECEIVER
+curl -fsS "$RECEIVER/healthz"
+```
+
+- **Suricata VM** — Check `systemctl is-active suricata` and `ls -l /var/log/suricata/{eve.json,stats.log}`. Enable EVE alerts and cumulative capture counters in Suricata if absent.
+- **Indexer VM** — Check `/etc/wazuh-indexer` exists. Prepare a restricted indexer account with read access to `wazuh-findings-v5-*` and permission to list Alerting plugin alerts. For per-agent vulnerabilities also allow reading `wazuh-states-vulnerabilities-*`. Missing indices or unsupported mappings can leave totals unavailable. The manager account is separate.
+
+**Back on Proxmox** — In the same host shell with `CT`, `URL` and `soc-sensor.py`, choose either or both commands below. Check IDs with `qm list`. Each guest agent ping must succeed. The installer sends the script and key through the guest agent and stores the corresponding key inside the CT.
+
+```bash
+read -r -p "Suricata VM ID: " IDS
+qm agent "$IDS" ping && python3 soc-sensor.py install-ids "$CT" "$URL" "$IDS"
+```
+
+```bash
+read -r -p "Wazuh indexer VM ID: " INDEX
+qm agent "$INDEX" ping && python3 soc-sensor.py install-index "$CT" "$URL" "$INDEX"
+```
+
+**Inside the indexer VM only** — Run `/usr/local/sbin/socward-metrics setup`. Enter the local TLS hostname without scheme or port (the sender uses HTTPS on 9200), CA path (default `/etc/wazuh-indexer/certs/root-ca.pem`), restricted username and password. Credentials stay on this VM.
+
+**Verify each sender** — Run `systemctl is-active socward-metrics.timer` and `journalctl -u socward-metrics.service -n 20 --no-pager` on that sender. Look for `sample delivered` after a minute. Check **Security → Connect Wazuh & Suricata** for fresh timestamps. If stale after three minutes, verify clocks, routing, TLS, log permissions and matching keys. The CT stores keys as `/etc/socward/soc-{ids,index,pve}.key`. Never share them.
+
+**Maintenance** — From the verified deploy directory on Proxmox, refresh existing code without rotating keys using only the applicable command. Older senders retain the `rackward-metrics` name. To stop a sender, disable its timer on that machine with `systemctl disable --now socward-metrics.timer` using its installed name.
+
+```bash
+python3 soc-sensor.py refresh-host
+python3 soc-sensor.py refresh-ids "$IDS"
+python3 soc-sensor.py refresh-index "$INDEX"
+```
+
+### OpenWrt DNS helper
+
+This optional feature can change DNS for all clients using the router. Skip it for read-only discovery. Keep a separate restricted account, management access and router backup. Pause other edits. The helper shipped in v3.2.0 is unchanged from v3.1.1.
+
+**Already installed?** On OpenWrt run `sha256sum /usr/libexec/rpcd/socward.dns` and `ubus -v list socward.dns`. If the digest is `3a9c98d5f377664063f143386b381d760704ae01b7af7355fb609d4b6946734d` and both methods appear, skip router installation. Keep your existing account and pin. For an older file, use the update block below.
+
+**New installation** — From the verified package directory on a machine with SSH access to the router, transfer the helper. Confirm the SSH host key independently.
+
+```bash
+read -r -p "OpenWrt management IP: " ROUTER
+sha256sum source/deploy/socward.dns
+scp -O source/deploy/socward.dns "root@$ROUTER:/tmp/socward.dns"
+ssh "root@$ROUTER"
+```
+
+**On OpenWrt** — Run `sha256sum /tmp/socward.dns` and compare both hashes to the digest above. Stop on mismatch. Confirm `uci show dhcp | grep '=dnsmasq$'` shows exactly one instance. Require HTTPS /ubus, rpcd, UCI, jsonfilter, dnsmasq, flock, mktemp, nslookup and uhttpd. Restarting rpcd may sign you out of LuCI.
+
+Run once in an interactive root shell on the router. This creates a separate account whose only custom write permissions are the two plugin methods. Use a unique random password and store it privately. Use a separate terminal for the application setup.
+
+~~~sh
+(
+set -e
+test -s /tmp/socward.dns
+command -v flock
+/etc/init.d/dnsmasq running
+nslookup -type=A -retry=1 -timeout=1 localhost. 127.0.0.1
+test ! -e /usr/libexec/rpcd/socward.dns
+test ! -e /usr/share/rpcd/acl.d/socward-dns.json
+test -z "$(uci changes rpcd)"
+test -z "$(uci changes dhcp)"
+if uci show rpcd | grep -q "username='socward-dns'"; then exit 1; fi
+sh -n /tmp/socward.dns
+printf 'New DNS-only password: '
+read -rs pw
+echo
+test "${#pw}" -ge 20
+hash=$(uhttpd -m "$pw")
+unset pw
+test -n "$hash"
+mkdir -p /usr/libexec/rpcd
+cp /tmp/socward.dns /usr/libexec/rpcd/socward.dns
+chmod 755 /usr/libexec/rpcd/socward.dns
+cat > /usr/share/rpcd/acl.d/socward-dns.json <<'ACL'
+{"socward-dns":{"description":"SOCward DNS entries only","write":{"ubus":{"socward.dns":["block","unblock"]}}}}
+ACL
+id=$(uci add rpcd login)
+uci set "rpcd.$id.username=socward-dns"
+uci set "rpcd.$id.password=$hash"
+uci add_list "rpcd.$id.write=socward-dns"
+uci commit rpcd
+/etc/init.d/rpcd restart
+sleep 2
+ubus -v list socward.dns
+)
+~~~
+
+Check both methods are present. Verify the HTTPS certificate SHA-256 fingerprint independently on the router. For example, with OpenSSL use **openssl x509 -in /etc/uhttpd.crt -noout -fingerprint -sha256** on the active PEM certificate. Adjust the path or use -inform DER for a DER certificate. Use a trusted local copy if OpenSSL is unavailable. Certificate renewal requires a new pin.
+
+**Existing router with an older helper only** — Skip this block for a fresh installation. Keep the existing login. This updates only the plugin file.
+
+Pause DNS actions and let any earlier requests finish. Run this as root on OpenWrt with console access. It checks the v3.1.1 file, a local DNS lookup and the required commands, then saves a temporary backup and replaces only the helper. It does not reload DNS or change your block list. If the hash does not match, stop and check the version.
+
+~~~sh
+(
+set -e
+p=/usr/libexec/rpcd/socward.dns
+test -x "$p"
+command -v flock
+command -v jsonfilter
+/etc/init.d/dnsmasq running
+nslookup -type=A -retry=1 -timeout=1 localhost. 127.0.0.1 | grep -E '^Name:[[:space:]]+localhost\.?[[:space:]]*$'
+changes=$(uci changes dhcp)
+test -z "$changes"
+for f in /proc/[0-9]*/cmdline; do
+  cmd=$(tr '\000' ' ' 2>/dev/null < "$f") || continue
+  case "$cmd" in *socward.dns*) echo "Helper active. Wait for it to finish."; exit 1 ;; esac
+done
+backup=$(mktemp -d)
+wget -O "$backup/helper" https://raw.githubusercontent.com/a22tech/SOCward/12efcecab40d8fa50666423f9b7e5f7812737c85/deploy/socward.dns
+echo "3a9c98d5f377664063f143386b381d760704ae01b7af7355fb609d4b6946734d  $backup/helper" | sha256sum -c -
+sh -n "$backup/helper"
+cp -p "$p" "$backup/original"
+echo "Temporary backup in $backup/original"
+cp "$backup/helper" "$p.new"
+chmod 755 "$p.new"
+mv "$p.new" "$p"
+sha256sum "$p"
+ubus -v list socward.dns
+)
+~~~
+
+The old /tmp/socward-dns.lock directory may remain after a timeout. Leave it alone. The new helper uses a kernel lock in /var/lock and a fresh UCI staging directory per request. A leftover lock file does not mean a process still holds the lock. Never delete an active lock file.
+
+**Inside the SOCward server** — For a new connection, have Python 3 installed and enter the router IP, SHA-256 fingerprint (hex digits with optional colons, without the label) and dedicated password. A migrated `/etc/socward/dns-action.json` needs no replacement unless the credentials or pin changed.
+
+Run as root. The address must be the private router IPv4 address. The service uses HTTPS port 443, checks the exact pinned leaf certificate and validity dates, and refuses redirects. Protect this file and backups as sensitive credentials.
+
+~~~sh
+python3 -I - <<'PY'
+import os, json, grp, getpass, ipaddress, re, sys
+sys.stdin = open('/dev/tty')  # The heredoc supplies the script. Read prompts from the terminal.
+router=str(ipaddress.IPv4Address(input("Router IPv4: ").strip()))
+pin=input("Verified SHA256 fingerprint: ").replace(":","").strip().lower()
+pw=getpass.getpass("DNS-only password: ")
+if not re.fullmatch("[a-f0-9]{64}",pin) or not pw:
+    raise SystemExit("Check fingerprint and password")
+fd=os.open("/etc/socward/dns-action.json",os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+with os.fdopen(fd,"w") as f:
+    json.dump(dict(Router=router,User="socward-dns",Password=pw,Pin=pin),f)
+    f.flush()
+    os.fchown(fd,0,grp.getgrnam("socward").gr_gid)
+    os.fchmod(fd,0o640)
+PY
+~~~
+
+Sign in with a password and open **Security → DNS controls** or a live investigation. Choose Block or Unblock, check the exact hostname and scope, and retype it. If the panel says Disabled, check that the service can read the configuration file above.
+
+Use an unimportant test hostname that you control. Compare the configured resolver's A and AAAA responses before and after the operation. Check the exact hostname and a child name. A successful configuration change does not prove a client used that resolver. Cached answers, established connections and alternate resolvers can bypass the block.
+
+**Security → DNS controls → Unblock** removes a matching address entry only if its socward_block marker exists. Leave manually managed rules outside this mechanism. If changing a managed rule manually, remove its ownership marker as well. If a timeout or unknown outcome occurs, inspect UCI and DNS before retrying. Check for pending edits and compare the prior masked version in Configs. The action log keeps the newest 500 requests, including unknown outcomes. It is local and mutable. Move dns-action.json out of the service directory to disable new requests, then revoke the dedicated router login. Existing rules remain until explicitly removed.
+
 ## Updating
 
-**OpenWrt DNS controls** · After the server update, [replace the router helper separately](deploy/DNS.md#updating-an-existing-router-helper) before blocking or unblocking domains. Keep the existing account and certificate.
+**OpenWrt DNS controls** · After the server update, [check the router helper separately](#openwrt-dns-helper) before blocking or unblocking domains. Keep the existing account and certificate.
 
 On Proxmox, find the existing ID with `pct list`, then use `pct enter <ID>` to work **inside that container**. No second guest is needed. From v2.10 through v3.2.0 the database stays on schema 64. A compatible sensor continues to send samples. Temperature history begins when the new app sees a fresh reading for a uniquely matched node.
 
@@ -258,14 +533,7 @@ Check service health again and confirm both paths were printed. Keep the backup 
 
 If the helper already points to a22tech/SOCward, use **Settings → Update from GitHub**. It follows the latest successful main push. If you need a specific commit, use Option B.
 
-For first-time setup, review [lab-install.sh](deploy/lab-install.sh) and [lab.py](deploy/lab.py) from the matching source. The helper expects the service to run as `socward` and checks `127.0.0.1:8080/healthz`. Use the manual path for incompatible listeners. Prepare a fine-grained GitHub token restricted to this repository with **Actions read** access. Enter it privately at setup. Leave the optional Wazuh URL blank to skip or retain that configuration.
-
-```bash
-sudo bash source/deploy/lab-install.sh
-sudo /usr/local/sbin/socward-lab setup
-```
-
-When ready, use the Settings button **or** trigger the update from the shell.
+For first-time setup, follow [Server helper](#server-helper), including the file transfer if using a CT. When ready, use the Settings button **or** trigger the update from the shell.
 
 ```bash
 sudo systemctl start socward-lab.service
