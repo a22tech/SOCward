@@ -47,7 +47,7 @@ To update an existing sender without rotating its key use `refresh-ids SURICATA_
 
 On both Debian or Ubuntu VMs verify that /usr/bin/python3 -c 'import cryptography' works. If missing, install python3-cryptography with apt. The sensors require synchronized clocks and reachability to SOCward's existing web port. Measurements can include internal addresses, agent names, log file names and alert metadata. Restrict access to SOCward and its data directory. The receiver accepts short, authenticated AES-GCM messages with per-VM keys. No listener is opened on either guest.
 
-Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `f2d6b5bba6c41bcbf53613b410c7d9a24af3c4acbbd37c6e471a77d78437a7a4`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
+Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `c939df9c8ef7c0169840ebf91e307592bf7e4eea6b60811e4b4b1fe0320d7018`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
 
     python3 soc-sensor.py pve CT_ID SOCWARD_URL SURICATA_VM_ID WAZUH_VM_ID
 

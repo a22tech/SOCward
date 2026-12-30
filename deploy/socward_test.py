@@ -111,6 +111,9 @@ class SingleSender(unittest.TestCase):
             calls = []
             def run(*args, **kwargs):
                 calls.append(args)
+                if kwargs.get("data"):
+                    compile(kwargs["data"], "guest_install", "exec")
+                    return b'{"exitcode":0,"out-data":"/usr/local/sbin/rackward-metrics"}'
                 return b"SOCward v3.2.0" if args[-1] == "version" else b'{"exitcode":0}'
             with patch.dict(pve.__globals__, run=run), patch.object(tempfile, "NamedTemporaryFile", lambda **kw: tmp()):
                 with self.assertRaises(SystemExit):
@@ -119,3 +122,12 @@ class SingleSender(unittest.TestCase):
                 pve("101", "https://example.test", **{role+"_vm": "102"})
             self.assertEqual([a[3] for a in calls if a[0]=="qm"], ["102", "102"])
             self.assertEqual([a[4] for a in calls if a[1]=="push"], ["/etc/socward/soc-"+role+".key"])
+
+    def test_cli_rejects_unrecognized_or_incomplete_commands(self):
+        import subprocess, sys
+        script = str(Path(__file__).with_name("soc-sensor.py"))
+        for args in ([], ["install-id"], ["install-index", "103"], ["--help"]):
+            result = subprocess.run([sys.executable,script,*args],capture_output=True,text=True)
+            self.assertEqual(result.returncode == 0, args == ["--help"])
+            self.assertIn("install-ids",result.stdout+result.stderr)
+            self.assertIn("install-index",result.stdout+result.stderr)

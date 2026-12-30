@@ -303,7 +303,7 @@ curl -fsS "$URL/healthz"
 sha256sum soc-sensor.py
 ```
 
-Expect v3.2.0, a healthy database and script SHA-256 `f2d6b5bba6c41bcbf53613b410c7d9a24af3c4acbbd37c6e471a77d78437a7a4`. Stop on mismatch. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
+Expect v3.2.0, a healthy database and script SHA-256 `c939df9c8ef7c0169840ebf91e307592bf7e4eea6b60811e4b4b1fe0320d7018`. Stop on mismatch. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
 
 **Optional host sender** — Skip these commands if you only want VM sensors. The sender reads local infrastructure data as root. Add the Proxmox inventory source under Integrations too, with a matching node name.
 

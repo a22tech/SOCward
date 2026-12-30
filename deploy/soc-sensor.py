@@ -464,23 +464,44 @@ def pve(ct,url,ids_vm=None,index_vm=None):
             args+=['--pass-stdin','1']
         r=json.loads(run(*args,'--','/usr/bin/python3','-I',*(['-'] if data is not None else ['-c',cmd]),data=data))
         if r.get('exitcode')!=0:
-            raise SystemExit('VM '+vm+' failed. Verify the guest agent and python3-cryptography. '+r.get('err-data','')[-300:])
+            raise SystemExit('VM '+vm+' failed. Verify the guest agent, python3-cryptography, service and log paths. '+r.get('err-data','')[-300:])
+        return r.get('out-data','').strip()
     src=Path(__file__).read_bytes()
     for vm,kind in targets:
+        print('Checking',kind,'on VM',vm,'for SOCward CT',ct,flush=True)
         guest(vm,'from cryptography.hazmat.primitives.ciphers.aead import AESGCM;from pathlib import Path;assert Path("/var/log/suricata").is_dir()' if kind=='ids' else 'from cryptography.hazmat.primitives.ciphers.aead import AESGCM;from pathlib import Path;assert Path("/etc/wazuh-indexer").is_dir()')
         key=os.urandom(32)
         bundle={'kind':kind,'url':url,'key':base64.b64encode(key).decode(),'code':base64.b64encode(src).decode()}
-        installer=guest_program(src,b"guest_install("+repr(bundle).encode()+b")")
-        guest(vm,None,installer)
+        installer=guest_program(src,b"guest_install("+repr(bundle).encode()+b")\n"+b"""if not APP.is_file() or not os.access(APP,os.X_OK):
+    raise SystemExit('Sender executable missing')
+run('systemctl','is-active','--quiet',APP.name+'.timer')
+print(APP)
+""")
+        installed=guest(vm,None,installer)
+        if installed not in ('/usr/local/sbin/socward-metrics','/usr/local/sbin/rackward-metrics'):
+            raise SystemExit('Cannot verify the sender path on VM '+vm+'. Check its timer before retrying.')
         with tempfile.NamedTemporaryFile(dir='/root') as f:
             f.write(key)
             f.flush()
             run('pct','push',ct,f.name,'/etc/socward/soc-'+kind+'.key','--perms','0640')
         run('pct','exec',ct,'--','chown','root:socward','/etc/socward/soc-'+kind+'.key')
         print('Configured',kind,'on VM',vm)
-    if index_vm: print('On first install only: run sudo /usr/local/sbin/socward-metrics setup on the indexer VM.')
+        print('Sender on VM',vm,installed,'(timer active)')
+        if kind=='index':
+            print('On the indexer VM, for first-time credentials run: sudo',installed,'setup')
+        print('Verify on VM',vm,': sudo journalctl -u',Path(installed).name+'.service','-n 15 --no-pager')
 
 if __name__=='__main__':
+    commands={'install-ids':3,'install-index':3,'pve':4,'host':2,'refresh-ids':1,'refresh-index':1,'refresh-host':0,'setup':0,'collect':0}
+    usage=('SOCward sensor installer 3.2\n'
+           'Proxmox: python3 soc-sensor.py install-ids CT_ID URL IDS_VM_ID\n'
+           '         python3 soc-sensor.py install-index CT_ID URL INDEX_VM_ID\n'
+           'Other commands: pve CT_ID URL IDS_VM_ID INDEX_VM_ID, host CT_ID URL, refresh-host, refresh-ids VM_ID, refresh-index VM_ID, setup, collect')
+    if sys.argv[1:] in (['--help'],['-h']):
+        print(usage)
+        sys.exit(0)
+    if len(sys.argv)<2 or commands.get(sys.argv[1])!=len(sys.argv)-2:
+        raise SystemExit('Unknown command or wrong argument count. Check your installer version.\n'+usage)
     if sys.argv[1]=='refresh-host':
         if not APP.is_file() or (CONF/'target').read_text().splitlines()[0]!='pve':
             raise SystemExit('Expected an installed Proxmox sensor')
