@@ -413,3 +413,19 @@ func TestSOCwardEnvOverridesLegacy(t *testing.T) {
 		t.Fatal(cfg.Server.Listen)
 	}
 }
+
+func TestStandaloneLegacyDatabase(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("data", 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"rackward", "socward"} {
+		path := "./data/" + name + ".db"
+		if err := os.WriteFile(path, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if got := LocalDatabase(); got != path {
+			t.Fatalf("got %q, want %q", got, path)
+		}
+	}
+}

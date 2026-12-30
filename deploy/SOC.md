@@ -38,11 +38,18 @@ The SOC loop records transitions, including disconnected agents, API failures, s
 
 ## Optional Linux sensors
 
+Open **Integrations → Connect Wazuh & Suricata** for the setup commands. To add just one sender, run one of these from the verified deploy directory on Proxmox.
+
+    python3 soc-sensor.py install-ids CT_ID SOCWARD_URL SURICATA_VM_ID
+    python3 soc-sensor.py install-index CT_ID SOCWARD_URL WAZUH_VM_ID
+
+To update an existing sender without rotating its key use `refresh-ids SURICATA_VM_ID` or `refresh-index WAZUH_VM_ID` with the same script. Older guests keep their rackward-metrics service name and settings. Manager agent status is configured separately via `sudo /usr/local/sbin/socward-lab setup` inside the SOCward container.
+
 On both Debian or Ubuntu VMs verify that /usr/bin/python3 -c 'import cryptography' works. If missing, install python3-cryptography with apt. The sensors require synchronized clocks and reachability to SOCward's existing web port. Measurements can include internal addresses, agent names, log file names and alert metadata. Restrict access to SOCward and its data directory. The receiver accepts short, authenticated AES-GCM messages with per-VM keys. No listener is opened on either guest.
 
 Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `f2d6b5bba6c41bcbf53613b410c7d9a24af3c4acbbd37c6e471a77d78437a7a4`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
 
-    python3 soc-sensor.py pve CT_ID RACKWARD_URL SURICATA_VM_ID WAZUH_VM_ID
+    python3 soc-sensor.py pve CT_ID SOCWARD_URL SURICATA_VM_ID WAZUH_VM_ID
 
 The installer uses qm guest exec with stdin to install the script and systemd service and timer inside both guests. It generates fresh sensor keys and copies them into /etc/socward/soc-{ids,index}.key in the CT. Rerunning rotates keys. It does not reboot the guests or modify firewall rules. Logs are available with journalctl -u socward-metrics.service. A stale input is shown as missing after three minutes.
 
@@ -58,7 +65,7 @@ Upgrade the binary first. Repeat the guest installation command above with the S
 
 For optional host storage and snapshot monitoring, verify python3-cryptography on the Proxmox host and review the script before running as root. The host needs access to SOCward's web port. The same timer and service names are used on the host. Revoke its key at /etc/socward/soc-pve.key inside the CT.
 
-    python3 soc-sensor.py host CT_ID RACKWARD_URL
+    python3 soc-sensor.py host CT_ID SOCWARD_URL
 
 ## Network and policy
 

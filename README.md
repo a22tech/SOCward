@@ -16,7 +16,7 @@ Copy this prompt into Codex or another assistant with access to your chosen host
 Deploy SOCward from https://github.com/a22tech/SOCward using LAB.md.
 Ask which host to use and whether this is a fresh Linux install, a new
 Proxmox LXC or an upgrade. Inspect only the agreed target. Check amd64,
-systemd, disk, port 8080 and any existing rackward service and data.
+systemd, disk, port 8080 and existing socward or rackward services and data.
 For a new LXC, confirm the free ID, storage, network and resource limits.
 
 Show me the plan and recovery steps before making changes. Use the latest
@@ -31,6 +31,13 @@ After approval, install with --binary, verify the version, service and
 /healthz database status. Give me the private URL, changes, backup location
 and rollback steps. If you have no host access, give me commands instead.
 ```
+
+## What's new in v3.2.0
+
+- **Integrations → Connect Wazuh & Suricata** generates per-VM setup commands. Wazuh manager status and indexer findings have separate setup steps.
+- **Map** suggests an access point for Aironet ports. Choose Access point or Unmanaged switch before accepting, or describe a custom Wi-Fi model.
+- **Showcase** labels exported stats cards “Made with SOCward”.
+- The Linux executable, service, account and default paths use `socward`. [Run the full installer once](LAB.md#first-upgrade-from-the-rackward-service) to migrate a standard legacy installation with a backup.
 
 ## What's new in v3.1.2
 

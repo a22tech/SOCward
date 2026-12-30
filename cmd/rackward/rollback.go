@@ -20,6 +20,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/Bestbow35/rackward/internal/config"
 	"github.com/Bestbow35/rackward/internal/store"
 )
 
@@ -282,7 +283,7 @@ func rollbackDB(path string) (string, error) {
 	}
 	db := os.ExpandEnv(c.Storage.Path)
 	if db == "" {
-		db = "./data/socward.db"
+		db = config.LocalDatabase()
 	}
 	if installed && !filepath.IsAbs(db) {
 		db = filepath.Join(installedData, db)

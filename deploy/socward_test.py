@@ -100,3 +100,22 @@ class TestTelemetry(unittest.TestCase):
             p.write_text(json.dumps(event))
             a=sensor["recent_alerts"](p)[0]
             self.assertEqual((a["Query"],a["QueryType"],a["SNI"],a["TLSCount"]),("sample.example.org","HTTPS","",0))
+
+class SingleSender(unittest.TestCase):
+    def test_only_selected_vm_receives_a_key(self):
+        import tempfile
+        from unittest.mock import patch
+        pve = sensor["pve"]
+        tmp = tempfile.NamedTemporaryFile
+        for role in ("ids", "index"):
+            calls = []
+            def run(*args, **kwargs):
+                calls.append(args)
+                return b"SOCward v3.2.0" if args[-1] == "version" else b'{"exitcode":0}'
+            with patch.dict(pve.__globals__, run=run), patch.object(tempfile, "NamedTemporaryFile", lambda **kw: tmp()):
+                with self.assertRaises(SystemExit):
+                    pve("101", "http://example.test", ids_vm="101")
+                self.assertEqual(calls, [])
+                pve("101", "https://example.test", **{role+"_vm": "102"})
+            self.assertEqual([a[3] for a in calls if a[0]=="qm"], ["102", "102"])
+            self.assertEqual([a[4] for a in calls if a[1]=="push"], ["/etc/socward/soc-"+role+".key"])

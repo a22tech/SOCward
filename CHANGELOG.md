@@ -10,6 +10,13 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.2.0 - 2026-12-30
+
+- **Integrations → Connect Wazuh & Suricata** generates per-VM setup commands. Wazuh manager status and indexer findings have separate setup steps.
+- **Map** suggests an access point for Aironet ports. Choose Access point or Unmanaged switch before accepting, or describe a custom Wi-Fi model.
+- **Showcase** labels exported stats cards “Made with SOCward”.
+- The Linux executable, service, account and default paths use `socward`. [Run the full installer once](LAB.md#first-upgrade-from-the-rackward-service) to migrate a standard legacy installation with a backup.
+
 ## v3.1.2 - 2026-12-29
 
 ### Review recent DNS changes
