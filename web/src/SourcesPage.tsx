@@ -103,7 +103,6 @@ export function SourcesPage({ add, url, demo, onLoggedOut }: {
       <PageBar stream={stream} current="sources" />
       <main className="page-body">
         <PageHeader title="Sources" sub="Where SOCward reads your network from. Read-only access is enough." />
-        {!demo && <SensorSetup />}
         {err && <p className="error">{err}</p>}
         {demo && (
           <section className="card">
@@ -236,6 +235,12 @@ export function SourcesPage({ add, url, demo, onLoggedOut }: {
               Not listed? A switch or router that speaks SNMP works as an <em>SNMP device</em>. A dumb switch can be added
               by hand on the map (Add → Device).
             </p>
+            {!demo && (
+              <div id="cat-tools" className="sp-cat">
+                <h4><span className="sp-step">{cats.length + 1}</span> Tools and data collection</h4>
+                <SensorSetup />
+              </div>
+            )}
           </section>
         )}
       </main>

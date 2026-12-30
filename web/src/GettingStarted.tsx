@@ -1,4 +1,3 @@
-import { SensorSetup } from "./SensorSetup";
 // Get started (decision 0027): the setup checklist a new install opens on.
 // Each step ticks itself off from what's really set up (sources, a finished
 // scan, alert targets and rules), so it doubles as "what's left to do".
@@ -158,7 +157,6 @@ export function GettingStarted({ demo, onLoggedOut }: { demo: boolean; onLoggedO
                 ? "All set. SOCward keeps everything below up to date by itself."
                 : `${p.done} of ${p.total} done · each step ticks itself off once it works`}
         />
-        {!state.demo && <SensorSetup />}
         <section className="card gs-intro">
           <p>
             SOCward learns your network from a few <strong>read-only</strong> connections, called <em>sources</em>: your

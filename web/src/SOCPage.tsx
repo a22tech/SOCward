@@ -1,4 +1,3 @@
-import { SensorSetup } from "./SensorSetup";
 import {DNSHistory} from "./DNSHistory";
 import {capacityStats,freshAt} from "./evidence";
 import {sectionReturn} from "./route";
@@ -96,7 +95,6 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  {tabs.map(v=><button key={v} aria-pressed={tab===v} onClick={()=>switchTab(v)}>{v}</button>)}
  <a href="#/network">Network ↗</a><a href="#/health">Health ↗</a><a href="#/security">Security ↗</a><a href="#/security?tab=Investigate">Investigate ↗</a>
  </nav>}
-        {!network && (security || tab==="Agents" || tab==="Overview") && <SensorSetup live={!!snap} ids={snap?.ids} index={snap?.index} manager={status || undefined}/>}
  {snap?.historyError&&<p role="alert">Monitoring history unavailable. Check storage and restore the history file before relying on trends.</p>}
  {snap?.eventsError&&<p role="alert">Inventory activity unavailable.</p>}
  {!!snap?.dropped&&<p role="status">Notification queue overflow · {snap.dropped} deliveries skipped in saved history. Check destinations.</p>}

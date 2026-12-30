@@ -331,21 +331,36 @@ curl -fsS "$RECEIVER/healthz"
 - **Suricata VM** — Check `systemctl is-active suricata` and `ls -l /var/log/suricata/{eve.json,stats.log}`. Enable EVE alerts and cumulative capture counters in Suricata if absent.
 - **Indexer VM** — Check `/etc/wazuh-indexer` exists. Prepare a restricted indexer account with read access to `wazuh-findings-v5-*` and permission to list Alerting plugin alerts. For per-agent vulnerabilities also allow reading `wazuh-states-vulnerabilities-*`. Missing indices or unsupported mappings can leave totals unavailable. The manager account is separate.
 
-**Back on Proxmox** — In the same host shell with `CT`, `URL` and `soc-sensor.py`, choose either or both commands below. Check IDs with `qm list`. Each guest agent ping must succeed. The installer sends the script and key through the guest agent and stores the corresponding key inside the CT.
+**Back on Proxmox** — Open **Integrations → Tools and data collection → Connect Wazuh & Suricata** and use its generated block once per role, or use the manual commands below. Do not run both paths. The server updater does not replace scripts saved in your home directory.
+
+**Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/50ced825532d421db779e7754ee2bd39c9880e08/deploy/soc-sensor.py) before running as root.
+
+```bash
+file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&
+curl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/50ced825532d421db779e7754ee2bd39c9880e08/deploy/soc-sensor.py -o "$file" &&
+echo "c939df9c8ef7c0169840ebf91e307592bf7e4eea6b60811e4b4b1fe0320d7018  $file" | sha256sum -c - &&
+python3 "$file" --help
+```
+
+Look for `OK` and help listing both `install-ids` and `install-index`. Stop if either is missing. In the same shell choose one or both roles. Check IDs with `qm list`. Each guest agent ping must succeed. The installer sends the script and key through the guest agent and stores the corresponding key inside the CT.
 
 ```bash
 read -r -p "Suricata VM ID: " IDS
-qm agent "$IDS" ping && python3 soc-sensor.py install-ids "$CT" "$URL" "$IDS"
+echo "c939df9c8ef7c0169840ebf91e307592bf7e4eea6b60811e4b4b1fe0320d7018  $file" | sha256sum -c - &&
+qm agent "$IDS" ping && python3 "$file" install-ids "$CT" "$URL" "$IDS"
 ```
 
 ```bash
 read -r -p "Wazuh indexer VM ID: " INDEX
-qm agent "$INDEX" ping && python3 soc-sensor.py install-index "$CT" "$URL" "$INDEX"
+echo "c939df9c8ef7c0169840ebf91e307592bf7e4eea6b60811e4b4b1fe0320d7018  $file" | sha256sum -c - &&
+qm agent "$INDEX" ping && python3 "$file" install-index "$CT" "$URL" "$INDEX"
 ```
 
-**Inside the indexer VM only** — Run `/usr/local/sbin/socward-metrics setup`. Enter the local TLS hostname without scheme or port (the sender uses HTTPS on 9200), CA path (default `/etc/wazuh-indexer/certs/root-ca.pem`), restricted username and password. Credentials stay on this VM.
+**Check the result before changing machines.** Expect `Configured ids on VM …` or `Configured index on VM …`, then the installed path and `timer active`. A silent return is not success. Older scripts ignore unknown commands even with exit code zero. Use the verified download above. If you see `command not found` on a guest, check `ls -l /usr/local/sbin/{socward,rackward}-metrics`. If neither exists, check the selected VM and the host output. Reinstalling rotates keys.
 
-**Verify each sender** — Run `systemctl is-active socward-metrics.timer` and `journalctl -u socward-metrics.service -n 20 --no-pager` on that sender. Look for `sample delivered` after a minute. Check **Security → Connect Wazuh & Suricata** for fresh timestamps. If stale after three minutes, verify clocks, routing, TLS, log permissions and matching keys. The CT stores keys as `/etc/socward/soc-{ids,index,pve}.key`. Never share them.
+**Inside the indexer VM only** — For first-time credentials, use the exact setup command printed on Proxmox. Fresh installations use `sudo /usr/local/sbin/socward-metrics setup`. Existing senders can use `sudo /usr/local/sbin/rackward-metrics setup`. Enter the local TLS hostname without scheme or port (the sender uses HTTPS on 9200), CA path (default `/etc/wazuh-indexer/certs/root-ca.pem`), restricted username and password. Credentials stay on this VM.
+
+**Verify each sender** — Use the installed name in the following commands. Run `systemctl is-active socward-metrics.timer` and `journalctl -u socward-metrics.service -n 20 --no-pager` on that sender. Look for `sample delivered` after a minute. Check **Integrations → Tools and data collection → Connect Wazuh & Suricata** for fresh timestamps. If stale after three minutes, verify clocks, routing, TLS, log permissions and matching keys. The CT stores keys as `/etc/socward/soc-{ids,index,pve}.key`. Never share them.
 
 **Maintenance** — From the verified deploy directory on Proxmox, refresh existing code without rotating keys using only the applicable command. Older senders retain the `rackward-metrics` name. To stop a sender, disable its timer on that machine with `systemctl disable --now socward-metrics.timer` using its installed name.
 
