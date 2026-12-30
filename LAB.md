@@ -303,9 +303,13 @@ curl -fsS "$URL/healthz"
 sha256sum soc-sensor.py
 ```
 
-Expect v3.2.0, a healthy database and script SHA-256 `ab96b058cff50c364a62ac4fe264ad7d5c94e2f59d5d51b5e75a47f7c059524a`. Stop on mismatch. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
+Expect v3.2.0, a healthy database and script SHA-256 `4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d`. Stop on mismatch. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
 
 **Optional host sender** — Skip these commands if you only want VM sensors. “No sample” means SOCward has no host measurement. Proxmox API inventory works independently. Alternatively use **Integrations → Proxmox VE → Optional · Proxmox host measurements** for a generated command. The sender reads local infrastructure data as root. Add the Proxmox inventory source under Integrations too, with a matching node name.
+
+**Already reporting?** To update the host without changing its key, choose **Update existing sender** in the host guide or run `python3 soc-sensor.py refresh-host` from the verified deploy directory on the Proxmox node. Check `journalctl -u socward-metrics.service -n 8 --no-pager` for a new `pve sample delivered`. This version uses device-mapper counters and local LXC filenames to avoid lock errors under systemd. Leave the service protections enabled.
+
+**First installation or missing receiver key after rebuilding the CT** — Use **Install or reconnect** or the block below once. It replaces the host key.
 
 ```bash
 apt-get install -y python3-cryptography
@@ -336,12 +340,12 @@ Expect `active`, no Python error and two `ok` values. Stop if a command fails. A
 
 **Back on Proxmox** — Open **Integrations → Tools and data collection → Wazuh** or **Suricata** and use its generated block once per role, or use the manual commands below. Do not run both paths. The server updater does not replace scripts saved in your home directory.
 
-**Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/d70175a38968fe90cb02d1ee345bc49dc97718a4/deploy/soc-sensor.py) before running as root.
+**Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/12a8df12a04d6c67f27bbea5c68ce38bb5d09689/deploy/soc-sensor.py) before running as root.
 
 ```bash
 file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&
-curl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/d70175a38968fe90cb02d1ee345bc49dc97718a4/deploy/soc-sensor.py -o "$file" &&
-echo "ab96b058cff50c364a62ac4fe264ad7d5c94e2f59d5d51b5e75a47f7c059524a  $file" | sha256sum -c - &&
+curl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/12a8df12a04d6c67f27bbea5c68ce38bb5d09689/deploy/soc-sensor.py -o "$file" &&
+echo "4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  $file" | sha256sum -c - &&
 python3 "$file" --help
 ```
 
@@ -349,13 +353,13 @@ Look for `OK` and help listing both `install-ids` and `install-index`. Stop if e
 
 ```bash
 read -r -p "Suricata VM ID: " IDS
-echo "ab96b058cff50c364a62ac4fe264ad7d5c94e2f59d5d51b5e75a47f7c059524a  $file" | sha256sum -c - &&
+echo "4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  $file" | sha256sum -c - &&
 qm agent "$IDS" ping && python3 "$file" install-ids "$CT" "$URL" "$IDS"
 ```
 
 ```bash
 read -r -p "Wazuh indexer VM ID: " INDEX
-echo "ab96b058cff50c364a62ac4fe264ad7d5c94e2f59d5d51b5e75a47f7c059524a  $file" | sha256sum -c - &&
+echo "4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  $file" | sha256sum -c - &&
 qm agent "$INDEX" ping && python3 "$file" install-index "$CT" "$URL" "$INDEX"
 ```
 

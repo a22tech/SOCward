@@ -107,6 +107,44 @@ class TestTelemetry(unittest.TestCase):
         sensor['alerts'](lambda path:dict(alerts=[alert,alert],totalAlerts=2),101,items)
         self.assertEqual([x['Title'] for x in items],['Monitor / Threshold'])
 
+    def test_host_inventory_under_read_only_systemd(self):
+        import tempfile
+        from unittest.mock import patch
+        sample=sensor['host_sample']
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)
+            for name in ('103.conf','105.conf','104.conf.bak','other.conf','12.conf','.103.conf'):
+                (directory/name).touch()
+            calls=[]
+            def run(*args):
+                calls.append(args)
+                if args==('hostname','-s'):
+                    return b'node'
+                if args==('/usr/sbin/dmsetup','status','--target','thin-pool'):
+                    return b'vg-data-tpool: 0 123456 thin-pool 42 1/100 8/32 - rw'
+                if args==('pvesh','get','/nodes/node/qemu','--output-format','json'):
+                    return b'[{"vmid":100}]'
+                if args[0]=='pvesh' and args[2].endswith('/snapshot'):
+                    return b'[{"name":"current"},{"name":"before","snaptime":123}]'
+                raise AssertionError(args)
+            def config(path):
+                self.assertEqual(path,'/etc/pve/local/lxc')
+                return directory
+            with patch.dict(sample.__globals__,run=run,Path=config,host_thermal=lambda:42), \
+                 patch.object(sensor['os'],'getloadavg',return_value=(0,0,0),create=True):
+                data=sample()
+                self.assertNotIn('Error',data)
+                self.assertEqual(data['Volumes'],[dict(Name='vg-data-tpool',Metadata=1.0,Data=25.0)])
+                self.assertEqual([x['Guest'] for x in data['Snapshots']],['qemu/100','lxc/103','lxc/105'])
+                self.assertEqual([a[2] for a in calls if a[0]=='pvesh'],[
+                    '/nodes/node/qemu','/nodes/node/qemu/100/snapshot',
+                    '/nodes/node/lxc/103/snapshot','/nodes/node/lxc/105/snapshot'])
+                for entry in directory.iterdir():
+                    entry.unlink()
+                self.assertNotIn('Error',sample())
+                directory=directory/'missing'
+                self.assertEqual(sample()['Error'],'Incomplete snapshot inventory')
+
     def test_pool_status(self):
         parse=sensor['thin_status']
         self.assertEqual(parse('vg-data-tpool: 0 123456 thin-pool 42 1/100 8/32 - rw discard_passdown'),

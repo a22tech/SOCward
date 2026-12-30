@@ -1,8 +1,12 @@
 # SOCward integrations
 
-## SOCward v2.5
+## Proxmox host measurements
 
-Update the application in Settings. On a Proxmox host with a sensor already installed, verify the matching script from the release source, then run **python3 soc-sensor.py refresh-host** as root. No guest sensor refresh is required from v2.4. The fallback reads kernel counters for active thin pools using dmsetup status. Its pool names can differ from LVM names. Review service logs if both methods fail.
+The host sender reads active thin-pool counters with `dmsetup status --target thin-pool`. Device-mapper names can differ from LVM names. It lists local container IDs from filenames in `/etc/pve/local/lxc` and queries the Proxmox snapshot API for each guest. Keep `ProtectSystem=strict` enabled.
+
+For an existing, connected sender, use **Update existing sender** in the [host setup guide](../LAB.md#proxmox-host-sensor). Run the generated block on the Proxmox node. Check the latest service run for `pve sample delivered`. No VM sender update is required for this fix.
+
+## SOCward v2.5
 
 A manually drawn AP can share its inventory address with an observed record. Review this under IP addresses, then open the AP and select Edit inventory. Confirm the AP address independently of its controller. Keep manual and observed records separate. Switch inference does not supply radio metrics.
 
@@ -47,7 +51,7 @@ To update an existing sender without rotating its key use `refresh-ids SURICATA_
 
 On both Debian or Ubuntu VMs verify that /usr/bin/python3 -c 'import cryptography' works. If missing, install python3-cryptography with apt. The sensors require synchronized clocks and reachability to SOCward's existing web port. Measurements can include internal addresses, agent names, log file names and alert metadata. Restrict access to SOCward and its data directory. The receiver accepts short, authenticated AES-GCM messages with per-VM keys. No listener is opened on either guest.
 
-Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `ab96b058cff50c364a62ac4fe264ad7d5c94e2f59d5d51b5e75a47f7c059524a`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
+Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
 
     python3 soc-sensor.py pve CT_ID SOCWARD_URL SURICATA_VM_ID WAZUH_VM_ID
 

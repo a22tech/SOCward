@@ -1,4 +1,4 @@
-const download = "file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&\ncurl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/d70175a38968fe90cb02d1ee345bc49dc97718a4/deploy/soc-sensor.py -o \"$file\" &&\necho \"ab96b058cff50c364a62ac4fe264ad7d5c94e2f59d5d51b5e75a47f7c059524a  $file\" | sha256sum -c - &&\npython3 \"$file\" --help";
+const download = "file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&\ncurl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/12a8df12a04d6c67f27bbea5c68ce38bb5d09689/deploy/soc-sensor.py -o \"$file\" &&\necho \"4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  $file\" | sha256sum -c - &&\npython3 \"$file\" --help";
 
 export function validOrigin(value:string) {
   if (!/^https?:\/\/[a-zA-Z0-9.-]+(:[0-9]{1,5})?$/.test(value)) return false;
