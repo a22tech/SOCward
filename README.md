@@ -39,29 +39,7 @@ and rollback steps. If you have no host access, give me commands instead.
 - **Showcase** labels exported stats cards “Made with SOCward”.
 - The Linux executable, service, account and default paths use `socward`. [Run the full installer once](LAB.md#first-upgrade-from-the-rackward-service) to migrate a standard legacy installation with a backup.
 
-## What's new in v3.1.2
-
-In **Security → DNS controls**, sort recent changes by time, user, domain or status. **View DNS changes** opens the history directly, including from an alert investigation. [See the changelog](CHANGELOG.md).
-
-## What's new in v3.1.1
-
-**Using DNS controls?** [Update SOCward](LAB.md#updating), then [update the OpenWrt helper](deploy/DNS.md#updating-an-existing-router-helper) before your next block or unblock. The new helper requests a reload, checks local DNS availability and releases its lock after an interrupted request. Keep your existing account and certificate. [Read the changelog](CHANGELOG.md).
-
-## What's new in v3.1
-
-- **Network, Health and Security** open with focused summaries. Use the tabs below each heading for the full tools. Map stays separate. [See the installed interface](docs/sections-review/README.md).
-- **Dashboard → Wallboard** fits visible widgets to the screen. Choose your layout in Edit before opening Wallboard.
-- **Security → DNS controls** supports local HTTP sessions when [OpenWrt DNS actions](deploy/DNS.md) are configured. Keep HTTP on a trusted management network. Access to the router still uses a pinned certificate.
-
-The [demo](https://a22te.ch/socward) still shows v3.0. See the [changelog](CHANGELOG.md) for what moved.
-
-## What's new in v3.0
-
-- **Dashboard** · Arrange the briefing, activity, hosts, guests and apps on the same page. Move an entire group above the briefing or change a panel's width.
-- **Priority signals** · Expand repeated alerts to see the individual observations, timestamps and available flow IDs.
-- **Host performance** · Follow a CPU, memory or temperature spike to its recorded value and time.
-
-[Code assessment v3](https://a22te.ch/socward-code-assessment-v3) · [HTML source](docs/code-assessment-v3.html) · [Application test run](https://github.com/a22tech/SOCward/actions/runs/52423615052) · [v2.9 archive](https://a22te.ch/socward-code-assessment-v2-9)
+[See the changelog for earlier versions](CHANGELOG.md).
 
 ## Live demo
 
