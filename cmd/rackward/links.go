@@ -18,7 +18,7 @@ import (
 	"github.com/Bestbow35/rackward/internal/model"
 )
 
-const linksUsage = `Usage: rackward links [flags]
+const linksUsage = `Usage: socward links [flags]
 
 Runs every enabled collector (in parallel, each with its own timeout),
 correlates the results and prints one row per cable.
@@ -30,7 +30,7 @@ func links(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("links", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() { fmt.Fprint(stderr, linksUsage); fs.PrintDefaults() }
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	snapDir := fs.String("snapshots", "", "correlate snapshot JSON files (from probe or -save) in this directory instead of running collectors")
 	save := fs.String("save", "", "also write each collector's snapshot as JSON into this directory")
 	asJSON := fs.Bool("json", false, "print the full correlated result as JSON")
@@ -45,7 +45,7 @@ func links(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		var err error
 		snaps, err = readSnapshots(*snapDir)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward links: %v\n", err)
+			fmt.Fprintf(stderr, "socward links: %v\n", err)
 			return 1
 		}
 	} else {
@@ -55,11 +55,11 @@ func links(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		}
 		cs, err := collector.Build(cfg, log)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward links: %v\n", err)
+			fmt.Fprintf(stderr, "socward links: %v\n", err)
 			return 1
 		}
 		if len(cs) == 0 {
-			fmt.Fprintln(stderr, "rackward links: no collectors enabled in", *configPath)
+			fmt.Fprintln(stderr, "socward links: no collectors enabled in", *configPath)
 			return 1
 		}
 		start := time.Now().UTC()
@@ -80,7 +80,7 @@ func links(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	if *save != "" {
 		if err := writeSnapshots(*save, snaps); err != nil {
-			fmt.Fprintf(stderr, "rackward links: %v\n", err)
+			fmt.Fprintf(stderr, "socward links: %v\n", err)
 			return 1
 		}
 	}
@@ -94,7 +94,7 @@ func links(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		printLinks(stdout, res, !*infra)
 	}
 	if failed > 0 {
-		fmt.Fprintf(stderr, "rackward links: %d collector(s) failed; the table is incomplete\n", failed)
+		fmt.Fprintf(stderr, "socward links: %d collector(s) failed; the table is incomplete\n", failed)
 		return 1
 	}
 	return 0

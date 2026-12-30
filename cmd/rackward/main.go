@@ -135,7 +135,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 func serve(ctx context.Context, args []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "path to config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "path to config file (env SOCWARD_CONFIG)")
 	demoMode := fs.Bool("demo", false, "run a built-in fake lab: no config, no login, nothing on your network is contacted")
 	listen := fs.String("listen", "", "listen address (overrides server.listen; demo default 127.0.0.1:8080)")
 	dataDir := fs.String("data", "", "demo only: keep the demo database in this directory (default: a temporary one, removed on exit)")

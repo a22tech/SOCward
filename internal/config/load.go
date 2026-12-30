@@ -16,7 +16,7 @@ import (
 )
 
 // EnvPrefix is the prefix for env-var overrides, e.g. RACKWARD_SERVER_LISTEN.
-const EnvPrefix = "RACKWARD_"
+const EnvPrefix = "SOCWARD_"
 
 // Result is a loaded config plus non-fatal warnings to log at startup.
 type Result struct {
@@ -155,6 +155,10 @@ func overlayEnv(cfg *Config, lookup func(string) (string, bool)) error {
 			key := strings.Split(t.Field(i).Tag.Get("yaml"), ",")[0]
 			env := EnvPrefix + strings.ToUpper(s.name+"_"+key)
 			raw, ok := lookup(env)
+			if !ok {
+				env = "RACKWARD_" + strings.TrimPrefix(env, EnvPrefix)
+				raw, ok = lookup(env)
+			}
 			if !ok {
 				continue
 			}

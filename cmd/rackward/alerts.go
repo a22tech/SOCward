@@ -42,8 +42,8 @@ func newAlertLoop(cfg *config.Config, st *store.Store, log *slog.Logger) (*alert
 	}, nil
 }
 
-const alertsUsage = `Usage: rackward alerts [list] [flags]
-       rackward alerts test <target> [flags]
+const alertsUsage = `Usage: socward alerts [list] [flags]
+       socward alerts test <target> [flags]
 
 list   recent incidents (one per root cause) and what was sent for them
 test   send a test message to a target from alerts.targets
@@ -59,7 +59,7 @@ func alertsCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	fs := flag.NewFlagSet("alerts", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() { fmt.Fprint(stderr, alertsUsage); fs.PrintDefaults() }
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	n := fs.Int("n", 20, "list: how many incidents (newest first)")
 	var target string
 	if sub == "test" && len(args) > 0 && !strings.HasPrefix(args[0], "-") {
@@ -81,23 +81,23 @@ func alertsCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	}
 	st, err := store.Open(ctx, cfg.Storage.Path, log)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward alerts: %v\n", err)
+		fmt.Fprintf(stderr, "socward alerts: %v\n", err)
 		return 1
 	}
 	defer func() { _ = st.Close() }()
 
 	if sub == "test" {
 		if target == "" {
-			fmt.Fprintln(stderr, "rackward alerts test: name a target from alerts.targets")
+			fmt.Fprintln(stderr, "socward alerts test: name a target from alerts.targets")
 			return 2
 		}
 		l, err := newAlertLoop(cfg, st, log)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward alerts: %v\n", err)
+			fmt.Fprintf(stderr, "socward alerts: %v\n", err)
 			return 1
 		}
 		if err := l.Test(ctx, target); err != nil {
-			fmt.Fprintf(stderr, "rackward alerts test: %s: %v\n", target, err)
+			fmt.Fprintf(stderr, "socward alerts test: %s: %v\n", target, err)
 			return 1
 		}
 		fmt.Fprintf(stdout, "sent a test message to %s\n", target)
@@ -106,7 +106,7 @@ func alertsCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 
 	list, err := st.Incidents(ctx, store.IncidentQuery{Limit: *n})
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward alerts: %v\n", err)
+		fmt.Fprintf(stderr, "socward alerts: %v\n", err)
 		return 1
 	}
 	tw := tabwriter.NewWriter(stdout, 2, 4, 2, ' ', 0)

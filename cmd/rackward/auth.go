@@ -117,7 +117,7 @@ func readPassword(stdin *os.File, stderr io.Writer) ([]byte, error) {
 func resetLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("reset-login", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}

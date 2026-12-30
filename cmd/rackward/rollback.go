@@ -34,7 +34,7 @@ const defaultBinary = "/usr/local/bin/socward"
 func rollback(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("rollback", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	binary := fs.String("binary", "", "the installed binary (default "+defaultBinary+", else this one)")
 	yes := fs.Bool("yes", false, "don't ask")
 	noService := fs.Bool("no-service", false, "don't stop and start the socward service (install.sh does it)")
@@ -218,7 +218,7 @@ const rollbackDBCommand = "rollback-database"
 func rollbackDatabase(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	restore := len(args) > 0 && slices.Equal(args[1:], []string{"restore"})
 	if len(args) != 1 && !restore {
-		fmt.Fprintln(stderr, "rackward "+rollbackDBCommand+" is a part of socward rollback")
+		fmt.Fprintln(stderr, "socward "+rollbackDBCommand+" is a part of socward rollback")
 		return 2
 	}
 	in, err := databaseStep(ctx, args[0], restore)

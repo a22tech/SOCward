@@ -403,3 +403,13 @@ func TestMetricsPublic(t *testing.T) {
 		}
 	}
 }
+
+func TestSOCwardEnvOverridesLegacy(t *testing.T) {
+	cfg := mustParse(t, "", map[string]string{
+		"RACKWARD_SERVER_LISTEN": "127.0.0.1:8081",
+		"SOCWARD_SERVER_LISTEN":  "127.0.0.1:8082",
+	}).Config
+	if cfg.Server.Listen != "127.0.0.1:8082" {
+		t.Fatal(cfg.Server.Listen)
+	}
+}

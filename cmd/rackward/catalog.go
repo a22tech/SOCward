@@ -20,7 +20,7 @@ import (
 // dataDir is where Rackward keeps its files: the database's directory.
 func dataDir(cfg *config.Config) string { return filepath.Dir(cfg.Storage.Path) }
 
-// catalogDir holds the overlay written by `rackward catalog update`.
+// catalogDir holds the overlay written by `socward catalog update`.
 func catalogDir(cfg *config.Config) string { return filepath.Join(dataDir(cfg), "catalog") }
 
 // hintDir is faceplates.dir, or <data>/faceplates when that exists.
@@ -45,7 +45,7 @@ func newResolver(cfg *config.Config, st *store.Store, lib *gear.Library, log *sl
 	return faceplate.New(o)
 }
 
-const catalogUsage = `Usage: rackward catalog <command> [flags]
+const catalogUsage = `Usage: socward catalog <command> [flags]
 
 Commands:
   update   Download the latest device-type library into the data dir (needs git),
@@ -60,14 +60,14 @@ func catalogCmd(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	}
 	fs := flag.NewFlagSet("catalog "+args[0], flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "path to config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "path to config file (env SOCWARD_CONFIG)")
 	ref := fs.String("ref", "", "devicetype-library git ref (default: faceplates.catalog_ref)")
 	if err := fs.Parse(args[1:]); err != nil {
 		return 2
 	}
 	res, err := config.Load(*configPath)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward: %s: %v\n", *configPath, err)
+		fmt.Fprintf(stderr, "socward: %s: %v\n", *configPath, err)
 		return 1
 	}
 	cfg := res.Config
@@ -75,7 +75,7 @@ func catalogCmd(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	case "info":
 		cat, err := catalog.Load(catalogDir(cfg))
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward: catalog: %v\n", err)
+			fmt.Fprintf(stderr, "socward: catalog: %v\n", err)
 			return 1
 		}
 		emb, _ := catalog.Embedded()
@@ -84,7 +84,7 @@ func catalogCmd(ctx context.Context, args []string, stdout, stderr io.Writer) in
 			fmt.Fprintf(stdout, "overlay:  %s, devicetype-library %s (%s); %d types in use\n", catalogDir(cfg),
 				cat.Source.Commit, cat.Source.CommitDate, cat.Len())
 		} else {
-			fmt.Fprintf(stdout, "overlay:  none (run 'rackward catalog update' to add one in %s)\n", catalogDir(cfg))
+			fmt.Fprintf(stdout, "overlay:  none (run 'socward catalog update' to add one in %s)\n", catalogDir(cfg))
 		}
 		fmt.Fprintf(stdout, "UniFi model codes: %d (catalog version %s)\n", len(cat.UniFi.Models), cat.UniFi.Version)
 		if d := hintDir(cfg); d != "" {
@@ -100,21 +100,21 @@ func catalogCmd(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		defer cancel()
 		work, err := os.MkdirTemp("", "rackward-catalog-")
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward: %v\n", err)
+			fmt.Fprintf(stderr, "socward: %v\n", err)
 			return 1
 		}
 		defer func() { _ = os.RemoveAll(work) }()
 		fmt.Fprintf(stdout, "Downloading device-type library %q (device-types only, names and port lists)…\n", r)
-		src, err := catalog.Generate(ctx, r, catalogDir(cfg), work, "rackward catalog update")
+		src, err := catalog.Generate(ctx, r, catalogDir(cfg), work, "socward catalog update")
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward: catalog update: %v\n", err)
+			fmt.Fprintf(stderr, "socward: catalog update: %v\n", err)
 			return 1
 		}
-		fmt.Fprintf(stdout, "Saved %d device types (commit %s, %s) to %s.\nRestart 'rackward serve' to use them.\n",
+		fmt.Fprintf(stdout, "Saved %d device types (commit %s, %s) to %s.\nRestart 'socward serve' to use them.\n",
 			src.Types, src.Commit, src.CommitDate, catalogDir(cfg))
 		return 0
 	default:
-		fmt.Fprintf(stderr, "rackward: unknown catalog command %q\n\n%s", args[0], catalogUsage)
+		fmt.Fprintf(stderr, "socward: unknown catalog command %q\n\n%s", args[0], catalogUsage)
 		return 2
 	}
 }

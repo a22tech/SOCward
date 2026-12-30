@@ -22,7 +22,7 @@ import (
 func checkConfig(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("check-config", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "path to config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "path to config file (env SOCWARD_CONFIG)")
 	ready := fs.Bool("ready", false, "also fail when serve would refuse to start")
 	if err := fs.Parse(args); err != nil {
 		return 2
