@@ -39,6 +39,7 @@ export function Overview({s,disks,agents}:{s:Snapshot;disks:HealthDTO[];agents?:
    <div className="sw-reading"><b>{ids?.RulesLoaded==null?"Rules unavailable":num(ids.RulesLoaded)+" rules loaded"}</b>
    <span className={ids?.Running?"good":"muted"}>{ids?.Running==null?"Unknown":ids.Running?"Running":"Stopped"}</span></div>
    <small>{ids?.RulesFailed!=null&&num(ids.RulesFailed)+" failed · "}{ids?local(ids.At):"No recent sample"}</small>
+   {(!ids || ids.Error) && <p className="small"><a href="#/sources/suricata">Check Suricata in Integrations →</a></p>}
    <hr/>
  <div>Kernel drops <b>{num(ids?.Drops)}</b> · packets <b>{num(ids?.Packets)}</b></div>
  <small>Counters since startup · logs {ids?.LogBytes==null?"—":(ids.LogBytes/1073741824).toFixed(2)+" GiB"}{delta!=null?" · "+(delta>=0?"+":"")+delta.toFixed(2)+" GiB/day":""}</small>
@@ -47,9 +48,10 @@ export function Overview({s,disks,agents}:{s:Snapshot;disks:HealthDTO[];agents?:
    <h3>Wazuh · last 24 hours <a href="#/security?tab=Investigate">View evidence →</a></h3>
    <div className="sw-reading"><b>{num(ix?.Alerts)} {ix?.Alerts===1?"alert":"alerts"} · {num(ix?.Findings)} {ix?.Findings===1?"rule finding":"rule findings"}</b></div>
  {Object.entries(ix?.Levels??{}).map(([k,v])=><span className="soc-tag" key={k}>{k} {num(v)}</span>)}
- <small>{ix?.Error|| (ix?local(ix.At):"No recent indexer sample")}</small><hr/>
+ <small>{ix?.Error|| (ix?local(ix.At):"No recent indexer sample")}</small>{(!ix || ix.Error) && <p className="small"><a href="#/sources/wazuh">Check the indexer in Integrations →</a></p>}<hr/>
    <div className="sw-reading"><b>{agents==null?"Active agents unknown":agents+(agents===1?" active agent":" active agents")}</b><a href="#/security?tab=Agents">Coverage →</a></div>
-   <small>Wazuh manager</small></section>
+   <small>Wazuh manager</small>
+   {agents==null && <p className="small">No current agent list. <a href="#/sources/wazuh-manager">Check manager setup in Integrations →</a></p>}</section>
  </div>
  {fs.filter(d=>d.used_pct!>=80).map(d=><div role="alert" key={diskKey(d)} className="soc-warning">{d.used_pct!>=90?"Critical":"Warning"} · {d.device_name} {d.name} · {d.used_pct!.toFixed(1)} %</div>)}
  </>

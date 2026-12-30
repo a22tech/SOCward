@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 
+import { CodeBlock } from "./CopyButton";
+import { Icon } from "./Icons";
+import { sensorCommand, validOrigin } from "./sensorCommand";
+
 type Sample = { At: number; Error?: string };
 function reading(sample?: Sample) {
   if (!sample?.At) return "No sample yet";
@@ -7,11 +11,8 @@ function reading(sample?: Sample) {
   return (Date.now()/1000 - sample.At > 180 ? "Stale" : "Received") + " · " + new Date(sample.At * 1000).toLocaleTimeString();
 }
 
-const download = "file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&\ncurl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/d70175a38968fe90cb02d1ee345bc49dc97718a4/deploy/soc-sensor.py -o \"$file\" &&\necho \"ab96b058cff50c364a62ac4fe264ad7d5c94e2f59d5d51b5e75a47f7c059524a  $file\" | sha256sum -c - &&\npython3 \"$file\" --help";
 type Report = { pve?: Sample; ids?: Sample; index?: Sample; wazuh?: { at: number; error?: string } };
 
-import { CodeBlock } from "./CopyButton";
-import { Icon } from "./Icons";
 
 export const sensors = {
   suricata: ["Suricata", "Read EVE alerts and capture counters. See which hosts triggered a rule and whether packets were dropped."],
@@ -57,13 +58,7 @@ export function SensorSetup({sensor, onCancel, manager = false}: {
   const [mode, setMode] = useState("");
   const sample = isManager ? report?.wazuh && {At:report.wazuh.at, Error:report.wazuh.error} : report?.[kind];
   const refresh = (mode || (sample?.At ? "refresh" : "install")) === "refresh";
-  const id = /^[1-9]\d{2,8}$/;
-  const origin = /^https?:\/\/[a-zA-Z0-9.-]+(:[0-9]{1,5})?$/;
-  const valid = (host || id.test(vm)) && (refresh || (id.test(ct) && ct !== vm &&
-    origin.test(url) && !/^https?:\/\/(localhost|127\.|0\.0\.0\.0\b)/i.test(url)));
-  const action = refresh ? "refresh-" + (host ? "host" : kind + " " + vm)
-    : (host ? "host" : "install-" + kind) + " " + ct + " " + url + (host ? "" : " " + vm);
-  const command = download + " &&\n" + (host ? "" : "qm agent " + vm + " ping &&\n") + 'python3 "$file" ' + action;
+  const command = sensorCommand(kind,refresh,ct,vm,url);
   return <section id="sensor-form" className="card sp-setup" aria-label={"Set up "+title}>
     <div className="ms-form sp-form">
       <h3>Set up {title}</h3>
@@ -84,7 +79,7 @@ export function SensorSetup({sensor, onCancel, manager = false}: {
         </label></div>
         <p>Run inside the SOCward container as root after installing the server helper.</p>
         <CodeBlock code="/usr/local/sbin/socward-lab setup"/>
-        {origin.test(api) && api.startsWith("https://") ? <><p>Paste at the Wazuh API prompt</p><CodeBlock code={api}/></> :
+        {validOrigin(api) && api.startsWith("https://") ? <><p>Paste at the Wazuh API prompt</p><CodeBlock code={api}/></> :
           <p className="small muted">Enter an HTTPS origin with the API port. Enter credentials only in the terminal.</p>}
       </> : <>
         <div className="ms-grid">
@@ -99,7 +94,7 @@ export function SensorSetup({sensor, onCancel, manager = false}: {
           {!refresh && <label className="ms-wide">SOCward receiver URL<input type="url" placeholder="http://192.0.2.30:8080" value={url} onChange={e=>setURL(e.target.value.trim())}/></label>}
         </div>
         <p className="small">{refresh?"Updates the code and migrates rackward-metrics while keeping the receiver and key.":"Installing replaces this sender’s key. Choose Update for an existing connection."} Run the verified block as root in Proxmox Shell.</p>
-        {valid ? <CodeBlock code={command}/> : <p className="muted small">Use numeric IDs (100 or higher){!refresh && " and a reachable receiver URL without a path or trailing slash. Use different IDs for the container and VM"}.</p>}
+        {command ? <CodeBlock code={command}/> : <p className="muted small">Use numeric IDs (100 or higher){!refresh && " and a reachable receiver URL without a path or trailing slash"}.{!host && !refresh && " Use different IDs for the container and VM."}</p>}
       </>}
       <p className="small muted">These fields prepare terminal instructions. Status updates every 30 seconds.</p>
       <div><button type="button" onClick={onCancel}>Back to integrations</button></div>
@@ -122,7 +117,7 @@ export function SensorSetup({sensor, onCancel, manager = false}: {
         <ol className="sp-steps small">
           <li>{host?"On the Proxmox host":"Inside the "+vmName+" VM"}, check prerequisites. {!host && "Enable QEMU Guest Agent in VM Options first. On Debian or Ubuntu use sudo if needed."}
             <CodeBlock code={host?"apt-get update && apt-get install -y python3-cryptography curl ca-certificates":"sudo apt-get update && sudo apt-get install -y qemu-guest-agent python3-cryptography curl ca-certificates && sudo systemctl start qemu-guest-agent"}/>
-            {valid && !refresh && <CodeBlock code={"curl -fsS "+url+"/healthz"}/>}
+            {command && !refresh && <CodeBlock code={"curl -fsS "+url+"/healthz"}/>}
             {ids && "Check that Suricata writes EVE and stats logs under /var/log/suricata."}
           </li>
           <li>In Proxmox Shell run the generated block. Check for a matching checksum and {refresh?"an update confirmation":host?"Host sensor installed":"Configured "+kind+" and timer active"}.</li>

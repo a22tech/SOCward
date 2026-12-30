@@ -318,11 +318,12 @@ journalctl -u socward-metrics.service -n 15 --no-pager
 
 Use the host preparation above first. Install at most one role per VM and one sender per role per SOCward server. A new installation replaces that role's receiver key. For existing senders use the refresh commands below.
 
-**Inside each Debian or Ubuntu sensor VM** — Enable QEMU Guest Agent in the VM's Proxmox Options. If the guest channel is missing, schedule a full stop and start of that VM. Install dependencies and verify the actual receiver address from each VM.
+**Inside each Debian or Ubuntu sensor VM** — Enable QEMU Guest Agent in the VM's Proxmox Options. If the guest channel is missing, schedule a full stop and start of that VM. Use the following block as a user with sudo access. If logged in as root, omit `sudo`. Verify the receiver from each VM.
 
 ```bash
-apt-get update && apt-get install -y qemu-guest-agent python3-cryptography ca-certificates curl
-systemctl start qemu-guest-agent
+sudo apt-get update && sudo apt-get install -y qemu-guest-agent python3-cryptography ca-certificates curl &&
+sudo systemctl start qemu-guest-agent &&
+systemctl is-active qemu-guest-agent
 /usr/bin/python3 -c 'import cryptography'
 read -r -p "SOCward receiver origin: " RECEIVER
 curl -fsS "$RECEIVER/healthz"
@@ -330,6 +331,8 @@ curl -fsS "$RECEIVER/healthz"
 
 - **Suricata VM** — Check `systemctl is-active suricata` and `ls -l /var/log/suricata/{eve.json,stats.log}`. Enable EVE alerts and cumulative capture counters in Suricata if absent.
 - **Indexer VM** — Check `/etc/wazuh-indexer` exists. Prepare a restricted indexer account with read access to `wazuh-findings-v5-*` and permission to list Alerting plugin alerts. For per-agent vulnerabilities also allow reading `wazuh-states-vulnerabilities-*`. Missing indices or unsupported mappings can leave totals unavailable. The manager account is separate.
+
+Expect `active`, no Python error and two `ok` values. Stop if a command fails. A successful health check alone only verifies connectivity.
 
 **Back on Proxmox** — Open **Integrations → Tools and data collection → Wazuh** or **Suricata** and use its generated block once per role, or use the manual commands below. Do not run both paths. The server updater does not replace scripts saved in your home directory.
 
@@ -362,12 +365,12 @@ qm agent "$INDEX" ping && python3 "$file" install-index "$CT" "$URL" "$INDEX"
 
 **Verify each sender** — Use the installed name in the following commands. Run `systemctl is-active socward-metrics.timer` and `journalctl -u socward-metrics.service -n 20 --no-pager` on that sender. Look for `sample delivered` after a minute. Check **Integrations → Tools and data collection → Wazuh** or **Suricata** for fresh timestamps. If stale after three minutes, verify clocks, routing, TLS, log permissions and matching keys. The CT stores keys as `/etc/socward/soc-{ids,index,pve}.key`. Never share them.
 
-**Maintenance** — From the verified deploy directory on Proxmox, refresh existing code without rotating keys using only the applicable command. Refresh migrates the standard `rackward-metrics` executable, configuration and systemd units to `socward-metrics`. It preserves the key, destination and index credentials. Protect `/etc/socward-metrics/previous-install` as it contains the old secrets. If both layouts exist, inspect them before continuing. Updating only the web server leaves remote senders unchanged. In Integrations choose **Update existing sender** for a verified refresh command. To stop a sender, disable its timer on that machine with `systemctl disable --now socward-metrics.timer` using its installed name.
+**Maintenance** — Run the verified download block above on Proxmox, then use only the applicable refresh command in the same shell. Set `IDS` or `INDEX` to the VM ID from `qm list` first. Refresh migrates the standard `rackward-metrics` executable, configuration and systemd units to `socward-metrics`. It preserves the key, destination and index credentials. Protect `/etc/socward-metrics/previous-install` as it contains the old secrets. If both layouts exist, inspect them before continuing. Updating only the web server leaves remote senders unchanged. In Integrations choose **Update existing sender** for a verified refresh command. To stop a sender, disable its timer on that machine with `systemctl disable --now socward-metrics.timer` using its installed name.
 
 ```bash
-python3 soc-sensor.py refresh-host
-python3 soc-sensor.py refresh-ids "$IDS"
-python3 soc-sensor.py refresh-index "$INDEX"
+python3 "$file" refresh-host
+python3 "$file" refresh-ids "$IDS"
+python3 "$file" refresh-index "$INDEX"
 ```
 
 ### OpenWrt DNS helper
