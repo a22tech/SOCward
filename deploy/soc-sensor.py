@@ -171,20 +171,22 @@ def host_thermal(root=Path('/sys/class/hwmon')):
                 continue
     return max(readings,default=None)
 
+def local_guest_ids(kind, prefix):
+    if kind=='lxc':
+        # Listing live CTs calls lxc-info, which needs a writable lock directory.
+        # Only the local guest IDs are needed for the snapshot API.
+        return sorted(p.stem for p in Path('/etc/pve/local/lxc').iterdir()
+                      if re.fullmatch(r'[1-9][0-9]{2,8}\.conf',p.name))
+    return [str(int(vm['vmid'])) for vm in json.loads(
+        run('pvesh','get',prefix,'--output-format','json'))]
+
 def host_sample():
     out={'Volumes':[],'Snapshots':[]}
     try:
-        data=json.loads(run('lvs','--reportformat','json','-o','vg_name,lv_name,lv_attr,data_percent,metadata_percent'))
-        for row in data['report'][0]['lv']:
-            if row['lv_attr'].startswith('t'):
-                out['Volumes'].append(dict(Name=row['vg_name']+'/'+row['lv_name'],Data=float(row['data_percent']),Metadata=float(row['metadata_percent'])))
-        if not out['Volumes']:
-            raise ValueError('no LVM pool')
-    except Exception:
-        try:
-            out['Volumes']=thin_status(run('/usr/sbin/dmsetup','status','--target','thin-pool').decode())
-        except (OSError,ValueError,subprocess.SubprocessError) as err:
-            out['Error']='Thin pool sample unavailable / dmsetup: '+type(err).__name__
+        # lvs tries to lock even for reporting under ProtectSystem=strict.
+        out['Volumes']=thin_status(run('/usr/sbin/dmsetup','status','--target','thin-pool').decode())
+    except (OSError,ValueError,subprocess.SubprocessError) as err:
+        out['Error']='Thin pool sample unavailable / dmsetup: '+type(err).__name__
     try:
         node=run('hostname','-s').decode().strip()
         out['HostNode']=node
@@ -192,8 +194,7 @@ def host_sample():
         out['HostLoad']=list(os.getloadavg())
         for kind in ['qemu','lxc']:
             prefix='/nodes/'+node+'/'+kind
-            for vm in json.loads(run('pvesh','get',prefix,'--output-format','json')):
-                ident=str(int(vm['vmid']))
+            for ident in local_guest_ids(kind,prefix):
                 for snap in json.loads(run('pvesh','get',prefix+'/'+ident+'/snapshot','--output-format','json')):
                     if snap.get('snaptime') and snap['name']!='current':
                         out['Snapshots'].append(dict(Guest=kind+'/'+ident,Name=snap['name'],Created=int(snap['snaptime'])))
@@ -201,7 +202,7 @@ def host_sample():
             out['Snapshots']=sorted(out['Snapshots'],key=lambda x:x['Created'])[:150]
             out['Error']='Only the oldest 150 snapshots are shown'
     except Exception:
-        out['Error']='Incomplete snapshot inventory'
+        out['Error']=' · '.join(filter(None,[out.get('Error'),'Incomplete snapshot inventory']))
     return out
 
 def install_host(ct,url):
