@@ -7,8 +7,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"os"
 	"slices"
+	"strings"
 
 	"github.com/Bestbow35/rackward/internal/localtls"
 	"github.com/Bestbow35/rackward/internal/widgets"
@@ -83,6 +86,9 @@ func (s *server) settings(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.localTLS != nil && !s.auth.cfg.Demo && s.auth.cfg.Mode == AuthPassword && s.auth.stillValid(r) {
 		st := s.localTLS.Status()
+		if st.State == "on" && !st.LocalOnly {
+			st.Blockers = httpBlockers()
+		}
 		out.HTTPS = &st
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -114,6 +120,14 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 		if b.Nav != nil || b.DefaultPage != nil || b.OwnIconFirst != nil || b.InternetWidgets != nil {
 			writeError(w, 400, "save HTTPS separately")
 			return
+		}
+		if *b.HTTPSAction == "restrict" {
+			socSensorLock.Lock()
+			defer socSensorLock.Unlock()
+			if reasons := httpBlockers(); len(reasons) > 0 {
+				writeError(w, 409, "Check senders before closing HTTP: "+strings.Join(reasons, ", "))
+				return
+			}
 		}
 		if err := s.localTLS.Change(r, *b.HTTPSAction); err != nil {
 			writeError(w, 400, err.Error())
@@ -187,4 +201,22 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	s.broker.PublishHome()
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// The manager is polled locally. Only these three senders post to SOCward.
+func httpBlockers() []string {
+	var reasons []string
+	for _, item := range []struct{ id, label string }{{"pve", "Proxmox host"}, {"ids", "Suricata"}, {"index", "Wazuh indexer"}} {
+		_, err := os.Stat("/etc/socward/soc-" + item.id + ".key")
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		var sample socSample
+		if err != nil || !socRead(socSensorFile(item.id), &sample) || sample.At < socNow()-180 || sample.At > socNow()+30 {
+			reasons = append(reasons, item.label+" (no recent sample)")
+		} else if sample.Transport != "HTTPS" {
+			reasons = append(reasons, item.label+" (HTTPS unverified)")
+		}
+	}
+	return reasons
 }

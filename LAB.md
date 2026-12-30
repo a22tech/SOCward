@@ -1,6 +1,6 @@
 # Install and update SOCward
 
-SOCward v3.2.0 runs on **Linux amd64 with systemd**, including a Debian container on Proxmox VE. GitHub Actions publishes one package with the executable, matching source, checksums and notices. The installer migrates standard legacy installations on the first update.
+SOCward v3.3.0 runs on **Linux amd64 with systemd**, including a Debian container on Proxmox VE. GitHub Actions publishes one package with the executable, matching source, checksums and notices. The installer migrates standard legacy installations on the first update.
 
 [Deploy with AI](#deploy-with-ai) · [Get the package](#get-the-package) · [Linux](#fresh-installation) · [Proxmox](#new-proxmox-container) · [First login](#first-login) · [Helpers and sensors](#helpers-and-sensors) · [Updating](#updating) · [Recovery](#recovery) · [Source build](#build-from-source) · [Lab.6 migration](#moving-from-rackward-lab6)
 
@@ -31,6 +31,16 @@ After approval, install with --binary, verify the version, service and
 and rollback steps. If you have no host access, give me commands instead.
 ```
 
+## First installation checklist
+
+1. Choose Linux or Proxmox below. [Download and verify the package](#get-the-package) before running an installer.
+2. Install on the intended machine. Restrict the setup port to your management network and [create the administrator](#first-login) immediately.
+3. For a static private IP, [enable HTTPS](#local-https) below the version in Settings. Use the confirmed HTTPS address for new senders.
+4. Add inventory in **Integrations**. [Install the server helper](#server-helper) for updates or Wazuh manager. For host, indexer and Suricata measurements, open **Your sources → Sensors and data collection**. These components are optional.
+5. [Check each delivery](#check-sensor-delivery). Then [limit HTTP to localhost](#disable-external-http-access). Configure the optional [OpenWrt DNS helper](#openwrt-dns-helper) only if you need DNS changes.
+
+Already running SOCward? [Update in place](#updating) and follow [Local HTTPS](#local-https). Keep working sensor keys.
+
 ## Choose your path
 
 | Your environment | Start here |
@@ -41,7 +51,7 @@ and rollback steps. If you have no host access, give me commands instead.
 | Rackward lab.6 | Use the [migration steps](#moving-from-rackward-lab6) inside the current guest. |
 | Developer checkout | [Build the executable](#build-from-source) with Docker Buildx. |
 
-This project distributes **GitHub Actions artifacts**. There is no official SOCward v3.2.0 GHCR runtime image, Compose stack, arm64 package or GitHub Releases installer in this workflow. The upstream Rackward commands install a different product. Avoid the old lab bootstrap scripts, which assume a specific lab.
+This project distributes **GitHub Actions artifacts**. There is no official SOCward v3.3.0 GHCR runtime image, Compose stack, arm64 package or GitHub Releases installer in this workflow. The upstream Rackward commands install a different product. Avoid the old lab bootstrap scripts, which assume a specific lab.
 
 ## Get the package
 
@@ -121,7 +131,7 @@ Stay in the same shell and working directory. The outer ZIP digest and the check
 )
 ```
 
-**Stop unless you see the verified build line**, all six files report OK and the version is the one you selected. For v3.2.0 expect `SOCward v3.2.0` and database schema 64. Read the matching scripts before running them as root. The remaining package examples assume you are in the directory containing `socward` and `source/`.
+**Stop unless you see the verified build line**, all six files report OK and the version is the one you selected. For v3.3.0 expect `SOCward v3.3.0` and database schema 64. Read the matching scripts before running them as root. The remaining package examples assume you are in the directory containing `socward` and `source/`.
 
 ## Fresh installation
 
@@ -179,7 +189,7 @@ Alternatively, adapt this example **instead of running both commands**. Check th
 bash source/deploy/proxmox-lxc.sh --binary "$PWD/socward" \
   --id 230 --hostname socward --storage local-lvm --template-storage local \
   --cores 2 --memory 1024 --disk 12 --bridge vmbr0 --vlan 20 \
-  --ip 192.0.2.30/24 --gw 192.0.2.1
+  --ip 192.168.10.30/24 --gw 192.168.10.1
 ```
 
 For DHCP omit `--ip` and `--gw`. Omit `--vlan` on an untagged network. The script uses the adjacent `install.sh`. Keep the two files together. If setup fails, inspect the existing guest before retrying. Record the ID printed by the script.
@@ -199,7 +209,7 @@ On the machine running SOCward, use the configured listener if you changed the d
 ```bash
 /usr/local/bin/socward version
 systemctl is-active socward.service
-curl -fsS http://127.0.0.1:8080/healthz
+python3 -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=5).read().decode())"
 ```
 
 Look for `active` and both `"database":"ok"` and `"status":"ok"`. The default private address is `http://<server-ip>:8080/`. For a loopback-only setup, run the following from the workstation and open `http://127.0.0.1:18080/` while the tunnel is connected.
@@ -216,13 +226,15 @@ ssh -N -L 18080:127.0.0.1:8080 user@your-server
 
 ## Local HTTPS
 
-For a password-protected server on a static private IPv4 address, use **Settings → Security · HTTPS → Enable HTTPS**. A separate proxy is optional. Leave an existing HTTPS proxy in place if you already use one. Keep first login on an isolated management network. The original HTTP connection is not encrypted.
+For a password-protected server on a static private IPv4 address, use **Settings → Security · HTTPS → Enable HTTPS** below the version card. A separate proxy is optional. Leave an existing HTTPS proxy in place if you already use one. Keep first login on an isolated management network. The original HTTP connection is not encrypted.
 
 1. Allow TCP 443 from your workstation and sender hosts to SOCward only. Keep the existing port available during migration. Do not forward it from the internet.
 2. Open the private IP with its HTTP port, for example `http://192.168.10.30:8080`. Tick **Enable HTTPS**. Only this IPv4 address will listen on 443. Trial mode expires after five minutes. An occupied port or a permissions error leaves HTTP in place.
-3. The server generates a private local issuer and renews its server certificate. To avoid a browser warning, copy **only** `/var/lib/socward/local-https/root.crt` from the server through a trusted channel. Compare its file SHA-256 with `sha256sum /var/lib/socward/local-https/root.crt` at the server console. Do not rely solely on a fingerprint shown over HTTP. Never copy or publish the private .pem file. The directory is beside the database if you changed its path.
-4. On Windows, after securely copying the public file and verifying `Get-FileHash .\root.crt`, you can trust this issuer for your user with `Import-Certificate -FilePath .\root.crt -CertStoreLocation Cert:\CurrentUser\Root`. Trusting a root affects other applications too. Only do this on devices you manage. Repeat on each client as needed.
-5. Open the displayed HTTPS link, check the address and certificate, then choose **Keep HTTPS**. Sign in again. All existing login sessions are ended. Check the dashboard and refresh your bookmarks. HTTP page visits now redirect to the saved IP. HTTP API writes are refused. Update external API clients, alert links and any explicit server.base_url accordingly.
+3. Open **Certificate and sensors → Download public root.crt**. The server generates a private local issuer and renews its server certificate. To avoid a browser warning, copy **only** `/var/lib/socward/local-https/root.crt` from the server through a trusted channel. Compare its file SHA-256 with `sha256sum /var/lib/socward/local-https/root.crt` at the server console. Do not rely solely on a fingerprint shown over HTTP. Never copy or publish the private .pem file. The directory is beside the database if you changed its path.
+4. On Windows, open PowerShell in the download folder. After securely copying the public file and verifying `Get-FileHash .\root.crt`, you can trust this issuer for your user with `Import-Certificate -FilePath .\root.crt -CertStoreLocation Cert:\CurrentUser\Root`. Trusting a root affects other applications too. Only do this on devices you manage. Repeat on each client as needed.
+5. Open the displayed HTTPS link (for example `https://192.168.10.30` without `:8080`), check the address and certificate, then choose **Keep HTTPS**. Sign in again. All existing login sessions are ended. Check the dashboard and refresh your bookmarks. HTTP page visits now redirect to the saved IP. HTTP API writes are refused. Update external API clients, alert links and any explicit server.base_url accordingly.
+
+If Firefox reports `SSL_ERROR_RX_RECORD_TOO_LONG`, check for `https://` combined with port 8080. Remove that port and use the exact link shown by SOCward. Do not ignore certificate errors.
 
 **Existing installations.** A binary-only update does not replace the systemd unit. If port 443 reports permission denied, inspect `systemctl cat socward`. For the standard unit only, run the following as root inside the server once. Keep any custom hardening under review.
 
@@ -234,7 +246,22 @@ systemctl daemon-reload && systemctl restart socward
 
 **Senders.** Legacy encrypted sample POSTs still work on the original port. Refresh each existing sender using the commands below. The updated sender checks the receiver's signed response against its existing shared secret, verifies HTTPS on the same host, then uses its service-local certificate store on subsequent runs. Check for `sample delivered https` on all three hosts before restricting the original port. The local updater still checks HTTP on loopback. Keep the sensor state directory across reboots. For a new installation, use the HTTPS origin with the default container layout. The installer copies the public root via pct. For curl checks on other machines use `curl --cacert /path/to/verified/root.crt -fsS "$URL/healthz"` instead of plain curl. Do not disable certificate verification.
 
-**Recovery.** If the IP changes, 443 becomes unavailable or the issuer expires (ten years), use a trusted server console. Restrict HTTP access to your workstation first. Move `/var/lib/socward/local-https/enabled` outside that directory and restart socward to restore HTTP. Keep the old issuer private. Reconfigure senders if their address or issuer changes. Remove unused trusted roots from clients. Do the same preparation before rolling back to a build without HTTPS.
+### Disable external HTTP access
+
+**Migrating from HTTP?** First open **Integrations → Your sources → Sensors and data collection**. For each existing sender, click **Update sender**, keep **Update existing sender**, enter the VM ID if requested, and run the generated block as root on the Proxmox node. Do this for Proxmox host, Suricata and Wazuh indexer as applicable. Manager polling is separate. A first `sample delivered http` followed by `sample delivered https` is expected. Allow two timer cycles. An upgrade from a build that did not record transport needs a new sample. If the old sender reports a missing `/var/lib/socward-metrics` directory, rerun the v3.3 refresh block. It adds the missing systemd state directory without disabling service protection.
+
+**On the confirmed HTTPS address** open Settings, then **Disable external HTTP access**. The control checks each provisioned sender for an HTTPS delivery within three minutes. A stale sender or missing sample blocks this change. Check the timer and receiver key on the affected machine. Do not rotate working keys. Once restricted, HTTP bookmarks no longer redirect. A new sensor must use the HTTPS address. A server already listening on 127.0.0.1 shows the control as checked.
+
+**Inside SOCward**, verify the default listeners and database. Expect 127.0.0.1 on 8080, the private IP on 443 and both health values equal to ok.
+
+```bash
+ss -lnt | grep -E ':(443|8080) '
+python3 -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=5).read().decode())"
+```
+
+Check the dashboard from your workstation and verify another delivery from every sender. You can now restrict inbound firewall rules to TCP 443 from authorized clients. Leave loopback intact. For a reverse proxy, keep its upstream reachable and manage exposure at the proxy instead.
+
+**Console recovery.** To restore external redirects and encrypted HTTP sensor delivery, restrict firewall access first. Move the `loopback-only` marker out of the database's `local-https` directory, restore the previous server.listen if you changed it manually and restart socward. The UI never overwrites your YAML. If the IP changes, 443 becomes unavailable or the issuer expires (ten years), use a trusted server console. Restrict HTTP access to your workstation first. Move `/var/lib/socward/local-https/enabled` outside that directory and restart socward to restore HTTP. Keep the old issuer private. Reconfigure senders if their address or issuer changes. Remove unused trusted roots from clients. Do the same preparation before rolling back to a build without HTTPS.
 
 ## Helpers and sensors
 
@@ -245,7 +272,7 @@ Example only. Substitute your own IDs and addresses. Use `hostname` to check the
 | Machine | Example | What runs here |
 | --- | --- | --- |
 | Proxmox VE node | `root@pve` | `pct list`, `qm list`, the LXC installer and every `soc-sensor.py host`, `install-*` or `refresh-*` command |
-| SOCward server | CT 230, `http://192.0.2.30:8080` | Web app, receiver keys, GitHub updater and Wazuh manager poller. Enter with `pct enter 230` from the node. |
+| SOCward server | CT 230, `https://192.168.10.30` | Web app, receiver keys, GitHub updater and Wazuh manager poller. Enter with `pct enter 230` from the node. |
 | Suricata | VM 231 | QEMU guest agent, local EVE and stats logs, IDS sender |
 | Wazuh indexer | VM 232 | QEMU guest agent, indexer sender and its local reader credentials |
 | Wazuh manager | `https://manager.example.net:55000` | Manager API. Its reader is configured **inside SOCward** even if manager and indexer share a VM. |
@@ -298,7 +325,7 @@ Each pair of hashes must match. Run `pct enter "$CT"` and then `cd /root/socward
 ```bash
 apt-get update && apt-get install -y python3 ca-certificates curl
 systemctl show socward.service -p User --value
-curl -fsS http://127.0.0.1:8080/healthz
+python3 -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=5).read().decode())"
 ```
 
 Expect `socward` and two OK values. Stop if they differ. Check the listener and service before proceeding. Use manual upgrades for a custom listener.
@@ -340,15 +367,24 @@ cd "$WORK/source/deploy" &&
 pct list &&
 qm list &&
 read -r -p "SOCward CT ID: " CT &&
-read -r -p "Receiver origin, e.g. http://192.0.2.30:8080: " URL &&
+read -r -p "Receiver origin, e.g. https://192.168.10.30: " URL &&
 pct exec "$CT" -- /usr/local/bin/socward version &&
-curl -fsS "$URL/healthz" &&
-echo "24f9ce47f99be23f99117a43b71a56895926377e7c5d02cda940dd3423a6ed7d  soc-sensor.py" | sha256sum -c -
+(
+  if [[ "$URL" == https://* ]] && pct exec "$CT" -- test -f /var/lib/socward/local-https/enabled; then
+    root=$(mktemp) || exit 1
+    trap 'rm -f "$root"' EXIT
+    pct exec "$CT" -- cat /var/lib/socward/local-https/root.crt > "$root" &&
+    curl --cacert "$root" -fsS "$URL/healthz"
+  else
+    curl -fsS "$URL/healthz"
+  fi
+) &&
+echo "d23e9c882340a95ce2aeba4c0972541bcd67acc720b83250fcd77ad8ddfb3ffd  soc-sensor.py" | sha256sum -c -
 ```
 
-Expect v3.2.0, a healthy database and `soc-sensor.py: OK`. Stop on any failure. Earlier builds can have the same version but a different script. Use the guide and package from the same commit. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
+Expect v3.3.0, a healthy database and `soc-sensor.py: OK`. Stop on any failure. Earlier builds can have the same version but a different script. Use the guide and package from the same commit. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
 
-**Optional host sender** — Skip these commands if you only want VM sensors. “No sample” means SOCward has no host measurement. Proxmox API inventory works independently. Alternatively use **Integrations → Proxmox VE → Optional · Proxmox host measurements** for a generated command. The sender reads local infrastructure data as root. Add the Proxmox inventory source under Integrations too, with a matching node name.
+**Optional host sender** — Skip these commands if you only want VM sensors. “No sample” means SOCward has no host measurement. Proxmox API inventory works independently. Alternatively use **Integrations → Your sources → Proxmox host** for a generated command. The sender reads local infrastructure data as root. Add the Proxmox inventory source under Integrations too, with a matching node name.
 
 **Already reporting?** To update the host without changing its key, choose **Update existing sender** in the host guide or run `python3 soc-sensor.py refresh-host` from the verified deploy directory on the Proxmox node. Check `journalctl -u socward-metrics.service -n 8 --no-pager` for a new `pve sample delivered`. This version uses device-mapper counters and local LXC filenames to avoid lock errors under systemd. Leave the service protections enabled.
 
@@ -369,7 +405,7 @@ Use the host preparation above first. Install at most one role per VM and one se
 
 **In Proxmox** — Enable QEMU Guest Agent in each sensor VM's Options. If the guest channel is missing, schedule a full stop and start of that VM.
 
-**Inside each Debian or Ubuntu sensor VM** — Use the following block as a user with sudo access. If logged in as root, omit `sudo`. Verify the receiver from each VM.
+**Inside each Debian or Ubuntu sensor VM** — Use the following block as a user with sudo access. If logged in as root, omit `sudo`. Verify the receiver from each VM. With native HTTPS, copy the verified public root.crt to the current directory on each VM using a trusted channel first. Compare `sha256sum root.crt` with the server console. No global trust change is needed.
 
 ```bash
 sudo apt-get update && sudo apt-get install -y qemu-guest-agent python3-cryptography ca-certificates curl &&
@@ -377,7 +413,11 @@ sudo systemctl start qemu-guest-agent &&
 systemctl is-active qemu-guest-agent &&
 /usr/bin/python3 -c 'import cryptography' &&
 read -r -p "SOCward receiver origin: " RECEIVER &&
-curl -fsS "$RECEIVER/healthz"
+if [[ "$RECEIVER" == https://* && -f root.crt ]]; then
+  curl --cacert root.crt -fsS "$RECEIVER/healthz"
+else
+  curl -fsS "$RECEIVER/healthz"
+fi
 ```
 
 - **Suricata VM** — Check `systemctl is-active suricata` and `sudo ls -l /var/log/suricata/{eve.json,stats.log}`. Enable EVE alerts and cumulative capture counters in Suricata if absent.
@@ -389,12 +429,12 @@ Expect `active`, no Python error and two `ok` values. Stop if a command fails. A
 
 ### Download the sensor installer
 
-**Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/fa7d5c7237dce45279f2cc293135a0d60904301e/deploy/soc-sensor.py) before running as root.
+**Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/8679ff2d9d0f0acf3d8074e1cea8ce285003f25c/deploy/soc-sensor.py) before running as root.
 
 ```bash
 file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&
-curl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/fa7d5c7237dce45279f2cc293135a0d60904301e/deploy/soc-sensor.py -o "$file" &&
-echo "24f9ce47f99be23f99117a43b71a56895926377e7c5d02cda940dd3423a6ed7d  $file" | sha256sum -c - &&
+curl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/8679ff2d9d0f0acf3d8074e1cea8ce285003f25c/deploy/soc-sensor.py -o "$file" &&
+echo "d23e9c882340a95ce2aeba4c0972541bcd67acc720b83250fcd77ad8ddfb3ffd  $file" | sha256sum -c - &&
 python3 "$file" --help
 ```
 
@@ -402,13 +442,13 @@ Look for `OK` and help listing both `install-ids` and `install-index`. Stop if e
 
 ```bash
 read -r -p "Suricata VM ID: " IDS
-echo "24f9ce47f99be23f99117a43b71a56895926377e7c5d02cda940dd3423a6ed7d  $file" | sha256sum -c - &&
+echo "d23e9c882340a95ce2aeba4c0972541bcd67acc720b83250fcd77ad8ddfb3ffd  $file" | sha256sum -c - &&
 qm agent "$IDS" ping && python3 "$file" install-ids "$CT" "$URL" "$IDS"
 ```
 
 ```bash
 read -r -p "Wazuh indexer VM ID: " INDEX
-echo "24f9ce47f99be23f99117a43b71a56895926377e7c5d02cda940dd3423a6ed7d  $file" | sha256sum -c - &&
+echo "d23e9c882340a95ce2aeba4c0972541bcd67acc720b83250fcd77ad8ddfb3ffd  $file" | sha256sum -c - &&
 qm agent "$INDEX" ping && python3 "$file" install-index "$CT" "$URL" "$INDEX"
 ```
 
@@ -429,15 +469,17 @@ Use this decision for each role independently. A rebuilt CT can have the same ID
 | Same receiver and same working sender after a server update | Check the changelog and current timestamps. Leave it running unless an update is needed. |
 | Manager API error | Check the [server helper](#server-helper) inside SOCward. None of the three commands below configure the manager. |
 
+For a switch to native HTTPS on the same host, use **Update existing sender** while the original HTTP port is reachable. If that port is already closed and the sender has no certificate stored, use the HTTPS reconnect path for that role.
+
 **Before reconnecting**, confirm the CT with `pct list` and VM IDs with `qm list`. On the node, [download and verify the installer](#download-the-sensor-installer) to set `file` in this shell. If you have disconnected, repeat the download. Never use an unverified copy left in your home directory.
 
 For example, with the IDs above, **choose one command** from the appropriate column. Replace all example values. The last column changes that role's key on the sender and in the CT. Wait for the next timer run after installation.
 
 | Role | Update existing sender | Install or reconnect |
 | --- | --- | --- |
-| Host | `python3 "$file" refresh-host` | `python3 "$file" host 230 http://192.0.2.30:8080` |
-| Suricata | `python3 "$file" refresh-ids 231` | `python3 "$file" install-ids 230 http://192.0.2.30:8080 231` |
-| Wazuh indexer | `python3 "$file" refresh-index 232` | `python3 "$file" install-index 230 http://192.0.2.30:8080 232` |
+| Host | `python3 "$file" refresh-host` | `python3 "$file" host 230 https://192.168.10.30` |
+| Suricata | `python3 "$file" refresh-ids 231` | `python3 "$file" install-ids 230 https://192.168.10.30 231` |
+| Wazuh indexer | `python3 "$file" refresh-index 232` | `python3 "$file" install-index 230 https://192.168.10.30 232` |
 
 Refresh migrates the standard `rackward-metrics` executable, configuration and systemd units to `socward-metrics`. It preserves the key, destination and index credentials. Protect `/etc/socward-metrics/previous-install` as it contains the old secrets. If both layouts exist, inspect them before continuing. Updating only the web server leaves remote senders unchanged. In Integrations choose **Update existing sender** for a verified refresh command. To stop a sender, disable its timer on that machine with `systemctl disable --now socward-metrics.timer` using its installed name.
 
@@ -450,7 +492,7 @@ systemctl is-active socward-metrics.timer
 journalctl -u socward-metrics.service --since "5 minutes ago" -n 25 --no-pager
 ```
 
-Look at the **newest** run after a minute. Expect `pve sample delivered`, `ids sample delivered` or `index sample delivered` respectively. The one-shot service normally prints `Deactivated successfully` between runs. On an older installation check `rackward-metrics.timer` and `rackward-metrics.service` until migration succeeds. For manager status, check `socward-sensor.timer` and `journalctl -u socward-sensor.service -n 20 --no-pager` inside the CT.
+Look at the **newest** run after two minutes. Confirm the final word is `https` for a native HTTPS receiver. Expect `pve sample delivered`, `ids sample delivered` or `index sample delivered` respectively. The one-shot service normally prints `Deactivated successfully` between runs. On an older installation check `rackward-metrics.timer` and `rackward-metrics.service` until migration succeeds. For manager status, check `socward-sensor.timer` and `journalctl -u socward-sensor.service -n 20 --no-pager` inside the CT.
 
 Open **Command center** or **Security**. Click a status card for details on the same page. **Reporting** means a recent measurement arrived. Check a known counter or agent as well. **No sample** means no measurement is available, even if the Proxmox API inventory works. **Stale** means a reading is no longer fresh (about three minutes). **Review** signals an error or stopped engine. Use the troubleshooting link when offered. Zero alerts and no data are different states.
 
@@ -479,7 +521,7 @@ Never paste a key, token, password, signed artifact URL or the contents of crede
 
 ### OpenWrt DNS helper
 
-This optional feature can change DNS for all clients using the router. Skip it for read-only discovery. Keep a separate restricted account, management access and router backup. Pause other edits. The helper shipped in v3.2.0 is unchanged from v3.1.1.
+This optional feature can change DNS for all clients using the router. Skip it for read-only discovery. Keep a separate restricted account, management access and router backup. Pause other edits. The helper shipped in v3.3.0 is unchanged from v3.1.1.
 
 **Already installed?** On OpenWrt run `sha256sum /usr/libexec/rpcd/socward.dns` and `ubus -v list socward.dns`. If the digest is `3a9c98d5f377664063f143386b381d760704ae01b7af7355fb609d4b6946734d` and both methods appear, skip router installation. Keep your existing account and pin. For an older file, use the update block below.
 
@@ -604,11 +646,11 @@ Use an unimportant test hostname that you control. Compare the configured resolv
 
 **OpenWrt DNS controls** · After the server update, [check the router helper separately](#openwrt-dns-helper) before blocking or unblocking domains. Keep the existing account and certificate.
 
-On Proxmox, find the existing ID with `pct list`, then use `pct enter <ID>` to work **inside that container**. No second guest is needed. From v2.10 through v3.2.0 the database stays on schema 64. A compatible sensor continues to send samples. Temperature history begins when the new app sees a fresh reading for a uniquely matched node.
+On Proxmox, find the existing ID with `pct list`, then use `pct enter <ID>` to work **inside that container**. No second guest is needed. From v2.10 through v3.3.0 the database stays on schema 64. A compatible sensor continues to send samples. Temperature history begins when the new app sees a fresh reading for a uniquely matched node.
 
 ### First upgrade from the rackward service
 
-Take a guest snapshot and allow space for two additional copies of the data. Use the [verified v3.2.0 package](#get-the-package) inside the existing guest. The previous binary-only updater cannot migrate service names. From the extracted directory run
+Take a guest snapshot and allow space for two additional copies of the data. Use the [verified v3.3.0 package](#get-the-package) inside the existing guest. The previous binary-only updater cannot migrate service names. From the extracted directory run
 
 ```bash
 sudo bash source/deploy/install.sh --binary "$PWD/socward"
@@ -677,7 +719,7 @@ The helper checks the workflow, repository, branch, successful push, artifact id
 sudo bash source/deploy/install.sh --binary "$PWD/socward"
 /usr/local/bin/socward version
 systemctl is-active socward.service
-curl -fsS http://127.0.0.1:8080/healthz
+python3 -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=5).read().decode())"
 ```
 
 The installer reuses the existing configuration and data. Keep your service overrides separate from its generated unit. A manual install does not synchronize the helper's recorded run ID. Avoid switching methods while trying to keep a particular build pinned.

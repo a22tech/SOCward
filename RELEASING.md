@@ -30,7 +30,7 @@ Continue only with the intended repository and a clean working tree.
 ```bash
 git switch main
 git pull --ff-only origin main
-NEXT=3.2.1
+NEXT=3.3.1
 git switch -c "review/v$NEXT"
 ```
 
@@ -165,3 +165,7 @@ gh run view "$RUN" --repo "$REPO" --json headSha,event,headBranch,conclusion,url
 ## If something goes wrong
 
 If the main build fails, check the failing job and resolve it in a new commit. If a successful build is faulty, warn users to pause updates, review a revert or fix on a branch and publish a new successful main push. A new run will not repair installed machines until administrators update them. For urgent recovery follow [LAB.md](LAB.md#recovery). Restore matching data and keys when a binary-only rollback is insufficient. Verify the recovered version, health and sender timestamps.
+
+## HTTPS and sender smoke tests
+
+Use a disposable systemd guest with a static private IPv4 address. Check the new unit and an older binary-only installation separately. Confirm the permission hint for a missing bind capability, an occupied port, a trial that expires and a confirmed trial. Verify root.crt from the server console. Test an existing socward-metrics unit without StateDirectory and a legacy rackward-metrics sender. Check the last delivery for each role in Your sources. A missing, stale or plaintext delivery with a configured receiver key must keep the external HTTP control disabled. Check loopback health, TLS, sender updates and persistence after a service restart. Exercise console recovery before distributing the build.

@@ -492,7 +492,7 @@ export type AccountResult = Session & { recovery_code?: string };
 
 /** The start page and the sidebar's pinned pages (internal/api/settings.go). */
 export interface UISettings {
-  https?: { state: "off" | "pending" | "on"; url?: string; fingerprint?: string; public_root?: string };
+  https?: { state: "off" | "pending" | "on"; url?: string; fingerprint?: string; public_root?: string; local_only?: boolean; blockers?: string[] };
   default_page: string;
   nav: string[] | null; // null = the app's own choice
   own_icon_first?: boolean; // Home cards: the app's own icon before the bundled one (M32)
@@ -3468,7 +3468,7 @@ export const api = {
   removeIcon: (key: string, variant: "main" | "other") =>
     call<void>("DELETE", `/api/home/icons/upload/${encodeURIComponent(key)}/${variant}`),
   settings: () => call<UISettings>("GET", "/api/settings"),
-  changeHTTPS: (https_action: "prepare" | "confirm") => call<void>("PUT", "/api/settings", { https_action }),
+  changeHTTPS: (https_action: "prepare" | "confirm" | "restrict") => call<void>("PUT", "/api/settings", { https_action }),
   saveSettings: (s: Partial<UISettings>) => call<void>("PUT", "/api/settings", s),
   services: (window: UptimeWindow) => call<ServiceList>("GET", `/api/services?window=${window}`),
   service: (id: number, window: UptimeWindow) => call<ServiceDetail>("GET", `/api/services/${id}?window=${window}`),

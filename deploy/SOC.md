@@ -2,6 +2,12 @@
 
 Start with the [installation steps](../LAB.md#helpers-and-sensors) for prerequisites and commands. See [sensor diagnostics](../LAB.md#check-sensor-delivery) for missing samples or HTTP errors.
 
+## Manage an existing sender
+
+Open **Integrations → Your sources → Sensors and data collection**. Look for the last sample time and connection. Click **Update sender** to keep an existing key. Wazuh manager is a separate API reader managed inside the container. A missing sample does not prove that the sender is new. Check the timer before provisioning a replacement.
+
+For an [HTTP to HTTPS migration](../LAB.md#local-https), keep the old port open until the next two sender cycles have completed. A v3.3 refresh of an existing protected unit with no StateDirectory installs a small systemd drop-in for certificate storage. It leaves local overrides in place. If you have configured a different StateDirectory, inspect the unit before adapting it. Verify the newest journal line ends in `sample delivered https`.
+
 ## Proxmox host measurements
 
 The host sender reads active thin-pool counters with `dmsetup status --target thin-pool`. Device-mapper names can differ from LVM names. It lists local container IDs from filenames in `/etc/pve/local/lxc` and queries the Proxmox snapshot API for each guest. Keep `ProtectSystem=strict` enabled.
@@ -53,7 +59,7 @@ To update an existing sender without rotating its key use `refresh-ids SURICATA_
 
 On both Debian or Ubuntu VMs verify that /usr/bin/python3 -c 'import cryptography' works. If missing, install python3-cryptography with apt. The sensors require synchronized clocks and reachability to SOCward's existing web port. Measurements can include internal addresses, agent names, log file names and alert metadata. Restrict access to SOCward and its data directory. The receiver accepts short, authenticated AES-GCM messages with per-VM keys. No listener is opened on either guest.
 
-Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `24f9ce47f99be23f99117a43b71a56895926377e7c5d02cda940dd3423a6ed7d`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
+Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `d23e9c882340a95ce2aeba4c0972541bcd67acc720b83250fcd77ad8ddfb3ffd`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
 
     python3 soc-sensor.py pve CT_ID SOCWARD_URL SURICATA_VM_ID WAZUH_VM_ID
 

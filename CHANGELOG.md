@@ -10,6 +10,15 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.3.0 - 2026-12-30
+
+- Settings shows local HTTPS below the installed version. If an older service cannot bind port 443, the page offers a systemd fix. Confirm HTTPS on the new address within five minutes.
+- Integrations → Your sources lists sensor connections, measurement times and setup or update links. Open the host sensor guide directly from Edit Proxmox VE. Status cards still open details in place.
+- The receiver records HTTP or HTTPS on each accepted sample. Existing measurements acquire a transport label on the next delivery. Wazuh manager uses a separate HTTPS API.
+- Updating a sender with an older protected systemd unit now adds a writable certificate directory when missing and rolls back that change on failed startup. Refresh existing senders separately after updating the server.
+- Disable external HTTP access keeps the loopback health check for updates. First verify recent HTTPS samples from each provisioned sender. External HTTP bookmarks stop redirecting after this step.
+- Database schema remains 64. No router helper replacement is required for this change.
+
 ## v3.2.0 - 2026-12-30
 
 - **Integrations → Tools and data collection** has separate [Wazuh and Suricata setup guides](LAB.md#vm-sensors). Choose Wazuh manager for agent status or indexer for findings and monitor alerts. The [Proxmox VE guide](LAB.md#proxmox-host-sensor) includes optional host measurements.

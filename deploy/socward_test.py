@@ -26,6 +26,51 @@ class TestTelemetry(unittest.TestCase):
         digest = hashlib.sha256((root / "soc-sensor.py").read_bytes()).hexdigest()
         self.assertIn(f"with {chr(96)}{digest}{chr(96)}", (root / "SOC.md").read_text(encoding="utf-8"))
 
+    def test_refresh_existing_protected_unit(self):
+        import tempfile
+        from unittest.mock import patch
+        update=sensor['update_sender']
+        for role in ('ids','index','pve'):
+            for mode in ('upgrade','existing','failure'):
+                with self.subTest(role=role,mode=mode), tempfile.TemporaryDirectory() as tmp:
+                    root=Path(tmp)
+                    conf=root/'config'/'socward-metrics'
+                    conf.mkdir(parents=True)
+                    app=root/'socward-metrics'
+                    app.write_bytes(b'old')
+                    units=root/'units'
+                    units.mkdir()
+                    unit=units/'socward-metrics.service'
+                    unit.write_text('[Service]\nProtectSystem=strict\n')
+                    drop=units/'socward-metrics.service.d'/'socward-state.conf'
+                    (conf/'key').write_bytes(b'a'*32)
+                    (conf/'target').write_text(role+'\nhttp://receiver')
+                    (conf/'index.json').write_bytes(b'private')
+                    calls=[]
+                    def run(*args):
+                        calls.append(args[1])
+                        if args[1]=='show':
+                            return b'socward-metrics' if mode=='existing' else b''
+                        if args[1]=='start' and mode=='failure':
+                            raise RuntimeError('failed start')
+                    with patch.dict(update.__globals__,CONF=conf,APP=app,UNITS=units,run=run):
+                        if mode=='failure':
+                            with self.assertRaises(RuntimeError):
+                                update(role,b'new')
+                            self.assertEqual(app.read_bytes(),b'old')
+                            self.assertFalse(drop.exists())
+                            self.assertEqual(calls[-1],'daemon-reload')
+                        else:
+                            update(role,b'new')
+                            self.assertEqual(app.read_bytes(),b'new')
+                            if mode=='upgrade':
+                                self.assertIn('StateDirectory=socward-metrics',drop.read_text())
+                                self.assertEqual(calls,['show','daemon-reload','start'])
+                            else:
+                                self.assertFalse(drop.exists())
+                    self.assertEqual((conf/'key').read_bytes(),b'a'*32)
+                    self.assertIn('ProtectSystem=strict',unit.read_text())
+
     def test_sender_migration(self):
         import tempfile, subprocess, base64
         from unittest.mock import patch
@@ -50,6 +95,8 @@ class TestTelemetry(unittest.TestCase):
                     calls=[]
                     def run(*args,**kw):
                         calls.append(args)
+                        if args[1]=='show':
+                            return b'socward-metrics'
                         if mode=='failure' and args[1:]==('start','socward-metrics.service'):
                             raise RuntimeError('delivery failed')
                     with patch.dict(update.__globals__,CONF=new,APP=app,UNITS=units,run=run), patch.object(subprocess,'run') as proc:

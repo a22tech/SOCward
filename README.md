@@ -32,15 +32,11 @@ After approval, install with --binary, verify the version, service and
 and rollback steps. If you have no host access, give me commands instead.
 ```
 
-## What's new in v3.2.0
+## What's new in v3.3.0
 
-- **Integrations → Tools and data collection** has separate [Wazuh and Suricata setup guides](LAB.md#vm-sensors). Choose Wazuh manager for agent status or indexer for findings and monitor alerts. The [Proxmox VE guide](LAB.md#proxmox-host-sensor) includes optional host measurements.
-- **Command center and Security** show the last measurement when you click a sensor. If data is missing, the card explains what to check and offers a setup link.
-- **Map** suggests an access point for Aironet ports. Choose Access point or Unmanaged switch before accepting, or describe a custom Wi-Fi model.
-- **Showcase** labels exported stats cards “Made with SOCward”.
-- The Linux executable, service, account and default paths use `socward`. [Run the full installer once](LAB.md#first-upgrade-from-the-rackward-service) to migrate a standard legacy installation with a backup.
-
-[See the changelog for earlier versions](CHANGELOG.md).
+- **Settings** shows [local HTTPS](LAB.md#local-https) below the SOCward version. Try port 443 for five minutes and confirm from the new address. Once all senders use HTTPS, you can limit HTTP to the server itself.
+- **Integrations → Your sources** shows Proxmox host measurements, Suricata, Wazuh indexer and Wazuh manager alongside inventory sources. Check the latest delivery and open **Update sender** from the same page.
+- Upgrading an existing lab? [Refresh each sender](LAB.md#update-or-reconnect-a-sender) to keep its key and repair older systemd units. [See the changelog](CHANGELOG.md).
 
 ## Live demo
 
@@ -85,8 +81,9 @@ Open **Health → Capacity advisor**, select **Wazuh** and change RAM from 8 to 
 ## Set up your own lab
 
 1. [Verify the package](LAB.md#get-the-package), then [install on Linux](LAB.md#fresh-installation), [create a Proxmox LXC](LAB.md#new-proxmox-container) or [migrate an existing Rackward service](LAB.md#first-upgrade-from-the-rackward-service). Sign in with a password to use **Command center** and **Notifications**.
-2. Follow the [home lab guide](HOME-LAB.md) to map devices, document VLANs and plan changes. Connect your sources under **Integrations**.
-3. [Set up optional helpers and sensors](LAB.md#helpers-and-sensors) for Suricata, Wazuh and Proxmox. Review the [investigation and privacy notes](deploy/SOC.md#alert-investigation) before enabling additional evidence collection.
+2. [Enable local HTTPS](LAB.md#local-https) if you use a private IPv4 address. Keep the original HTTP port reachable by older senders until migration is verified.
+3. Follow the [home lab guide](HOME-LAB.md) to map devices, document VLANs and plan changes. Connect your sources under **Integrations**.
+4. [Set up optional helpers and sensors](LAB.md#helpers-and-sensors) for Suricata, Wazuh and Proxmox. Review the [investigation and privacy notes](deploy/SOC.md#alert-investigation) before enabling additional evidence collection.
 
 **Already installed?** [Update the server](LAB.md#updating), then [check each sender](LAB.md#update-or-reconnect-a-sender) and the [OpenWrt helper](LAB.md#openwrt-dns-helper) if used. [Troubleshooting](LAB.md#troubleshooting) covers missing samples and failed updates.
 

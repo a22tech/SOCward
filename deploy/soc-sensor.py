@@ -477,11 +477,27 @@ def update_sender(kind,source,bundle=None):
         else:
             previous=APP.read_bytes()
             save(APP.with_suffix('.previous'),previous,0o700)
-            save(APP,source,0o755)
+            # Pre-HTTPS units use ProtectSystem=strict without a writable
+            # certificate directory. Keep local overrides and timer settings.
+            unit=APP.name+'.service'
+            drop=UNITS/(unit+'.d')/'socward-state.conf'
+            created_drop=False
             try:
-                run('systemctl','start',APP.name+'.service')
+                current_dirs=run('systemctl','show',unit,'--property=StateDirectory','--value').split()
+                if b'socward-metrics' not in current_dirs:
+                    if current_dirs or drop.exists() or drop.is_symlink():
+                        raise RuntimeError('Review custom StateDirectory for '+unit)
+                    drop.parent.mkdir(mode=0o755,exist_ok=True)
+                    save(drop,b'[Service]\nStateDirectory=socward-metrics\nStateDirectoryMode=0700\n',0o644)
+                    created_drop=True
+                    run('systemctl','daemon-reload')
+                save(APP,source,0o755)
+                run('systemctl','start',unit)
             except Exception:
                 save(APP,previous,0o755)
+                if created_drop:
+                    drop.unlink()
+                    run('systemctl','daemon-reload')
                 raise
         return
 
@@ -615,7 +631,7 @@ print(APP)
 
 if __name__=='__main__':
     commands={'install-ids':3,'install-index':3,'pve':4,'host':2,'refresh-ids':1,'refresh-index':1,'refresh-host':0,'setup':0,'collect':0}
-    usage=('SOCward sensor installer 3.2\n'
+    usage=('SOCward sensor installer 3.3\n'
            'Proxmox: python3 soc-sensor.py install-ids CT_ID URL IDS_VM_ID\n'
            '         python3 soc-sensor.py install-index CT_ID URL INDEX_VM_ID\n'
            'Other commands: pve CT_ID URL IDS_VM_ID INDEX_VM_ID, host CT_ID URL, refresh-host, refresh-ids VM_ID, refresh-index VM_ID, setup, collect')
