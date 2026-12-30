@@ -415,7 +415,7 @@ function guestSteps(host: string, port: number, vm: boolean): string {
       apt-get install -y -qq rsyslog >/dev/null 2>&1 || { echo 'FAILED: apt-get install rsyslog'; exit 0; }
     fi
     mkdir -p /etc/rsyslog.d
-    echo '*.info;auth,authpriv.*  @@${host}:${port}' > /etc/rsyslog.d/90-rackward.conf${
+    echo '*.info;auth,authpriv.*  @@${host}:${port}' > /etc/rsyslog.d/90-socward.conf${
       vm ? "\n    systemctl enable qemu-guest-agent >/dev/null 2>&1" : ""
     }
     systemctl restart rsyslog && echo forwarding`;
@@ -462,9 +462,9 @@ function SetupModal({ onClose }: { onClose: () => void }) {
   }, []);
   const s = data?.setup;
   // Guests can't send to "localhost": the address they need is this server's LAN address.
-  const seen = window.location.hostname || "rackward";
+  const seen = window.location.hostname || "socward";
   const local = /^(localhost|127\.|\[?::1\]?$)/.test(seen);
-  const host = local ? "RACKWARD_IP" : seen;
+  const host = local ? "SOCWARD_IP" : seen;
   // A name (not an IP) may lead to a reverse proxy or tunnel, which syslog doesn't go through.
   const named = !local && !/^(\d{1,3}(\.\d{1,3}){3}|\[?[0-9a-f]*:[0-9a-f:.]*\]?)$/i.test(seen);
   const port = s?.syslog.port || 5514;
@@ -527,7 +527,7 @@ function SetupModal({ onClose }: { onClose: () => void }) {
               </p>
               {local && (
                 <p className="warn-text small">
-                  You opened SOCward as {seen}, which your devices can't reach: replace RACKWARD_IP below with this server's
+                  You opened SOCward as {seen}, which your devices can't reach: replace SOCWARD_IP below with this server's
                   address on your network.
                 </p>
               )}
@@ -548,7 +548,7 @@ function SetupModal({ onClose }: { onClose: () => void }) {
                 <Snippet
                   title="Any Linux server or VM (rsyslog)"
                   code={`sudo apt install -y rsyslog
-echo '*.info;auth,authpriv.*  @@${addr}' | sudo tee /etc/rsyslog.d/90-rackward.conf
+echo '*.info;auth,authpriv.*  @@${addr}' | sudo tee /etc/rsyslog.d/90-socward.conf
 sudo systemctl restart rsyslog
 logger -p user.notice "hello from $(hostname)"`}
                 >
@@ -569,9 +569,9 @@ logger -p user.notice "hello from $(hostname)"`}
                 <>
                   <Snippet
                     title="Read the journal through the API (no change on the node)"
-                    code={`pveum role add RackwardLogs -privs "Sys.Syslog"
-pveum acl modify / --users rackward@pve --roles RackwardLogs
-pveum acl modify / --tokens 'rackward@pve!rackward' --roles RackwardLogs`}
+                    code={`pveum role add SOCwardLogs -privs "Sys.Syslog"
+pveum acl modify / --users socward@pve --roles SOCwardLogs
+pveum acl modify / --tokens 'socward@pve!socward' --roles SOCwardLogs`}
                   >
                     <p className="muted small">
                       One extra read-only privilege on the token SOCward already uses (change the user and token names to
@@ -598,7 +598,7 @@ pveum acl modify / --tokens 'rackward@pve!rackward' --roles RackwardLogs`}
                     </p>
                   </Snippet>
                   <Snippet title="Or one host by hand, like any Linux machine" code={`sudo apt install -y rsyslog
-echo '*.info;auth,authpriv.*  @@${addr}' | sudo tee /etc/rsyslog.d/90-rackward.conf
+echo '*.info;auth,authpriv.*  @@${addr}' | sudo tee /etc/rsyslog.d/90-socward.conf
 sudo systemctl restart rsyslog`}>
                     <p className="muted small">
                       Needs root: run it as root or with <span className="mono">sudo</span>, as shown. Already root, or no{" "}
@@ -639,11 +639,11 @@ uci commit system && /etc/init.d/log restart`}
               {tab === "routeros" && (
                 <Snippet
                   title="RouterOS (terminal)"
-                  code={`/system logging action add name=rackward target=remote remote=${host} remote-port=${port}
-/system logging add topics=info action=rackward
-/system logging add topics=warning action=rackward
-/system logging add topics=error action=rackward
-/system logging add topics=account action=rackward`}
+                  code={`/system logging action add name=socward target=remote remote=${host} remote-port=${port}
+/system logging add topics=info action=socward
+/system logging add topics=warning action=socward
+/system logging add topics=error action=socward
+/system logging add topics=account action=socward`}
                 >
                   <p className="muted small">Use an IP address for remote= if the name doesn't resolve on the router.</p>
                 </Snippet>

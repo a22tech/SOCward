@@ -1,5 +1,7 @@
 # Setup guide — connecting SOCward to your network
 
+For existing integrations, keep your current external account names, ACLs and secret references. Examples below use `socward` for new accounts.
+
 SOCward discovers your network **automatically**. You never list devices or cables.
 You give it **one entry per source** (a controller, hypervisor, switch or NAS) with an
 address and **read-only** credentials, and it finds every device, port, cable, VM and
@@ -157,15 +159,15 @@ done
 - Secrets never go in `config.yaml` directly. The config references environment variables
   with `${VAR}`, and the values live in an env file only you can read:
   ```sh
-  install -m 600 /dev/null rackward.env        # then add lines like:
-  # RACKWARD_PROXMOX_TOKEN_SECRET=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-  set -a; . ./rackward.env; set +a             # load for a test run
+  install -m 600 /dev/null socward.env        # then add lines like:
+  # SOCWARD_PROXMOX_TOKEN_SECRET=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+  set -a; . ./socward.env; set +a             # load for a test run
   ```
-  Installed with `deploy/install.sh` (README, "Install"), that file is `/etc/rackward/rackward.env`
-  (root:rackward, mode 0640) and the systemd unit loads it with `EnvironmentFile=`; the config is
-  `/etc/rackward/config.yaml`. `install.sh --env FILE` appends a file's `RACKWARD_*` lines to it.
+  Installed with `deploy/install.sh` (README, "Install"), that file is `/etc/socward/socward.env`
+  (root:socward, mode 0640) and the systemd unit loads it with `EnvironmentFile=`; the config is
+  `/etc/socward/config.yaml`. `install.sh --env FILE` appends a file's `SOCWARD_*` lines to it.
   Check a config the way the service reads it with
-  `sudo -u rackward sh -c 'set -a; . /etc/rackward/rackward.env; rackward check-config -ready -config /etc/rackward/config.yaml'`.
+  `sudo -u socward sh -c 'set -a; . /etc/socward/socward.env; socward check-config -ready -config /etc/socward/config.yaml'`.
 - Format: `NAME=value`, no spaces around `=`, no quotes needed.
 - In `config.yaml`, a `${VAR}` inside inline `{ … }` YAML must be quoted: `password: "${VAR}"`.
 
@@ -178,7 +180,7 @@ Put anything containing `!` in **single quotes**: inside double quotes, interact
 treats `!` as history expansion.
 
 ### The security model
-- Every source gets a **dedicated, read-only** identity named `rackward`, never your admin login.
+- Every source gets a **dedicated, read-only** identity named `socward`, never your admin login.
 - "The login works" proves nothing about permissions. Every section below includes a step
   that proves the account **cannot** do admin things.
 - **A stored password or key goes only to the server you entered it for.** Change a source's, media app's or widget's
@@ -196,14 +198,14 @@ decision 0009). Pick one:
   right away: whoever opens the page first sets it. Change it later on the **Account** page.
   **Save the recovery code** shown after you create the account (or make one on the Account page): with it,
   *Forgot your password?* on the sign-in page sets a new password. It works once, and you get a new one. Without a
-  code: on the SOCward host run `rackward reset-login`, restart SOCward, and create the account again (sources,
+  code: on the SOCward host run `socward reset-login`, restart SOCward, and create the account again (sources,
   alerts and settings are kept). To set the password in the config instead (user `admin`), store only its bcrypt
   hash. You can still change it on the Account page; that change applies until you put a different hash in the
   config (`reset-login` removes it too).
   ```sh
-  ./rackward hash-password                      # prompts twice, prints $2a$10$…
-  # rackward.env — single quotes: the hash contains '$'
-  # RACKWARD_SERVER_ADMIN_PASSWORD_HASH='$2a$10$…'
+  ./socward hash-password                      # prompts twice, prints $2a$10$…
+  # socward.env — single quotes: the hash contains '$'
+  # SOCWARD_SERVER_ADMIN_PASSWORD_HASH='$2a$10$…'
   ```
   A login lasts `server.session_ttl` (7 days), across restarts and updates. Logging out ends it, and changing the
   password ends every other browser's.
@@ -217,7 +219,7 @@ decision 0009). Pick one:
   header so clients can't set it themselves.
 - **`none`**: no login, logged as a warning at start-up. Use it only when something else
   already protects the port, e.g. `listen: 127.0.0.1:8080` behind an SSH tunnel.
-  Without a login SOCward answers only to an IP address, a local name (`nas`, `rackward.lan`, `….local`,
+  Without a login SOCward answers only to an IP address, a local name (`nas`, `socward.lan`, `….local`,
   `….home.arpa`, `….internal`) and the name in `base_url`. That keeps a website you visit from reading your
   network through your browser. Opened under another name it says so: add that name to `server.allowed_hosts`.
 
@@ -244,18 +246,18 @@ last scrub, vdev errors), `/storage` (usage, active), `/tasks?typefilter=vzdump`
 ### Create read-only access
 On any cluster node, as root:
 ```sh
-pveum user add rackward@pve --comment "SOCward read-only"
-pveum acl modify / --users rackward@pve --roles PVEAuditor
+pveum user add socward@pve --comment "SOCward read-only"
+pveum acl modify / --users socward@pve --roles PVEAuditor
 # Privilege-separated token: gets only what its own ACL grants (∩ the user's privileges)
-pveum user token add rackward@pve rackward --privsep 1
-pveum acl modify / --tokens 'rackward@pve!rackward' --roles PVEAuditor
+pveum user token add socward@pve socward --privsep 1
+pveum acl modify / --tokens 'socward@pve!socward' --roles PVEAuditor
 ```
-Copy the printed secret (a UUID; it's shown **once**) to `RACKWARD_PROXMOX_TOKEN_SECRET`.
+Copy the printed secret (a UUID; it's shown **once**) to `SOCWARD_PROXMOX_TOKEN_SECRET`.
 
 ### Verify
 ```sh
 umask 077
-printf 'Authorization: PVEAPIToken=rackward@pve!rackward=%s\n' "$RACKWARD_PROXMOX_TOKEN_SECRET" > /tmp/pve.h
+printf 'Authorization: PVEAPIToken=socward@pve!socward=%s\n' "$SOCWARD_PROXMOX_TOKEN_SECRET" > /tmp/pve.h
 P=https://10.0.0.10:8006/api2/json
 curl -sk -H @/tmp/pve.h $P/version                       # 200 + version → token works
 curl -sk -H @/tmp/pve.h $P/access/permissions             # what the token may do (see below)
@@ -288,8 +290,8 @@ collectors:
     - name: pve-01
       enabled: true
       url: "https://10.0.0.10:8006"
-      token_id: "rackward@pve!rackward"
-      token_secret: ${RACKWARD_PROXMOX_TOKEN_SECRET}
+      token_id: "socward@pve!socward"
+      token_secret: ${SOCWARD_PROXMOX_TOKEN_SECRET}
       insecure: true            # Proxmox's default self-signed certificate
 ```
 One entry covers a whole cluster.
@@ -375,16 +377,16 @@ Only account doesn't get them, and the config history (§14f) masks any it finds
 
 ### Create read-only access
 UniFi OS console → *Admins & Users → Add Admin*:
-- **Restrict to local access only**, username `rackward`, strong password
+- **Restrict to local access only**, username `socward`, strong password
 - Network role: **View Only** (no access to other apps is needed)
 - MFA **off** for this account (API logins can't answer MFA)
 
-Copy the password to `RACKWARD_UNIFI_PASSWORD`.
+Copy the password to `SOCWARD_UNIFI_PASSWORD`.
 
 ### Verify
 ```sh
 B=https://10.0.0.1
-umask 077; printf '{"username":"rackward","password":"%s"}' "$RACKWARD_UNIFI_PASSWORD" > /tmp/u.json
+umask 077; printf '{"username":"socward","password":"%s"}' "$SOCWARD_UNIFI_PASSWORD" > /tmp/u.json
 curl -sk -c /tmp/uc -H 'content-type: application/json' -d @/tmp/u.json $B/api/auth/login -o /dev/null -w '%{http_code}\n'   # 200
 curl -sk -b /tmp/uc $B/proxy/network/api/self | grep -o '"is_super":[a-z]*'              # "is_super":false
 curl -sk -b /tmp/uc $B/proxy/network/api/stat/admin -o /dev/null -w '%{http_code}\n'     # 403 (admin-only)
@@ -417,8 +419,8 @@ collectors:
       url: "https://10.0.0.1"
       flavor: unifi-os          # unifi-os | controller
       site: default
-      username: rackward
-      password: ${RACKWARD_UNIFI_PASSWORD}
+      username: socward
+      password: ${SOCWARD_UNIFI_PASSWORD}
       insecure: true
 ```
 One entry covers every UniFi device that console manages.
@@ -481,24 +483,24 @@ switch's config, and RouterOS's L2 setup must be rebuilt correctly to keep hardw
 
 ### Create read-only access
 ```routeros
-/user group add name=rackward-ro policy=read,api,rest-api
-/user add name=rackward group=rackward-ro password=<strong> address=10.0.0.5/32
+/user group add name=socward-ro policy=read,api,rest-api
+/user add name=socward group=socward-ro password=<strong> address=10.0.0.5/32
 
 # HTTPS for REST (self-signed; use insecure: true, or ca_file with the exported CA)
-/certificate add name=rackward-ca common-name=rackward-ca key-usage=key-cert-sign,crl-sign
-/certificate sign rackward-ca
+/certificate add name=socward-ca common-name=socward-ca key-usage=key-cert-sign,crl-sign
+/certificate sign socward-ca
 /certificate add name=rest common-name=10.0.0.2 subject-alt-name=IP:10.0.0.2
-/certificate sign rest ca=rackward-ca
+/certificate sign rest ca=socward-ca
 /ip service set www-ssl certificate=rest disabled=no address=10.0.0.5/32
 
 # LLDP on every port
 /ip neighbor discovery-settings set discover-interface-list=all protocol=cdp,lldp,mndp
 ```
-Copy the password to `RACKWARD_MIKROTIK_PASSWORD`.
+Copy the password to `SOCWARD_MIKROTIK_PASSWORD`.
 
 ### Verify
 ```sh
-umask 077; printf 'machine 10.0.0.2 login rackward password %s\n' "$RACKWARD_MIKROTIK_PASSWORD" > /tmp/mt.netrc
+umask 077; printf 'machine 10.0.0.2 login socward password %s\n' "$SOCWARD_MIKROTIK_PASSWORD" > /tmp/mt.netrc
 R=https://10.0.0.2/rest; C="curl -sk --netrc-file /tmp/mt.netrc"
 $C $R/system/routerboard        # model + serial
 $C $R/interface                 # ports
@@ -528,9 +530,9 @@ collectors:
     - name: sw-core-01
       enabled: true
       url: "https://10.0.0.2"
-      username: rackward
-      password: ${RACKWARD_MIKROTIK_PASSWORD}
-      insecure: true            # or ca_file: /etc/rackward/mikrotik-ca.pem
+      username: socward
+      password: ${SOCWARD_MIKROTIK_PASSWORD}
+      insecure: true            # or ca_file: /etc/socward/mikrotik-ca.pem
 ```
 
 **VLANs (M16):** a bridge port's untagged VLAN is its `pvid` (none with `frame-types=admit-only-vlan-tagged`); its
@@ -588,13 +590,13 @@ SwitchOS ships with a **blank admin password**. Check yours:
 curl -s -o /dev/null -w '%{http_code}\n' --digest -u 'admin:' http://10.0.0.2/link.b   # 401 = good, 200 = BLANK
 ```
 In the web UI, **System** tab:
-- set a strong password, then copy it to `RACKWARD_SWOS_PASSWORD`
+- set a strong password, then copy it to `SOCWARD_SWOS_PASSWORD`
 - **Allow From**: one address or network that holds both the SOCward host and your admin workstation (leave
   yours out and you lock yourself out). Plain HTTP is the only option, so this is the main protection.
 
 ### Verify
 ```sh
-umask 077; printf 'machine 10.0.0.2 login admin password %s\n' "$RACKWARD_SWOS_PASSWORD" > /tmp/sw.netrc
+umask 077; printf 'machine 10.0.0.2 login admin password %s\n' "$SOCWARD_SWOS_PASSWORD" > /tmp/sw.netrc
 C="curl -s --digest --netrc-file /tmp/sw.netrc"
 $C http://10.0.0.2/sys.b      | head -c 200; echo    # model, serial, version
 $C http://10.0.0.2/link.b     | head -c 200; echo    # ports
@@ -619,7 +621,7 @@ collectors:
       enabled: true
       url: "http://10.0.0.2"
       username: admin
-      password: ${RACKWARD_SWOS_PASSWORD}
+      password: ${SOCWARD_SWOS_PASSWORD}
 ```
 SOCward logs a warning at startup that SwitchOS is plain HTTP. That's expected.
 For a dual-boot switch, keep a `mikrotik` *and* a `swos` entry and enable the one matching
@@ -665,9 +667,9 @@ the settings, never the secrets), so they're never kept, stored or logged.
 ### Create read-only access
 On the router as root (SSH), once:
 ```sh
-cat > /usr/share/rpcd/acl.d/rackward.json <<'ACL'
+cat > /usr/share/rpcd/acl.d/socward.json <<'ACL'
 {
-  "rackward-read": {
+  "socward-read": {
     "description": "SOCward: read-only",
     "read": {
       "ubus": {
@@ -687,9 +689,9 @@ cat > /usr/share/rpcd/acl.d/rackward.json <<'ACL'
 }
 ACL
 uci add rpcd login
-uci set rpcd.@login[-1].username='rackward'
+uci set rpcd.@login[-1].username='socward'
 uci set rpcd.@login[-1].password="$(uhttpd -m 'a-long-password')"
-uci add_list rpcd.@login[-1].read='rackward-read'
+uci add_list rpcd.@login[-1].read='socward-read'
 uci commit rpcd
 /etc/init.d/rpcd restart
 ```
@@ -702,9 +704,9 @@ If SOCward reaches the router from its **WAN side** (a router VM, or SOCward on 
 firewall drops it by default. Allow only the SOCward host to the web port:
 ```sh
 uci add firewall rule
-uci set firewall.@rule[-1].name='rackward-read'
+uci set firewall.@rule[-1].name='socward-read'
 uci set firewall.@rule[-1].src='wan'
-uci set firewall.@rule[-1].src_ip='<rackward-ip>'
+uci set firewall.@rule[-1].src_ip='<socward-ip>'
 uci set firewall.@rule[-1].proto='tcp'
 uci set firewall.@rule[-1].dest_port='80 443'
 uci set firewall.@rule[-1].target='ACCEPT'
@@ -715,7 +717,7 @@ service firewall restart
 ### Verify
 ```sh
 R=http://10.0.0.1/ubus
-SID=$(curl -s $R -d '{"jsonrpc":"2.0","id":1,"method":"call","params":["00000000000000000000000000000000","session","login",{"username":"rackward","password":"a-long-password"}]}' \
+SID=$(curl -s $R -d '{"jsonrpc":"2.0","id":1,"method":"call","params":["00000000000000000000000000000000","session","login",{"username":"socward","password":"a-long-password"}]}' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"][1]["ubus_rpc_session"])')
 curl -s $R -d '{"jsonrpc":"2.0","id":1,"method":"call","params":["'$SID'","system","board",{}]}'
 ```
@@ -733,8 +735,8 @@ collectors:
     - name: openwrt
       enabled: true
       url: "http://10.0.0.1"          # https:// with luci-ssl; then insecure: true for its self-signed certificate
-      username: rackward
-      password: ${RACKWARD_OPENWRT_PASSWORD}
+      username: socward
+      password: ${SOCWARD_OPENWRT_PASSWORD}
 ```
 **In the app:** Sources → **OpenWrt** → address, user, password, **Test**, **Save**.
 
@@ -772,17 +774,17 @@ releases have no API for them), WireGuard (`wireguard/service/show`) and OpenVPN
 change through POST, which the shared HTTP client refuses before it leaves the process.
 
 ### Create read-only access
-1. *System › Access › Groups › Add*: name `rackward`. Assigned privileges, only: **Dashboard (all)**, **Status:
+1. *System › Access › Groups › Add*: name `socward`. Assigned privileges, only: **Dashboard (all)**, **Status:
    Interfaces**, **Status: Gateways**, **Interfaces: Other Types: VLAN**, **Diagnostics: ARP Table**, **Status: DHCP
    leases** (or *Services: Dnsmasq DNS/DHCP* / *Kea DHCP: Leases*, whichever serves DHCP), **Firewall: NAT: Port
    Forward**, **VPN: WireGuard**, **Status: OpenVPN**.
-2. *System › Access › Users › Add*: `rackward`, a long random password, member of `rackward` only.
+2. *System › Access › Users › Add*: `socward`, a long random password, member of `socward` only.
 3. Edit the user › *API keys* › **+**: a file with the key and secret downloads (shown once). Put them in
-   `RACKWARD_OPNSENSE_KEY` / `RACKWARD_OPNSENSE_SECRET`.
+   `SOCWARD_OPNSENSE_KEY` / `SOCWARD_OPNSENSE_SECRET`.
 
 ### Verify
 ```sh
-curl -sk -u "$RACKWARD_OPNSENSE_KEY:$RACKWARD_OPNSENSE_SECRET" https://10.0.0.1/api/routes/gateway/status
+curl -sk -u "$SOCWARD_OPNSENSE_KEY:$SOCWARD_OPNSENSE_SECRET" https://10.0.0.1/api/routes/gateway/status
 ```
 **Read-only proof:** the user's group holds only the pages above; a page outside them answers 403. A part SOCward
 can't read is listed on the source with the privilege it needs (*"forwards: not allowed (give the user Firewall:
@@ -795,8 +797,8 @@ collectors:
     - name: opnsense
       enabled: true
       url: "https://10.0.0.1"
-      api_key: ${RACKWARD_OPNSENSE_KEY}
-      api_secret: ${RACKWARD_OPNSENSE_SECRET}
+      api_key: ${SOCWARD_OPNSENSE_KEY}
+      api_secret: ${SOCWARD_OPNSENSE_SECRET}
       insecure: true                  # the default self-signed certificate
 ```
 **In the app:** Sources → **OPNsense** → address, key, secret, **Test**, **Save**.
@@ -826,16 +828,16 @@ and OpenVPN servers with their clients.
    (`pkg-static add <release URL for your version>`; **install it again after every pfSense upgrade**, which removes
    it), then *System ›
    REST API › Settings*: enabled, authentication methods include **API Key**.
-2. *System › User Manager › Add*: `rackward`, a long random password. Privileges, only these `-get` ones:
+2. *System › User Manager › Add*: `socward`, a long random password. Privileges, only these `-get` ones:
    `api-v2-system-version-get`, `api-v2-system-hostname-get`, `api-v2-status-interfaces-get`,
    `api-v2-interface-vlans-get`, `api-v2-status-gateways-get`, `api-v2-diagnostics-arp_table-get`,
    `api-v2-status-dhcp_server-leases-get`, `api-v2-firewall-nat-port_forwards-get`,
    `api-v2-vpn-wireguard-peers-get`, `api-v2-status-openvpn-servers-get`. No WebCfg pages.
-3. *System › REST API › Keys › Add* for `rackward`; copy the key (shown once) to `RACKWARD_PFSENSE_KEY`.
+3. *System › REST API › Keys › Add* for `socward`; copy the key (shown once) to `SOCWARD_PFSENSE_KEY`.
 
 ### Verify
 ```sh
-curl -sk -H "X-API-Key: $RACKWARD_PFSENSE_KEY" https://10.0.0.1/api/v2/status/gateways
+curl -sk -H "X-API-Key: $SOCWARD_PFSENSE_KEY" https://10.0.0.1/api/v2/status/gateways
 ```
 **Read-only proof:** every privilege above is a `-get` one, so the key can read those endpoints and nothing else
 (a POST answers 403).
@@ -847,7 +849,7 @@ collectors:
     - name: pfsense
       enabled: true
       url: "https://10.0.0.1"
-      api_key: ${RACKWARD_PFSENSE_KEY}
+      api_key: ${SOCWARD_PFSENSE_KEY}
       insecure: true
 ```
 **In the app:** Sources → **pfSense** → address and key, **Test**, **Save**.
@@ -882,7 +884,7 @@ The server itself merges with the guest or device that has the address in its UR
 ### Pi-hole (v6)
 Pi-hole 5 isn't supported (no REST API): update first. Pi-hole has no read-only login. Create an **app password**:
 *Settings › Web interface / API* (expert mode) › **Configure app password** › copy it (shown once) to
-`RACKWARD_PIHOLE_PASSWORD`. SOCward logs in once (`POST /api/auth`, the only non-GET request it sends), keeps the
+`SOCWARD_PIHOLE_PASSWORD`. SOCward logs in once (`POST /api/auth`, the only non-GET request it sends), keeps the
 session, and otherwise sends GET requests only: `/api/info/version`, `/api/info/host`, `/api/config/dns`,
 `/api/config/dhcp`, `/api/dhcp/leases`, `/api/dns/blocking`. A Pi-hole without a password needs none.
 ```sh
@@ -891,38 +893,38 @@ curl -s -X POST http://10.0.0.5/api/auth -d '{"password":"<app password>"}'    #
 
 ### AdGuard Home
 AdGuard Home has no read-only user. Use its login, or add a second user to `users:` in `AdGuardHome.yaml` (a bcrypt
-password: `htpasswd -B -n -b rackward '<password>'`). Stop AdGuard Home before editing (it overwrites the file
+password: `htpasswd -B -n -b socward '<password>'`). Stop AdGuard Home before editing (it overwrites the file
 while running), then start it. SOCward sends GET requests only (every change
 in AdGuard's API is a POST): `/control/status`, `/control/dns_info`, `/control/rewrite/list`, `/control/dhcp/status`,
 `/control/clients`. If its web UI answers but its DNS server isn't running, the server shows *degraded*.
 ```sh
-curl -s -u rackward:'<password>' http://10.0.0.6:3000/control/status
+curl -s -u socward:'<password>' http://10.0.0.6:3000/control/status
 ```
 
 ### Technitium DNS Server
-1. *Administration › Groups › Add* `rackward`, then *Administration › Permissions*: give it **View** only on
+1. *Administration › Groups › Add* `socward`, then *Administration › Permissions*: give it **View** only on
    Dashboard, Zones, Settings and DHCP Server. Zones also have their own permissions: View there too.
-2. *Administration › Users › Add* `rackward` (a long random password), member of that group only.
-3. *Administration › Sessions › Create Token* for `rackward`; copy it (shown once) to `RACKWARD_TECHNITIUM_TOKEN`.
+2. *Administration › Users › Add* `socward` (a long random password), member of that group only.
+3. *Administration › Sessions › Create Token* for `socward`; copy it (shown once) to `SOCWARD_TECHNITIUM_TOKEN`.
 
 The group can only view, so Technitium refuses any change. SOCward sends GET requests only: settings, the zone
 list, the records of your own primary zones (not reverse or built-in ones; up to 20), DHCP scopes and leases. The
 token goes in the query string, as Technitium's API expects; SOCward never logs a URL.
 ```sh
-curl -s "http://10.0.0.7:5380/api/settings/get?token=$RACKWARD_TECHNITIUM_TOKEN" | head -c 200
+curl -s "http://10.0.0.7:5380/api/settings/get?token=$SOCWARD_TECHNITIUM_TOKEN" | head -c 200
 ```
 
 ### Kea (DHCPv4)
 SOCward reads Kea through its **Control Agent** (`kea-ctrl-agent`). Make it listen where SOCward can reach it
 (`http-host` in `kea-ctrl-agent.conf`; 127.0.0.1 by default), firewall its port (8000) to the SOCward host, and
-turn on basic auth (`"authentication": {"type": "basic", "clients": [{"user": "rackward", "password": "…"}]}`).
+turn on basic auth (`"authentication": {"type": "basic", "clients": [{"user": "socward", "password": "…"}]}`).
 For leases, load the `lease_cmds` hook in `kea-dhcp4.conf` (`libdhcp_lease_cmds.so`); without it SOCward reads
 subnets, pools and reservations only and says so. Every command is a POST; SOCward sends only `config-get` and
 `lease4-get-all`, refuses any other before it's sent, and keeps only subnets, pools and reservations from the
 config (the lease database's password in it is dropped as it arrives). If the agent answers but `kea-dhcp4`
 doesn't, the server shows *degraded* (one alert).
 ```sh
-curl -s -u rackward:'<password>' -H 'Content-Type: application/json' \
+curl -s -u socward:'<password>' -H 'Content-Type: application/json' \
   -d '{"command":"config-get","service":["dhcp4"]}' http://10.0.0.8:8000/ | head -c 200
 ```
 
@@ -933,24 +935,24 @@ collectors:
     - name: pihole
       enabled: true
       url: "http://10.0.0.5"
-      password: ${RACKWARD_PIHOLE_PASSWORD}     # an app password; omit if it has none
+      password: ${SOCWARD_PIHOLE_PASSWORD}     # an app password; omit if it has none
   adguard:
     - name: adguard
       enabled: true
       url: "http://10.0.0.6:3000"
-      username: rackward
-      password: ${RACKWARD_ADGUARD_PASSWORD}
+      username: socward
+      password: ${SOCWARD_ADGUARD_PASSWORD}
   technitium:
     - name: technitium
       enabled: true
       url: "http://10.0.0.7:5380"
-      token: ${RACKWARD_TECHNITIUM_TOKEN}
+      token: ${SOCWARD_TECHNITIUM_TOKEN}
   kea:
     - name: kea
       enabled: true
       url: "http://10.0.0.8:8000"               # the Control Agent
-      username: rackward                        # only with basic auth on
-      password: ${RACKWARD_KEA_PASSWORD}
+      username: socward                        # only with basic auth on
+      password: ${SOCWARD_KEA_PASSWORD}
 ```
 **In the app:** Sources → **Pi-hole** / **AdGuard Home** / **Technitium DNS** / **Kea DHCP**, **Test**, **Save**.
 
@@ -974,7 +976,7 @@ settings* right, which can also change them.
 ### Create read-only access
 1. *Home Network › Network › Network Settings*: tick **Allow access for applications** (TR-064). For the internet
    connection's state also tick **Transmit status information over UPnP**. *Apply*.
-2. *System › FRITZ!Box Users › Add User*: `rackward`, a long random password. Under the rights, **untick
+2. *System › FRITZ!Box Users › Add User*: `socward`, a long random password. Under the rights, **untick
    everything** (internet access, FRITZ!Box settings, voice messages and call list, Smart Home, NAS). *Apply*;
    the box may ask you to confirm on a phone or with a button.
 
@@ -983,15 +985,15 @@ settings* right, which can also change them.
 # The description: no login. It names every service and its control URL.
 curl -s http://10.0.0.1:49000/tr64desc.xml | grep -A3 'service:Hosts:1'
 
-# The number of devices, as the rackward user (its control URL from the line above):
-curl -s --anyauth -u "rackward:$RACKWARD_FRITZBOX_PASSWORD" http://10.0.0.1:49000/upnp/control/hosts \
+# The number of devices, as the socward user (its control URL from the line above):
+curl -s --anyauth -u "socward:$SOCWARD_FRITZBOX_PASSWORD" http://10.0.0.1:49000/upnp/control/hosts \
   -H 'Content-Type: text/xml; charset="utf-8"' \
   -H 'SOAPACTION: "urn:dslforum-org:service:Hosts:1#GetHostNumberOfEntries"' \
   -d '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetHostNumberOfEntries xmlns:u="urn:dslforum-org:service:Hosts:1"/></s:Body></s:Envelope>'
 ```
 **Read-only proof:** ask for something that needs the settings right, like the box's own details:
 ```sh
-curl -s --anyauth -u "rackward:$RACKWARD_FRITZBOX_PASSWORD" http://10.0.0.1:49000/upnp/control/deviceinfo \
+curl -s --anyauth -u "socward:$SOCWARD_FRITZBOX_PASSWORD" http://10.0.0.1:49000/upnp/control/deviceinfo \
   -H 'Content-Type: text/xml; charset="utf-8"' \
   -H 'SOAPACTION: "urn:dslforum-org:service:DeviceInfo:1#GetInfo"' \
   -d '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetInfo xmlns:u="urn:dslforum-org:service:DeviceInfo:1"/></s:Body></s:Envelope>'
@@ -1007,8 +1009,8 @@ collectors:
     - name: fritzbox
       enabled: true
       url: "http://10.0.0.1"          # TR-064's port 49000 is used by itself
-      username: rackward
-      password: ${RACKWARD_FRITZBOX_PASSWORD}
+      username: socward
+      password: ${SOCWARD_FRITZBOX_PASSWORD}
 ```
 With `https://` SOCward uses port 49443 and the box's self-signed certificate: add `insecure: true`.
 
@@ -1039,8 +1041,8 @@ temperature alerts.
 A pool's size, used and free space are the ones on TrueNAS's own *Storage* page (usable space, without parity).
 
 ### Create read-only access
-*Credentials → Users → Add*: username `rackward`, role **Read-only Administrator**, no shell.
-Then *API Keys → Add*, bound to `rackward`. Copy the key to `RACKWARD_TRUENAS_API_KEY`.
+*Credentials → Users → Add*: username `socward`, role **Read-only Administrator**, no shell.
+Then *API Keys → Add*, bound to `socward`. Copy the key to `SOCWARD_TRUENAS_API_KEY`.
 
 > ⚠️ Only ever use the key over **https**. TrueNAS revokes an API key sent over plain http.
 
@@ -1083,7 +1085,7 @@ def call(i, method, *params):
     while True:
         msg = frame()
         if msg.get("id") == i: return msg.get("result"), msg.get("error")
-print("login:", call(1, "auth.login_with_api_key", os.environ["RACKWARD_TRUENAS_API_KEY"])[0])
+print("login:", call(1, "auth.login_with_api_key", os.environ["SOCWARD_TRUENAS_API_KEY"])[0])
 me, _ = call(2, "auth.me")
 roles = me["privilege"]["roles"]; roles = roles.get("$set", roles) if isinstance(roles, dict) else roles
 print("user:", me["pw_name"], "| non-read roles:", [r for r in roles if not (r.endswith("_READ") or r == "READONLY_ADMIN")] or "none ✓")
@@ -1098,7 +1100,7 @@ collectors:
     - name: nas-01
       enabled: true
       url: "https://10.0.0.20"
-      api_key: ${RACKWARD_TRUENAS_API_KEY}
+      api_key: ${SOCWARD_TRUENAS_API_KEY}
       api: jsonrpc
       insecure: true
 ```
@@ -1145,12 +1147,12 @@ Unraid reports no size per share). It sends only GraphQL **queries** (no mutatio
 is a POST because GraphQL is, and any document other than a query is refused inside SOCward before it's sent.
 
 ### Create read-only access
-*Settings › Management Access › API Keys › Create*: name `rackward`, role **Viewer** ("read-only access to all
-resources"), no extra permissions. Copy the key to `RACKWARD_UNRAID_API_KEY`.
+*Settings › Management Access › API Keys › Create*: name `socward`, role **Viewer** ("read-only access to all
+resources"), no extra permissions. Copy the key to `SOCWARD_UNRAID_API_KEY`.
 
 ### Verify
 ```sh
-curl -sk https://10.0.0.21/graphql -H "x-api-key: $RACKWARD_UNRAID_API_KEY" -H 'Content-Type: application/json' \
+curl -sk https://10.0.0.21/graphql -H "x-api-key: $SOCWARD_UNRAID_API_KEY" -H 'Content-Type: application/json' \
   -d '{"query":"query { me { name roles } info { os { hostname } versions { core { unraid } } } }"}'
 ```
 **Read-only proof:** `"roles":["VIEWER"]`. SOCward checks this once and logs a warning if the key has another role.
@@ -1162,7 +1164,7 @@ collectors:
     - name: tower
       enabled: true
       url: "https://10.0.0.21"
-      api_key: ${RACKWARD_UNRAID_API_KEY}
+      api_key: ${SOCWARD_UNRAID_API_KEY}
       insecure: true            # Unraid's self-signed certificate; or use its myunraid.net name, or http:// on the LAN
 ```
 **In the app:** Sources → **Unraid** → address + API key, **Test**, **Save**.
@@ -1196,7 +1198,7 @@ inside SOCward before it's sent.
 ### Create access
 DSM has **no read-only administrator**: disks, pools and volumes (`SYNO.Storage.CGI.Storage`) answer only a
 user in the *administrators* group. Make a dedicated user that can't do anything else:
-1. *Control Panel › User & Group › Create*: name `rackward`, a long random password.
+1. *Control Panel › User & Group › Create*: name `socward`, a long random password.
 2. *User Groups*: **administrators** (without it SOCward reads the system, NICs, packages and what else DSM
    allows, and lists the rest as "not read").
 3. *Assign shared folders permissions*: **No access** on every folder.
@@ -1204,14 +1206,14 @@ user in the *administrators* group. Make a dedicated user that can't do anything
 5. If 2-step verification is enforced (*Control Panel › Security › Account*), exempt this user; SOCward can't
    answer a one-time code.
 
-Put the password in `RACKWARD_SYNOLOGY_PASSWORD`.
+Put the password in `SOCWARD_SYNOLOGY_PASSWORD`.
 
 ### Verify
 ```sh
 NAS=https://10.0.0.22:5001
 curl -sk "$NAS/webapi/query.cgi?api=SYNO.API.Info&version=1&method=query&query=SYNO.API.Auth,SYNO.Storage.CGI.Storage"
-SID=$(curl -sk "$NAS/webapi/entry.cgi" -d api=SYNO.API.Auth -d version=6 -d method=login -d account=rackward \
-  --data-urlencode "passwd=$RACKWARD_SYNOLOGY_PASSWORD" -d session=SOCward -d format=sid \
+SID=$(curl -sk "$NAS/webapi/entry.cgi" -d api=SYNO.API.Auth -d version=6 -d method=login -d account=socward \
+  --data-urlencode "passwd=$SOCWARD_SYNOLOGY_PASSWORD" -d session=SOCward -d format=sid \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["sid"])')
 curl -sk "$NAS/webapi/entry.cgi?api=SYNO.Storage.CGI.Storage&version=1&method=load_info&_sid=$SID" | head -c 300; echo
 curl -sk "$NAS/webapi/entry.cgi?api=SYNO.API.Auth&version=6&method=logout&session=SOCward&_sid=$SID"
@@ -1225,8 +1227,8 @@ collectors:
     - name: nas-02
       enabled: true
       url: "https://10.0.0.22:5001"
-      username: rackward
-      password: ${RACKWARD_SYNOLOGY_PASSWORD}
+      username: socward
+      password: ${SOCWARD_SYNOLOGY_PASSWORD}
       insecure: true            # DSM's self-signed certificate
 ```
 **In the app:** Sources → **Synology** → address, user and password, **Test**, **Save**.
@@ -1260,19 +1262,19 @@ Personal drives, the owner's account and the public address are dropped as they 
 ### Create read-only access
 The NAS is a UniFi console of its own: an account made on your gateway doesn't exist there.
 1. Open `https://<nas-ip>` (not the gateway) › *Admins & Users › Create New › Admin*.
-2. Tick *Restrict to local access only*; username `rackward`, a long random password, MFA off.
+2. Tick *Restrict to local access only*; username `socward`, a long random password, MFA off.
 3. Give it **View Only** for Drive. If SOCward then says the shared drives can't be read, that version needs a higher
    role for them. SOCward still only reads.
 
 An API key isn't offered: UniFi Drive doesn't list shared drives to one.
 
-Put the password in `RACKWARD_UNIFI_DRIVE_PASSWORD`.
+Put the password in `SOCWARD_UNIFI_DRIVE_PASSWORD`.
 
 ### Verify
 ```sh
 NAS=https://10.0.0.23
 curl -sk -c /tmp/unas.cookie -o /dev/null -w '%{http_code}\n' "$NAS/api/auth/login" -H 'Content-Type: application/json' \
-  -d "{\"username\":\"rackward\",\"password\":\"$RACKWARD_UNIFI_DRIVE_PASSWORD\"}"      # → 200
+  -d "{\"username\":\"socward\",\"password\":\"$SOCWARD_UNIFI_DRIVE_PASSWORD\"}"      # → 200
 curl -sk -b /tmp/unas.cookie "$NAS/proxy/drive/api/v2/storage" | head -c 300; echo
 curl -sk -b /tmp/unas.cookie "$NAS/proxy/drive/api/v2/drives" | head -c 300; echo       # your shared drives
 rm /tmp/unas.cookie
@@ -1285,8 +1287,8 @@ collectors:
     - name: nas-03
       enabled: true
       url: "https://10.0.0.23"
-      username: rackward
-      password: ${RACKWARD_UNIFI_DRIVE_PASSWORD}
+      username: socward
+      password: ${SOCWARD_UNIFI_DRIVE_PASSWORD}
       insecure: true            # the NAS's self-signed certificate
 ```
 **In the app:** Sources → **UniFi NAS (UNAS)** → address, user and password, **Test**, **Save**.
@@ -1309,7 +1311,7 @@ port. Do this on every physical server (Proxmox hosts included).
 ### Install (Debian / Ubuntu / Proxmox)
 ```sh
 apt update && apt install -y lldpd
-cat >/etc/lldpd.d/rackward.conf <<'EOF'
+cat >/etc/lldpd.d/socward.conf <<'EOF'
 # Announce the interface name (eno1) as the port ID instead of its MAC
 configure lldp portidsubtype ifname
 # Physical NICs only. Without this, on Proxmox lldpd talks to itself over the per-VM
@@ -1387,7 +1389,7 @@ What you get:
 Never expose the Docker socket itself over TCP: it gives full control of the host. Run a **socket proxy** that
 passes only the read sections SOCward needs (`POST: 0` refuses every change), bound to the host's LAN address:
 ```yaml
-# ~/rackward-proxy/compose.yaml on the Docker host, then: docker compose up -d
+# ~/socward-proxy/compose.yaml on the Docker host, then: docker compose up -d
 services:
   docker-proxy:
     image: tecnativa/docker-socket-proxy
@@ -1399,18 +1401,18 @@ services:
 Allow only the SOCward host to that port. **`ufw` can't do this: Docker's published ports bypass it.** Put the
 rule in Docker's `DOCKER-USER` chain, kept across reboots by a small service (on the Docker host, as root):
 ```sh
-cat > /etc/systemd/system/rackward-proxy-firewall.service <<'EOF'
+cat > /etc/systemd/system/socward-proxy-firewall.service <<'EOF'
 [Unit]
 Description=Only SOCward may reach the Docker socket proxy
 After=docker.service
 Requires=docker.service
 [Service]
 Type=oneshot
-ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 2375 --ctdir ORIGINAL ! -s <rackward-ip> -j DROP
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 2375 --ctdir ORIGINAL ! -s <socward-ip> -j DROP
 [Install]
 WantedBy=multi-user.target
 EOF
-systemctl daemon-reload && systemctl enable --now rackward-proxy-firewall
+systemctl daemon-reload && systemctl enable --now socward-proxy-firewall
 ```
 Check from a third computer that port 2375 times out. **Podman:** run its Docker-compatible service (`systemctl --user enable --now
 podman.socket`) and point the same proxy at that socket.
@@ -1454,18 +1456,18 @@ by their host name. An environment Portainer marks down is listed on the source 
 their last state). Kubernetes environments are skipped.
 
 ### Create access
-- **Business Edition:** *Administration › User-related › Users › Add user* `rackward`, then give it the **Read-only
+- **Business Edition:** *Administration › User-related › Users › Add user* `socward`, then give it the **Read-only
   user** role on every environment (each environment's *Manage access*, or through a team).
 - **Community Edition** has no read-only role, and a standard user may not see containers created outside
   Portainer. Use an administrator's token; SOCward sends GET requests only (every change in Portainer is a POST,
   PUT or DELETE, refused inside SOCward before it's sent).
 
-Logged in as that user: user menu › *My account* › *Access tokens* › **Add access token**, description `rackward`.
-Copy it (shown once) to `RACKWARD_PORTAINER_TOKEN`.
+Logged in as that user: user menu › *My account* › *Access tokens* › **Add access token**, description `socward`.
+Copy it (shown once) to `SOCWARD_PORTAINER_TOKEN`.
 
 ### Verify
 ```sh
-curl -sk -H "X-API-Key: $RACKWARD_PORTAINER_TOKEN" 'https://10.0.0.32:9443/api/endpoints?excludeSnapshots=true' | head -c 300
+curl -sk -H "X-API-Key: $SOCWARD_PORTAINER_TOKEN" 'https://10.0.0.32:9443/api/endpoints?excludeSnapshots=true' | head -c 300
 ```
 
 ### Config
@@ -1475,7 +1477,7 @@ collectors:
     - name: portainer
       enabled: true
       url: "https://10.0.0.32:9443"
-      api_key: ${RACKWARD_PORTAINER_TOKEN}
+      api_key: ${SOCWARD_PORTAINER_TOKEN}
       insecure: true                  # Portainer's self-signed certificate
 ```
 **In the app:** Sources → **Portainer** → address and token, **Test**, **Save**.
@@ -1512,16 +1514,16 @@ collectors:
       enabled: true
       target: "10.0.0.3"            # host or host:port (default 161)
       version: v3                   # v1 | v2c | v3
-      username: rackward
+      username: socward
       auth_protocol: SHA256         # MD5 | SHA | SHA224 | SHA256 | SHA384 | SHA512
-      auth_password: ${RACKWARD_SNMP_AUTH}   # at least 8 characters
+      auth_password: ${SOCWARD_SNMP_AUTH}   # at least 8 characters
       priv_protocol: AES            # DES | AES | AES192 | AES256 | AES192C | AES256C
-      priv_password: ${RACKWARD_SNMP_PRIV}   # at least 8 characters
+      priv_password: ${SOCWARD_SNMP_PRIV}   # at least 8 characters
     - name: sw-old-01
       enabled: true
       target: "10.0.0.4"
       version: v2c
-      community: ${RACKWARD_SNMP_COMMUNITY}
+      community: ${SOCWARD_SNMP_COMMUNITY}
 ```
 Or add it on the **Sources** page (kind "SNMP device"). The community and passwords are stored
 encrypted.
@@ -1529,11 +1531,11 @@ encrypted.
 Verify from the SOCward host:
 ```sh
 # v2c / v1: model and name
-snmpget -v2c -c "$RACKWARD_SNMP_COMMUNITY" 10.0.0.4 1.3.6.1.2.1.1.1.0 1.3.6.1.2.1.1.5.0
+snmpget -v2c -c "$SOCWARD_SNMP_COMMUNITY" 10.0.0.4 1.3.6.1.2.1.1.1.0 1.3.6.1.2.1.1.5.0
 # v3: LLDP neighbour names (empty if the device has no LLDP-MIB)
-snmpwalk -v3 -l authPriv -u rackward -a SHA-256 -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.3 1.0.8802.1.1.2.1.4.1.1.9
+snmpwalk -v3 -l authPriv -u socward -a SHA-256 -A "$SOCWARD_SNMP_AUTH" -x AES -X "$SOCWARD_SNMP_PRIV" 10.0.0.3 1.0.8802.1.1.2.1.4.1.1.9
 # what SOCward makes of it
-rackward probe sw-edge-01
+socward probe sw-edge-01
 ```
 
 ### Lab fork · Cisco VLAN contexts and manual access points
@@ -1598,9 +1600,9 @@ esxcli system snmp set --authentication SHA1 --privacy AES128   # the only ones 
 esxcli system snmp set --enable true                 # generates the engine ID the hashes depend on
 esxcli system snmp hash --auth-hash /tmp/snmp-auth --priv-hash /tmp/snmp-priv
 #   Authhash: <a>    Privhash: <p>
-esxcli system snmp set --users rackward/<a>/<p>/priv
+esxcli system snmp set --users socward/<a>/<p>/priv
 rm /tmp/snmp-auth /tmp/snmp-priv
-esxcli system snmp get                               # Enable: true, Users: rackward/…/priv
+esxcli system snmp get                               # Enable: true, Users: socward/…/priv
 ```
 Change the engine ID later (`--engineid`) and the hashes no longer match: run `hash` and `--users` again.
 ESXi opens the `snmp` firewall ruleset itself when the agent starts (8.0 shows it off until then); it allows any
@@ -1614,13 +1616,13 @@ esxcli network firewall ruleset allowedip add -r snmp -i 10.0.0.5
 From the SOCward host:
 ```sh
 # the system group and the VM names
-snmpget  -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.20 1.3.6.1.2.1.1.1.0
-snmpwalk -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.20 1.3.6.1.4.1.6876.2.1.1.2
+snmpget  -v3 -l authPriv -u socward -a SHA -A "$SOCWARD_SNMP_AUTH" -x AES -X "$SOCWARD_SNMP_PRIV" 10.0.0.20 1.3.6.1.2.1.1.1.0
+snmpwalk -v3 -l authPriv -u socward -a SHA -A "$SOCWARD_SNMP_AUTH" -x AES -X "$SOCWARD_SNMP_PRIV" 10.0.0.20 1.3.6.1.4.1.6876.2.1.1.2
 # it can't change anything: no answer (Timeout), and sysContact reads back unchanged
-snmpset  -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" -r 0 10.0.0.20 1.3.6.1.2.1.1.4.0 s test
-snmpget  -v3 -l authPriv -u rackward -a SHA -A "$RACKWARD_SNMP_AUTH" -x AES -X "$RACKWARD_SNMP_PRIV" 10.0.0.20 1.3.6.1.2.1.1.4.0
+snmpset  -v3 -l authPriv -u socward -a SHA -A "$SOCWARD_SNMP_AUTH" -x AES -X "$SOCWARD_SNMP_PRIV" -r 0 10.0.0.20 1.3.6.1.2.1.1.4.0 s test
+snmpget  -v3 -l authPriv -u socward -a SHA -A "$SOCWARD_SNMP_AUTH" -x AES -X "$SOCWARD_SNMP_PRIV" 10.0.0.20 1.3.6.1.2.1.1.4.0
 # what SOCward makes of it
-rackward probe esxi-01
+socward probe esxi-01
 ```
 
 ### Config
@@ -1631,11 +1633,11 @@ collectors:
       enabled: true
       target: "10.0.0.20"
       version: v3
-      username: rackward
+      username: socward
       auth_protocol: SHA            # esxcli SHA1
-      auth_password: ${RACKWARD_SNMP_AUTH}
+      auth_password: ${SOCWARD_SNMP_AUTH}
       priv_protocol: AES            # esxcli AES128
-      priv_password: ${RACKWARD_SNMP_PRIV}
+      priv_password: ${SOCWARD_SNMP_PRIV}
 ```
 Or on the **Sources** page: *Servers and virtual machines* → **VMware ESXi** (decision 0060). Its form has only what
 ESXi uses, with v3, `SHA` and `AES` already set, and its guide is this section's steps; it is read as an SNMP source.
@@ -1690,7 +1692,7 @@ a day. Nothing is changed on the guest. It's a TCP connect and one request per o
 - Don't want it? `services.discover: false` turns probing off (only `services.manual` is checked).
 - Another tool already does your monitoring? `services.checks: false` turns service checks off altogether: no checks, no
   probing, no page reads for the start page, and no service alerts. Services found before are kept, paused. The
-  Services page and each device page say checks are off, and `rackward check-config` prints `checks off`.
+  Services page and each device page say checks are off, and `socward check-config` prints `checks off`.
   `services.skip_ports: [22]` drops ports you don't care about (e.g. SSH), and
   `services.extra_ports` adds your own.
 - The SOCward host must reach the guests' IPs. A guest behind NAT shows up where it's reachable:
@@ -1720,7 +1722,7 @@ are kept `retention.check_results` (7 d), hourly summaries `retention.check_roll
 
 **Check a service by hand** (writes to the database in `storage.path`):
 ```sh
-rackward checks -config config.yaml        # probe guests, run every check once, print the table
+socward checks -config config.yaml        # probe guests, run every check once, print the table
 ```
 
 **Other checks** (a host SOCward doesn't know, an ICMP ping, a health URL) go in the config:
@@ -1827,7 +1829,7 @@ Instead add a **read-only window** to your Caddyfile: a site on another port tha
 ```
 :2020 {
 	basic_auth {          # Caddy older than 2.8: basicauth
-		rackward <output of: caddy hash-password --plaintext 'a-password'>
+		socward <output of: caddy hash-password --plaintext 'a-password'>
 	}
 	@read {
 		method GET
@@ -1843,19 +1845,19 @@ Instead add a **read-only window** to your Caddyfile: a site on another port tha
 ```
 `systemctl reload caddy`, then verify from the SOCward host:
 ```sh
-curl -s -u rackward:a-password http://<caddy>:2020/config/ | head -c 200     # JSON
-curl -s -o /dev/null -w '%{http_code}\n' -u rackward:a-password -X POST http://<caddy>:2020/load   # 403
+curl -s -u socward:a-password http://<caddy>:2020/config/ | head -c 200     # JSON
+curl -s -o /dev/null -w '%{http_code}\n' -u socward:a-password -X POST http://<caddy>:2020/load   # 403
 ```
-Source: **Caddy**, address `http://<caddy>:2020`, user `rackward` and the password.
+Source: **Caddy**, address `http://<caddy>:2020`, user `socward` and the password.
 
 ### Nginx Proxy Manager
 
-In NPM: **Users → Add User** (e.g. `rackward@…`, not an administrator) → **Permissions**: *Item Visibility*
+In NPM: **Users → Add User** (e.g. `socward@…`, not an administrator) → **Permissions**: *Item Visibility*
 **All Items**, *Proxy Hosts* **View Only**, *Certificates* **View Only**, everything else **Hidden**. Set a
 password for it. Verify:
 ```sh
 TOKEN=$(curl -s http://<npm>:81/api/tokens -H 'Content-Type: application/json' \
-  -d '{"identity":"rackward@…","secret":"…"}' | jq -r .token)
+  -d '{"identity":"socward@…","secret":"…"}' | jq -r .token)
 curl -s -H "Authorization: Bearer $TOKEN" http://<npm>:81/api/nginx/proxy-hosts | jq '.[].domain_names'
 ```
 Source: **Nginx Proxy Manager**, address `http://<npm>:81`, the user's email and password. SOCward logs in
@@ -1916,15 +1918,15 @@ below) are for what a switch can't do: only some devices or services, a cooldown
 Telegram, Discord, Slack, Gotify, Pushover, Matrix, email (SMTP), or a generic webhook. The URL
 contains your token, so put it in an env var, not in the config file:
 ```sh
-# /etc/rackward/env  (or lab/secrets.env while testing; single-quote anything with $ or !)
-RACKWARD_NOTIFY_NTFY='ntfy://ntfy.sh/your-long-random-topic'
+# /etc/socward/env  (or lab/secrets.env while testing; single-quote anything with $ or !)
+SOCWARD_NOTIFY_NTFY='ntfy://ntfy.sh/your-long-random-topic'
 ```
 
 **2. Add targets and rules** to `config.yaml`:
 ```yaml
 alerts:
   targets:
-    ntfy: ${RACKWARD_NOTIFY_NTFY}
+    ntfy: ${SOCWARD_NOTIFY_NTFY}
   rules:
     - name: services
       match: { kind: [service_down] }
@@ -1962,7 +1964,7 @@ A service both rules match is still sent once per target. The cooldown still app
 
 **3. Test each target** (restart SOCward after editing the config):
 ```sh
-rackward alerts test ntfy -config config.yaml    # or: Alerts page → Send test
+socward alerts test ntfy -config config.yaml    # or: Alerts page → Send test
 ```
 A failure shows shoutrrr's error with the URL removed.
 
@@ -1978,7 +1980,7 @@ sent, as when the internet was out. Anything still down
 `alerts.recovery_wait` (10 min) later alerts on its own. `cooldown` (default 10 min) holds back a
 repeat about the same thing. It's dropped if it clears in the meantime.
 
-**History:** the Alerts page (or `rackward alerts list`) shows every incident, the alerts folded
+**History:** the Alerts page (or `socward alerts list`) shows every incident, the alerts folded
 into it, and each message with its delivery state. A message that can't be delivered is tried again, first after a minute and
 then less often, up to every half hour: as long as the problem lasts, and for a day for an "it's back" message. That also holds
 across a restart. Until it arrives, the Alerts page shows it as *not delivered yet*, with the reason.
@@ -2040,7 +2042,7 @@ Where the keys are:
   on the same page and restart it, or SOCward can't reach or find it. If it refuses the key, SOCward waits 30 minutes before trying that key again.
 - **Bazarr:** Settings → Application → General → Security → API Key (before 1.6: Settings → General). Bazarr has one key and no read-only one; SOCward only sends
   GET requests with it. Its port is 6767.
-- **Navidrome:** Settings → Users → add a user named rackward with its own password (no administrator), and enter both. Navidrome 0.65 and newer can give
+- **Navidrome:** Settings → Users → add a user named socward with its own password (no administrator), and enter both. Navidrome 0.65 and newer can give
   an API key instead: leave the user empty and enter the key as the password. SOCward never sends the password itself, and
   sends nothing but three reads. If the login is refused, SOCward waits 30 minutes before trying it again, because Navidrome blocks an address that keeps failing. Its port is 4533.
   Only an administrator is told why a folder scan failed.
@@ -2080,7 +2082,7 @@ and in an app's details on the Media page, shows what an app has and the command
 - **Docker:** also add the folder to the container as a volume, with the same path on both sides.
 
 **How keys are kept.** Encrypted in SOCward's database (AES-256-GCM) with a key in `secret.key` next to the
-database (mode 0600, made on first start), or `RACKWARD_SECRET_KEY` (base64 of 32 random bytes:
+database (mode 0600, made on first start), or `SOCWARD_SECRET_KEY` (base64 of 32 random bytes:
 `head -c 32 /dev/urandom | base64`). They are never shown again, logged or sent anywhere but their own app.
 **Back up `secret.key` together with the database**: without it, the keys have to be entered again.
 
@@ -2088,23 +2090,23 @@ database (mode 0600, made on first start), or `RACKWARD_SECRET_KEY` (base64 of 3
 ```yaml
 media:
   apps:
-    - { name: seerr,    kind: seerr,        url: "http://10.0.1.23:5055",  api_key: "${RACKWARD_SEERR_API_KEY}" }
-    - { name: sonarr,   kind: sonarr,       url: "http://10.0.3.14:8989", api_key: "${RACKWARD_SONARR_API_KEY}" }
-    - { name: radarr,   kind: radarr,       url: "http://10.0.3.18:7878", api_key: "${RACKWARD_RADARR_API_KEY}" }
-    - { name: prowlarr, kind: prowlarr,     url: "http://10.0.3.16:9696", api_key: "${RACKWARD_PROWLARR_API_KEY}" }
+    - { name: seerr,    kind: seerr,        url: "http://10.0.1.23:5055",  api_key: "${SOCWARD_SEERR_API_KEY}" }
+    - { name: sonarr,   kind: sonarr,       url: "http://10.0.3.14:8989", api_key: "${SOCWARD_SONARR_API_KEY}" }
+    - { name: radarr,   kind: radarr,       url: "http://10.0.3.18:7878", api_key: "${SOCWARD_RADARR_API_KEY}" }
+    - { name: prowlarr, kind: prowlarr,     url: "http://10.0.3.16:9696", api_key: "${SOCWARD_PROWLARR_API_KEY}" }
     - { name: flaresolverr, kind: flaresolverr, url: "http://10.0.3.20:8191" }  # also Byparr
     - { name: qbittorrent,  kind: qbittorrent,  url: "http://10.0.3.11:8090" }
-    - { name: sabnzbd,      kind: sabnzbd,      url: "http://10.0.3.12:8080", api_key: "${RACKWARD_SABNZBD_API_KEY}" }
-    - { name: bazarr,       kind: bazarr,       url: "http://10.0.3.22:6767", api_key: "${RACKWARD_BAZARR_API_KEY}" }
-    - { name: lidarr,       kind: lidarr,       url: "http://10.0.3.23:8686", api_key: "${RACKWARD_LIDARR_API_KEY}" }
-    - { name: navidrome,    kind: navidrome,    url: "http://10.0.3.24:4533", api_key: "${RACKWARD_NAVIDROME_LOGIN}" }  # user:password, or an API key
-    - { name: chaptarr,     kind: chaptarr,     url: "http://10.0.3.25:8789", api_key: "${RACKWARD_CHAPTARR_API_KEY}" }
-    - { name: audiobookshelf, kind: audiobookshelf, url: "http://10.0.3.26:13378", api_key: "${RACKWARD_AUDIOBOOKSHELF_API_KEY}" }
-    - { name: fileflows,    kind: fileflows,    url: "http://10.0.2.27:19200", api_key: "${RACKWARD_FILEFLOWS_TOKEN}" }  # token: newer versions
-    - { name: plex, kind: plex, url: "https://10.0.1.126:32400", api_key: "${RACKWARD_PLEX_TOKEN}", insecure: true }
-    - { name: jellyfin, kind: jellyfin, url: "http://10.0.1.127:8096", api_key: "${RACKWARD_JELLYFIN_API_KEY}" }
-    - { name: emby, kind: emby, url: "http://10.0.1.128:8096", api_key: "${RACKWARD_EMBY_API_KEY}" }
-    - { name: tofa, kind: tofa, url: "http://10.0.1.129:33333", api_key: "${RACKWARD_TOFA_API_KEY}" }
+    - { name: sabnzbd,      kind: sabnzbd,      url: "http://10.0.3.12:8080", api_key: "${SOCWARD_SABNZBD_API_KEY}" }
+    - { name: bazarr,       kind: bazarr,       url: "http://10.0.3.22:6767", api_key: "${SOCWARD_BAZARR_API_KEY}" }
+    - { name: lidarr,       kind: lidarr,       url: "http://10.0.3.23:8686", api_key: "${SOCWARD_LIDARR_API_KEY}" }
+    - { name: navidrome,    kind: navidrome,    url: "http://10.0.3.24:4533", api_key: "${SOCWARD_NAVIDROME_LOGIN}" }  # user:password, or an API key
+    - { name: chaptarr,     kind: chaptarr,     url: "http://10.0.3.25:8789", api_key: "${SOCWARD_CHAPTARR_API_KEY}" }
+    - { name: audiobookshelf, kind: audiobookshelf, url: "http://10.0.3.26:13378", api_key: "${SOCWARD_AUDIOBOOKSHELF_API_KEY}" }
+    - { name: fileflows,    kind: fileflows,    url: "http://10.0.2.27:19200", api_key: "${SOCWARD_FILEFLOWS_TOKEN}" }  # token: newer versions
+    - { name: plex, kind: plex, url: "https://10.0.1.126:32400", api_key: "${SOCWARD_PLEX_TOKEN}", insecure: true }
+    - { name: jellyfin, kind: jellyfin, url: "http://10.0.1.127:8096", api_key: "${SOCWARD_JELLYFIN_API_KEY}" }
+    - { name: emby, kind: emby, url: "http://10.0.1.128:8096", api_key: "${SOCWARD_EMBY_API_KEY}" }
+    - { name: tofa, kind: tofa, url: "http://10.0.1.129:33333", api_key: "${SOCWARD_TOFA_API_KEY}" }
 ```
 
 **What is read** (GET only), besides each app's status and version:
@@ -2128,7 +2130,7 @@ media:
 
 **3. Check it:** the **Media** page draws the route with each app on it, and lists every followed request under what
 it's waiting for, with a link to the page where you deal with it (the links use the app's Home card address);
-`rackward media -config config.yaml -pipeline` prints the same.
+`socward media -config config.yaml -pipeline` prints the same.
 
 **How things are linked.** Never by names: Seerr → Sonarr/Radarr by the API key Seerr stores (so
 port forwards don't matter), Seerr → Plex, Emby or Jellyfin by the server's own ID, Sonarr/Radarr → their download client
@@ -2319,7 +2321,7 @@ regular user every step fails ("Permission denied", "are you root?") and nothing
 `sudo` installed (many Proxmox containers)? Leave out `sudo`.
 ```sh
 sudo apt install -y rsyslog
-echo '*.info;auth,authpriv.*  @@10.0.0.5:5514' | sudo tee /etc/rsyslog.d/90-rackward.conf   # @@ = TCP, @ = UDP
+echo '*.info;auth,authpriv.*  @@10.0.0.5:5514' | sudo tee /etc/rsyslog.d/90-socward.conf   # @@ = TCP, @ = UDP
 sudo systemctl restart rsyslog
 logger -p user.notice "hello from $(hostname)"   # a test line: it shows on the Logs page within seconds
 ```
@@ -2338,23 +2340,23 @@ Proxmox host's shell, **Every container at once** (`pct exec`) and **Every VM at
 if missing) and the line above, and OpenWrt its built-in remote log (`uci set system.@system[0].log_ip=…`); SOCward's own guest, Windows and non-Debian guests are skipped; nothing is
 restarted. A VM whose agent doesn't answer gets the agent option turned on and a note: install
 `qemu-guest-agent` in it, shut it down and start it from Proxmox, run the block again. The same as one script:
-`deploy/forward-guest-logs.sh <rackward-ip>:5514 [--skip IDS]`.
+`deploy/forward-guest-logs.sh <socward-ip>:5514 [--skip IDS]`.
 
 Proxmox journal through the API instead (no change on the node; names as in §2). Grant it on `/`, next
 to PVEAuditor:
 ```sh
 pveum role add RackwardLogs -privs "Sys.Syslog"
-pveum acl modify / --users rackward@pve --roles RackwardLogs
-pveum acl modify / --tokens 'rackward@pve!rackward' --roles RackwardLogs
+pveum acl modify / --users socward@pve --roles RackwardLogs
+pveum acl modify / --tokens 'socward@pve!socward' --roles RackwardLogs
 ```
 > ⚠️ Not on `/nodes`: in Proxmox a role granted on a deeper path **replaces** what is inherited there
 > for that user or token, so the token keeps only `Sys.Syslog` on the nodes and loses PVEAuditor's
 > `Sys.Audit` (the node time, some health reads). If you granted it there, move it:
 > ```sh
-> pveum acl delete /nodes --users rackward@pve --roles RackwardLogs
-> pveum acl delete /nodes --tokens 'rackward@pve!rackward' --roles RackwardLogs
+> pveum acl delete /nodes --users socward@pve --roles RackwardLogs
+> pveum acl delete /nodes --tokens 'socward@pve!socward' --roles RackwardLogs
 > ```
-> then run the two `/` lines above. `pveum user token permissions rackward@pve rackward` shows the result:
+> then run the two `/` lines above. `pveum user token permissions socward@pve socward` shows the result:
 > `/nodes` should list the Audit privileges *and* `Sys.Syslog`.
 
 PVE keeps ~50,000 journal lines a day per node; SOCward keeps only the ones its classifier knows
@@ -2373,9 +2375,9 @@ uci set system.@system[0].log_proto='udp'; uci commit system && /etc/init.d/log 
 TrueNAS: *System → Advanced Settings → Syslog*: server `10.0.0.5:5514`. UniFi: *Settings*, search for
 "Syslog" (Activity Logging / SIEM server). RouterOS:
 ```
-/system logging action add name=rackward target=remote remote=10.0.0.5 remote-port=5514
-/system logging add topics=info action=rackward
-/system logging add topics=account action=rackward
+/system logging action add name=socward target=remote remote=10.0.0.5 remote-port=5514
+/system logging add topics=info action=socward
+/system logging add topics=account action=socward
 ```
 
 ### Verify
@@ -2531,14 +2533,14 @@ what's already missing is shown, not sent.
 On the backup server as root (*Administration → Shell* works), a user and a token, both with the read-only
 **Audit** role (tokens don't inherit their user's rights):
 ```bash
-proxmox-backup-manager user create rackward@pbs --comment "SOCward read-only"
-proxmox-backup-manager acl update / Audit --auth-id rackward@pbs
-proxmox-backup-manager user generate-token rackward@pbs rackward
-proxmox-backup-manager acl update / Audit --auth-id 'rackward@pbs!rackward'
+proxmox-backup-manager user create socward@pbs --comment "SOCward read-only"
+proxmox-backup-manager acl update / Audit --auth-id socward@pbs
+proxmox-backup-manager user generate-token socward@pbs socward
+proxmox-backup-manager acl update / Audit --auth-id 'socward@pbs!socward'
 ```
 Copy the token's `value` (a UUID). Verify (read-only):
 ```bash
-curl -sk -H "Authorization: PBSAPIToken=rackward@pbs!rackward:$RACKWARD_PBS_TOKEN_SECRET" \
+curl -sk -H "Authorization: PBSAPIToken=socward@pbs!socward:$SOCWARD_PBS_TOKEN_SECRET" \
   https://<pbs-ip>:8007/api2/json/admin/datastore | jq '.data[].store'
 ```
 ```yaml
@@ -2547,8 +2549,8 @@ collectors:
     - name: pbs-01
       enabled: true
       url: "https://10.0.0.12:8007"
-      token_id: "rackward@pbs!rackward"
-      token_secret: ${RACKWARD_PBS_TOKEN_SECRET}
+      token_id: "socward@pbs!socward"
+      token_secret: ${SOCWARD_PBS_TOKEN_SECRET}
       insecure: true            # PBS's default self-signed certificate
 ```
 Read (GET only): `/version`, `/admin/datastore`, `/status/datastore-usage`, each store's `namespace`,
@@ -2566,7 +2568,7 @@ repositories are encrypted: reading them would need the backups' key, so they ar
 - Borg: `borg list --json "$BORG_REPO" > …` (or `borg info --json`, whose archives name their host).
 - Your own, to report failures too (restic and Borg list only what worked):
 ```json
-{"rackward_backup_status": 1, "jobs": [
+{"socward_backup_status": 1, "jobs": [
   {"name": "nightly", "host": "web-01", "paths": ["/srv"], "tool": "restic", "dest": "b2 bucket",
    "last_run": "2026-11-26T02:00:00Z", "status": "failed", "error": "repository is already locked",
    "last_success": "2026-11-25T02:03:00Z", "next_run": "2026-11-27T02:00:00Z"}]}
@@ -2615,14 +2617,14 @@ Once a day SOCward then asks:
   qBittorrent). The versions are matched in SOCward.
 
 What leaves the host: the product names, image names and image tags being looked up, with the User-Agent
-`rackward`. Never the versions you run (except an image's tag), addresses, names or anything else about the lab.
+`socward`. Never the versions you run (except an image's tag), addresses, names or anything else about the lab.
 Lookups are spaced out (NVD: one every 6.5 s without a key) and cached; a failed one is retried after 6 hours.
 Optional keys raise the services' limits:
 ```yaml
 updates:
   online: true
-  # github_token: ${RACKWARD_UPDATES_GITHUB_TOKEN}   # a token with no scopes is enough
-  # nvd_api_key: ${RACKWARD_UPDATES_NVD_API_KEY}     # free: nvd.nist.gov/developers/request-an-api-key
+  # github_token: ${SOCWARD_UPDATES_GITHUB_TOKEN}   # a token with no scopes is enough
+  # nvd_api_key: ${SOCWARD_UPDATES_NVD_API_KEY}     # free: nvd.nist.gov/developers/request-an-api-key
 ```
 Not covered: SwitchOS, Synology DSM, Unraid, pfSense and Plex publish no feed SOCward can read (their version is
 shown, the newest as *not known*); TrueNAS SCALE and UniFi firmware aren't in NVD's dictionary by a name SOCward
@@ -2723,13 +2725,13 @@ SOCward's source. SOCward never switches the relay.
 ### Server controllers (Redfish)
 1. Create a read-only account. iDRAC: *iDRAC Settings → Users → Local Users*, role **Read Only**; or with racadm:
    ```bash
-   racadm set iDRAC.Users.<n>.UserName rackward
+   racadm set iDRAC.Users.<n>.UserName socward
    racadm set iDRAC.Users.<n>.Password '<password>'
    racadm set iDRAC.Users.<n>.Privilege 0x1      # Login only
    racadm set iDRAC.Users.<n>.Enable 1
    ```
    iLO: *Administration → User Administration → New*, only **Login** ticked. Supermicro: a user with privilege *User*.
-2. Check: `curl -sk -u rackward:'<password>' https://<controller-ip>/redfish/v1/Systems`.
+2. Check: `curl -sk -u socward:'<password>' https://<controller-ip>/redfish/v1/Systems`.
 3. Add a **Server controller (Redfish)** source → **Test** → Save. SOCward ticks *Don't verify the TLS certificate* for the
    controller's self-signed one.
 
@@ -2765,13 +2767,13 @@ the last decade (iDRAC 7+ with firmware 2.40+, iLO 4 2.30+, Supermicro X10+).
 ```yaml
 collectors:
   snmp:
-    - { name: ups-rack, enabled: true, target: "10.0.0.60", version: v2c, community: "${RACKWARD_UPS_COMMUNITY}" }
+    - { name: ups-rack, enabled: true, target: "10.0.0.60", version: v2c, community: "${SOCWARD_UPS_COMMUNITY}" }
   nut:
     - { name: nut-nas, enabled: true, target: "10.0.0.5" }
   smartplug:
     - { name: plug-desk, enabled: true, url: "http://10.0.0.40", type: auto }
   redfish:
-    - { name: idrac-nas, enabled: true, url: "https://10.0.0.21", username: rackward, password: "${RACKWARD_REDFISH_PASSWORD}", insecure: true }
+    - { name: idrac-nas, enabled: true, url: "https://10.0.0.21", username: socward, password: "${SOCWARD_REDFISH_PASSWORD}", insecure: true }
 power:
   price_per_kwh: 0.25
   currency: "€"
@@ -2798,7 +2800,7 @@ point and power-cycling a port also need the target's name typed. Nothing ever r
 | `service_restart` | `systemctl restart` of units you list, over SSH | an SSH key and a sudoers line |
 | `ap_reboot`, `port_cycle` | Reboot a UniFi access point; power-cycle a PoE port | a second UniFi account |
 | `download_pause` | Pause or resume every torrent in qBittorrent | qBittorrent's web login |
-| `rackward_upgrade` | Legacy upstream installer. Use Settings for SOCward | a root helper from the installer |
+| `socward_upgrade` | Legacy upstream installer. Use Settings for SOCward | a root helper from the installer |
 
 > ⚠️ Not yet verified on live systems: written from each API's documentation and tested against stand-ins.
 
@@ -2809,7 +2811,7 @@ point and power-cycling a port also need the target's name typed. Nothing ever r
   read token or account is refused.
 - An entry is named after the **source** whose devices it acts on (`proxmox.pve` acts on what the source `pve`
   reports), and lists its kinds in `allow`.
-- Secrets go in `/etc/rackward/rackward.env` as `RACKWARD_ACTION_*` variables.
+- Secrets go in `/etc/socward/socward.env` as `SOCWARD_ACTION_*` variables.
 
 ```yaml
 actions:
@@ -2822,8 +2824,8 @@ actions:
     pve:                   # the source's name
       allow: [guest_power]
       url: "https://10.0.0.10:8006"
-      token_id: "rackward-actions@pve!power"
-      token_secret: "${RACKWARD_ACTION_PVE_TOKEN_SECRET}"
+      token_id: "socward-actions@pve!power"
+      token_secret: "${SOCWARD_ACTION_PVE_TOKEN_SECRET}"
       insecure: true       # self-signed certificate; or ca_file
   docker:
     docker-01:
@@ -2833,28 +2835,28 @@ actions:
     portainer:
       allow: [container_restart]
       url: "https://10.0.0.31:9443"
-      api_key: "${RACKWARD_ACTION_PORTAINER_KEY}"
+      api_key: "${SOCWARD_ACTION_PORTAINER_KEY}"
   unifi:
     unifi:
       allow: [ap_reboot, port_cycle]
       url: "https://10.0.0.1"
       insecure: true
-      username: rackward-actions
-      password: "${RACKWARD_ACTION_UNIFI_PASSWORD}"
+      username: socward-actions
+      password: "${SOCWARD_ACTION_UNIFI_PASSWORD}"
       # site: default      # flavor: controller for a self-hosted controller
   qbittorrent:
     qbittorrent:           # the media app's name (Media page)
       allow: [download_pause]
       url: "http://10.0.0.40:8080"
       username: admin
-      password: "${RACKWARD_ACTION_QBIT_PASSWORD}"
+      password: "${SOCWARD_ACTION_QBIT_PASSWORD}"
   ssh:
     web:                   # any name
       allow: [service_restart]
       address: "10.0.0.50"           # host or host:port
       # device: web-01               # default: the device that has this address
-      user: rackward-actions
-      key_file: /etc/rackward/ssh/actions
+      user: socward-actions
+      key_file: /etc/socward/ssh/actions
       host_key: "ssh-ed25519 AAAA…"  # the host's own key, pinned
       units: [nginx.service]
   upgrade: true
@@ -2873,10 +2875,10 @@ subnet and, if its broadcast address isn't already sent to, list it in `wol.broa
 ### Proxmox: a token that can only switch guests on and off
 ```sh
 pveum role add RackwardPower --privs "VM.PowerMgmt VM.Audit"
-pveum user add rackward-actions@pve --comment "SOCward actions"
-pveum acl modify /vms --users rackward-actions@pve --roles RackwardPower
-pveum user token add rackward-actions@pve power --privsep 1
-pveum acl modify /vms --tokens 'rackward-actions@pve!power' --roles RackwardPower
+pveum user add socward-actions@pve --comment "SOCward actions"
+pveum acl modify /vms --users socward-actions@pve --roles RackwardPower
+pveum user token add socward-actions@pve power --privsep 1
+pveum acl modify /vms --tokens 'socward-actions@pve!power' --roles RackwardPower
 ```
 Grant `/vms/<vmid>` instead of `/vms` to allow only some guests. Before it writes, SOCward checks that the VMID
 is still the guest you clicked (Proxmox reuses VMIDs).
@@ -2900,7 +2902,7 @@ of the whole host. SOCward checks the engine's own host name against the contain
 ### UniFi
 Create a **local** account (Settings → Admins & Users, restrict to local access, no MFA) with the Network
 application's **Site Admin** role and nothing else. UniFi has no narrower role that may reboot a device, so
-this account can change the whole site: keep its password only in `rackward.env`. **Power-cycle** is offered on
+this account can change the whole site: keep its password only in `socward.env`. **Power-cycle** is offered on
 ports that are supplying PoE.
 
 ### qBittorrent
@@ -2910,18 +2912,18 @@ out. Failed logins can get SOCward's address banned: check the password before t
 ### Restarting a service over SSH
 On the SOCward host:
 ```sh
-sudo install -d -m 0750 -o root -g rackward /etc/rackward/ssh
-sudo ssh-keygen -t ed25519 -N '' -C rackward-actions -f /etc/rackward/ssh/actions
-sudo chown root:rackward /etc/rackward/ssh/actions && sudo chmod 0640 /etc/rackward/ssh/actions
+sudo install -d -m 0750 -o root -g socward /etc/socward/ssh
+sudo ssh-keygen -t ed25519 -N '' -C socward-actions -f /etc/socward/ssh/actions
+sudo chown root:socward /etc/socward/ssh/actions && sudo chmod 0640 /etc/socward/ssh/actions
 ```
 On the server, as root (one sudoers command per unit, so the key can restart those and nothing else):
 ```sh
-useradd --create-home --shell /bin/bash rackward-actions
-install -d -m 0700 -o rackward-actions -g rackward-actions /home/rackward-actions/.ssh
-echo 'restrict <contents of actions.pub>' > /home/rackward-actions/.ssh/authorized_keys
-chown rackward-actions: /home/rackward-actions/.ssh/authorized_keys
-echo 'rackward-actions ALL=(root) NOPASSWD: /usr/bin/systemctl restart -- nginx.service' > /etc/sudoers.d/rackward-actions
-chmod 0440 /etc/sudoers.d/rackward-actions && visudo -c
+useradd --create-home --shell /bin/bash socward-actions
+install -d -m 0700 -o socward-actions -g socward-actions /home/socward-actions/.ssh
+echo 'restrict <contents of actions.pub>' > /home/socward-actions/.ssh/authorized_keys
+chown socward-actions: /home/socward-actions/.ssh/authorized_keys
+echo 'socward-actions ALL=(root) NOPASSWD: /usr/bin/systemctl restart -- nginx.service' > /etc/sudoers.d/socward-actions
+chmod 0440 /etc/sudoers.d/socward-actions && visudo -c
 cat /etc/ssh/ssh_host_ed25519_key.pub        # → host_key: the first two words
 ```
 Take `host_key` from the server's own console, as above (or compare `ssh-keyscan -t ed25519 <host>` with it).
@@ -2933,14 +2935,14 @@ Run the installer once with the helper (then set `actions.upgrade: true` and tur
 bash install.sh --allow-upgrades        # --no-allow-upgrades removes it again
 ```
 When a newer release is known, **About** offers it. SOCward only writes the version it wants; a root service
-(`rackward-upgrade.path` → `.service`) checks that it is a newer `vX.Y.Z`, downloads that release's installer,
+(`socward-upgrade.path` → `.service`) checks that it is a newer `vX.Y.Z`, downloads that release's installer,
 checks it against `SHA256SUMS` and runs it, which keeps the old version and rolls back if the new one doesn't
 start. The result appears in **Logs**. (Releases can't be downloaded while the repository is private.)
 
 ### Check
 ```sh
-rackward check-config -config /etc/rackward/config.yaml   # one warning per enabled kind
-systemctl restart rackward
+socward check-config -config /etc/socward/config.yaml   # one warning per enabled kind
+systemctl restart socward
 ```
 Open a device the entry covers: its **Actions** card lists what you enabled, and nothing else. A refusal names
 what's missing (a privilege, a changed VMID, a wrong host name). Logs → *changes* shows each attempt.
@@ -2967,7 +2969,7 @@ racks, on the map and on a device's page.
 | A guest has no services | no IP known, guest stopped, or none of its ports answer from the SOCward host | check the device page's Addresses; `nc -zv <ip> <port>` from the SOCward host; add the port with `services.extra_ports` |
 | A service shows "cert not verified" | self-signed certificate, or one issued for a name, not the IP | expected in a lab; edit the check to use the name and turn verification on |
 | ICMP check: "ICMP not permitted" | no unprivileged ping, no `CAP_NET_RAW` | `sysctl -w net.ipv4.ping_group_range="0 2147483647"` or grant `CAP_NET_RAW` |
-| `rackward serve`: `alerts.targets.x: unknown notification service` | typo in the URL's scheme, or a service shoutrrr doesn't have | check the scheme against the shoutrrr docs (`ntfy://`, `telegram://`, `generic+https://`…) |
+| `socward serve`: `alerts.targets.x: unknown notification service` | typo in the URL's scheme, or a service shoutrrr doesn't have | check the scheme against the shoutrrr docs (`ntfy://`, `telegram://`, `generic+https://`…) |
 | Test message fails | wrong token/topic, or the SOCward host can't reach the service | read the error on the Alerts page; try the same URL with the `shoutrrr` CLI |
 | No alert though a service is down | no rule matches its kind/device, or it's folded into an incident about its host | Alerts page → the open incident lists what joined it |
 | Media page: an app "down" with `HTTP 401` | wrong or old API key / Plex token | Set up apps → Edit → paste the key again (config apps: the env file + restart) |
@@ -2985,5 +2987,5 @@ racks, on the map and on a device's page.
 | `lldpcli` shows the host itself as neighbor | lldpd running on virtual interfaces | add the interface pattern (§7) |
 | No LLDP neighbors on an Intel 10G NIC | NIC firmware eats LLDP | disable firmware LLDP (§7) |
 | Port label says one thing, cable goes elsewhere | labels are free text and go stale | trust LLDP/LACP/MAC tables, never labels |
-| `rackward serve`: `invalid config … unset environment variables` | env file not loaded | `set -a; . ./rackward.env; set +a` |
+| `socward serve`: `invalid config … unset environment variables` | env file not loaded | `set -a; . ./socward.env; set +a` |
 | YAML parse error near `${VAR}` | `${VAR}` inside inline `{ … }` unquoted | write `"${VAR}"` |

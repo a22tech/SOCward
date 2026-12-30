@@ -118,7 +118,7 @@ function Login({ session, onDone }: { session: Session; onDone: (s: Session) => 
             </p>
             <NoRecoveryCode />
             <p className="muted small">
-              If the password is set in <code>config.yaml</code>, change it there instead (<code>rackward hash-password</code>).
+              If the password is set in <code>config.yaml</code>, change it there instead (<code>socward hash-password</code>).
             </p>
             {back}
           </>

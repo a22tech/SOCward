@@ -30,8 +30,8 @@ describe("layouts", () => {
 
 describe("shared layouts", () => {
   it("names the file after the layout", () => {
-    expect(shareFileName("main")).toBe("rackward-layout.yaml");
-    expect(shareFileName("wall-tablet")).toBe("rackward-layout-wall-tablet.yaml");
-    expect(shareFileName("../x")).toBe("rackward-layout-x.yaml");
+    expect(shareFileName("main")).toBe("socward-layout.yaml");
+    expect(shareFileName("wall-tablet")).toBe("socward-layout-wall-tablet.yaml");
+    expect(shareFileName("../x")).toBe("socward-layout-x.yaml");
   });
 });

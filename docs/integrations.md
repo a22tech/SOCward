@@ -59,7 +59,7 @@ Wi-Fi, or its host for a VM or container), sources, status, last seen and its ID
 A `read` token reads them:
 
 ```sh
-curl -H "Authorization: Bearer $RACKWARD_TOKEN" -o devices.csv http://rackward:8080/api/devices.csv
+curl -H "Authorization: Bearer $SOCWARD_TOKEN" -o devices.csv http://socward:8080/api/devices.csv
 ```
 
 The CSV starts with a UTF-8 byte order mark, so Excel reads accented names right. A cell a spreadsheet would read as a
@@ -73,10 +73,10 @@ In Homepage's `services.yaml`, with a token made for it:
 ```yaml
 - SOCward:
     icon: mdi-server-network
-    href: http://rackward:8080
+    href: http://socward:8080
     widget:
       type: customapi
-      url: http://rackward:8080/api/summary
+      url: http://socward:8080/api/summary
       refreshInterval: 30000
       headers:
         Authorization: Bearer rwt_…
@@ -111,21 +111,21 @@ that can only read **Read** gets 403 here, and a **Metrics** token can't read an
 
 ```yaml
 scrape_configs:
-  - job_name: rackward
+  - job_name: socward
     metrics_path: /metrics
     scrape_interval: 30s
     authorization:
       type: Bearer
-      credentials_file: /etc/prometheus/rackward.token   # holds only the token: rwt_…
+      credentials_file: /etc/prometheus/socward.token   # holds only the token: rwt_…
     static_configs:
-      - targets: ["rackward:8080"]
+      - targets: ["socward:8080"]
 ```
 
-Put only the token in `rackward.token` (no newline needed, no `Bearer`). Settings → API tokens shows this job with your address.
+Put only the token in `socward.token` (no newline needed, no `Bearer`). Settings → API tokens shows this job with your address.
 
 **Open scrape, for a LAN only.** If your Prometheus can't send a header, `metrics: { public: true }` in `config.yaml` (or
-`RACKWARD_METRICS_PUBLIC=true`) lets any client that can reach SOCward read `/metrics` with no token. It is off by default,
-`rackward check-config` warns when it is on, and it opens `/metrics` only: the rest of the API still needs a login or a token.
+`SOCWARD_METRICS_PUBLIC=true`) lets any client that can reach SOCward read `/metrics` with no token. It is off by default,
+`socward check-config` warns when it is on, and it opens `/metrics` only: the rest of the API still needs a login or a token.
 What it shows is the names of your devices, services and links, never a stored secret.
 
 ### What it exposes
@@ -167,25 +167,25 @@ Some alerts to start from:
 
 ```yaml
 groups:
-  - name: rackward
+  - name: socward
     rules:
-      - alert: RackwardServiceDown
+      - alert: SOCwardServiceDown
         expr: rackward_service_up == 0
         for: 2m
-      - alert: RackwardDeviceDown
+      - alert: SOCwardDeviceDown
         expr: rackward_device_up{guest=""} == 0
         for: 5m
-      - alert: RackwardUPSOnBattery
+      - alert: SOCwardUPSOnBattery
         expr: rackward_ups_on_battery == 1
-      - alert: RackwardHealthDegraded
+      - alert: SOCwardHealthDegraded
         expr: rackward_health_status == 2
         for: 5m
-      - alert: RackwardCertificateExpiring
+      - alert: SOCwardCertificateExpiring
         expr: rackward_certificate_expiry_timestamp_seconds - time() < 14 * 86400
-      - alert: RackwardSourceDown
+      - alert: SOCwardSourceDown
         expr: rackward_collector_up == 0
         for: 15m
-      - alert: RackwardStopped
+      - alert: SOCwardStopped
         expr: time() - rackward_cycle_last_timestamp_seconds > 1800
 ```
 
@@ -194,36 +194,36 @@ groups:
 ## Home Assistant
 
 Home Assistant reads the summary with its `rest:` integration: one call a minute, a few sensors and two binary sensors. Make a
-token that can read **Read**, put `rackward_bearer: "Bearer rwt_…"` in `secrets.yaml`, and add this to `configuration.yaml`:
+token that can read **Read**, put `socward_bearer: "Bearer rwt_…"` in `secrets.yaml`, and add this to `configuration.yaml`:
 
 ```yaml
 # configuration.yaml
 rest:
-  - resource: http://rackward:8080/api/summary
+  - resource: http://socward:8080/api/summary
     scan_interval: 60
     headers:
-      Authorization: !secret rackward_bearer   # secrets.yaml: rackward_bearer: "Bearer rwt_…"
+      Authorization: !secret socward_bearer   # secrets.yaml: socward_bearer: "Bearer rwt_…"
     sensor:
       - name: SOCward devices down
-        unique_id: rackward_devices_down
+        unique_id: socward_devices_down
         value_template: "{{ value_json.devices.down }}"
         state_class: measurement
       - name: SOCward services down
-        unique_id: rackward_services_down
+        unique_id: socward_services_down
         value_template: "{{ value_json.services.down }}"
         state_class: measurement
       - name: SOCward alerts open
-        unique_id: rackward_alerts_open
+        unique_id: socward_alerts_open
         value_template: "{{ value_json.alerts.open }}"
         state_class: measurement
     binary_sensor:
       - name: SOCward lab healthy
-        unique_id: rackward_lab_healthy
+        unique_id: socward_lab_healthy
         value_template: >-
           {{ value_json.devices.down == 0 and value_json.services.down == 0
              and value_json.alerts.open == 0 and value_json.scan.failed == 0 }}
       - name: SOCward UPS on battery
-        unique_id: rackward_ups_on_battery
+        unique_id: socward_ups_on_battery
         device_class: problem
         value_template: "{{ value_json.power.on_battery > 0 }}"
 ```
@@ -252,30 +252,30 @@ flags as possibly holding a password or key are withheld (the assistant is told 
 **Claude Code** (talks HTTP itself):
 
 ```sh
-claude mcp add --transport http rackward http://rackward:8080/mcp --header "Authorization: Bearer rwt_…"
+claude mcp add --transport http socward http://socward:8080/mcp --header "Authorization: Bearer rwt_…"
 ```
 
-**Claude Desktop, or any client that only starts a local command**: the `rackward` binary is the bridge. Copy it to that
+**Claude Desktop, or any client that only starts a local command**: the `socward` binary is the bridge. Copy it to that
 computer, put only the token in a file there (`chmod 600`), and add:
 
 ```json
 {
   "mcpServers": {
-    "rackward": {
-      "command": "/usr/local/bin/rackward",
+    "socward": {
+      "command": "/usr/local/bin/socward",
       "args": [
         "mcp",
         "-url",
-        "http://rackward:8080",
+        "http://socward:8080",
         "-token-file",
-        "/path/to/rackward-mcp.token"
+        "/path/to/socward-mcp.token"
       ]
     }
   }
 }
 ```
 
-`rackward mcp` reads one JSON-RPC message per line on stdin, posts it to `/mcp` with the token and writes the answer on
+`socward mcp` reads one JSON-RPC message per line on stdin, posts it to `/mcp` with the token and writes the answer on
 stdout. It logs only to stderr and keeps nothing between messages but the version an `initialize` agreed on.
 
 ### The tools

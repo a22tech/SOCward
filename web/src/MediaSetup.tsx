@@ -45,7 +45,7 @@ const KINDS: { kind: string; label: string; key: string; port: string; steps: st
     key: "",
     port: "4533",
     steps: [
-      "In Navidrome, open Settings → Users and add a user named rackward with its own password. It doesn't need to be an administrator.",
+      "In Navidrome, open Settings → Users and add a user named socward with its own password. It doesn't need to be an administrator.",
       "Enter that user and password here. SOCward never sends the password itself, only a code made from it that is new each time.",
       "Navidrome 0.65 and newer can give an API key instead: leave the user empty and enter the key as the password.",
       "SOCward reads how many songs there are, whether it scans its folder, and how many are playing. It never reads who listens to what.",
@@ -64,7 +64,7 @@ const KINDS: { kind: string; label: string; key: string; port: string; steps: st
     key: "Settings → API Keys",
     port: "13378",
     steps: [
-      "In Audiobookshelf, open Settings → Users and add a user named rackward that can see all libraries. Turn off download, update, delete and upload.",
+      "In Audiobookshelf, open Settings → Users and add a user named socward that can see all libraries. Turn off download, update, delete and upload.",
       "Open Settings → API Keys, add a key that acts for that user, and copy it: it is shown only once. Versions before 2.26 have no API keys: use the API token on the user's page.",
       "To see how many people are listening, that user has to be an administrator: Audiobookshelf tells nobody else. Everything else works without.",
       "SOCward reads how many books and podcasts there are, their size and hours, whether a library is being scanned, and items that lost their files. It never reads who listens to what.",
