@@ -7,15 +7,34 @@ function reading(sample?: Sample) {
   return (Date.now()/1000 - sample.At > 180 ? "Stale" : "Received") + " · " + new Date(sample.At * 1000).toLocaleTimeString();
 }
 
-const download = "file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&\ncurl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/50ced825532d421db779e7754ee2bd39c9880e08/deploy/soc-sensor.py -o \"$file\" &&\necho \"c939df9c8ef7c0169840ebf91e307592bf7e4eea6b60811e4b4b1fe0320d7018  $file\" | sha256sum -c - &&\npython3 \"$file\" --help";
-type Report = { ids?: Sample; index?: Sample; wazuh?: { at: number; error?: string } };
+const download = "file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&\ncurl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/d70175a38968fe90cb02d1ee345bc49dc97718a4/deploy/soc-sensor.py -o \"$file\" &&\necho \"ab96b058cff50c364a62ac4fe264ad7d5c94e2f59d5d51b5e75a47f7c059524a  $file\" | sha256sum -c - &&\npython3 \"$file\" --help";
+type Report = { pve?: Sample; ids?: Sample; index?: Sample; wazuh?: { at: number; error?: string } };
 
-export function SensorSetup() {
-  const [open, setOpen] = useState(false);
+import { CodeBlock } from "./CopyButton";
+import { Icon } from "./Icons";
+
+export const sensors = {
+  suricata: ["Suricata", "Read EVE alerts and capture counters. See which hosts triggered a rule and whether packets were dropped."],
+  wazuh: ["Wazuh", "Track agents through the manager API and collect findings and monitor alerts from the indexer."],
+  "proxmox-host": ["Proxmox host", "Optional local measurements for thin pools, snapshots and temperatures. The Proxmox VE API can report inventory without this sensor."],
+} as const;
+
+export function SensorSetup({sensor, onCancel, manager = false}: {
+  sensor: keyof typeof sensors; onCancel: () => void; manager?: boolean;
+}) {
+  const [title, description] = sensors[sensor];
+  const [part, setPart] = useState(manager ? "manager" : "index");
+  const isManager = sensor === "wazuh" && part === "manager";
+  const host = sensor === "proxmox-host";
+  const ids = sensor === "suricata";
+  const kind = host ? "pve" : ids ? "ids" : "index";
+  const vmName = ids ? "Suricata" : "Wazuh indexer";
+  useEffect(() => {
+    document.getElementById("sensor-form")?.scrollIntoView({block:"start",behavior:"smooth"});
+  }, [sensor]);
   const [report, setReport] = useState<Report>();
   const [error, setError] = useState(false);
   useEffect(() => {
-    if (!open) return;
     const controller = new AbortController();
     const refresh = async () => {
       try {
@@ -30,41 +49,90 @@ export function SensorSetup() {
     void refresh();
     const timer = setInterval(refresh, 30000);
     return () => { controller.abort(); clearInterval(timer); };
-  }, [open]);
+  }, []);
   const [ct, setCT] = useState("");
   const [vm, setVM] = useState("");
-  const [kind, choose] = useState<"ids" | "index">("ids");
   const [url, setURL] = useState(location.origin);
-  const valid = /^[1-9]\d{2,8}$/.test(ct) && /^[1-9]\d{2,8}$/.test(vm) && ct !== vm &&
-    /^https?:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?$/.test(url) && !/[\r\n]/.test(url) && !/^https?:\/\/(localhost|127\.|0\.0\.0\.0\b)/i.test(url);
-  const idsMode = kind === "ids";
-  const command = download + ' &&\nqm agent ' + vm + ' ping &&\npython3 "$file" install-' + kind + ' ' + ct + ' ' + url + ' ' + vm;
-  return <details onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary style={{cursor:"pointer"}}><strong>Connect Wazuh &amp; Suricata</strong> · Sensor setup</summary>
-    {error ? <p role="status">Sign in with a password to check sensor status, or retry later.</p> :
-      report && <p role="status">Suricata · {reading(report.ids)}<br/>Wazuh indexer · {reading(report.index)}<br/>
-        Wazuh manager · {report.wazuh?.error || reading(report.wazuh && { At: report.wazuh.at })}</p>}
-    <p>Install a sender on each Linux VM. SOCward receives encrypted samples every minute. Keep passwords on the machines that use them.</p>
-    <div className="row" style={{flexWrap:"wrap"}}>
-      <button type="button" aria-pressed={idsMode} onClick={()=>{choose("ids");setVM("")}}>Suricata</button>
-      <button type="button" aria-pressed={!idsMode} onClick={()=>{choose("index");setVM("")}}>Wazuh indexer</button>
+  const [api, setApi] = useState("");
+  const [mode, setMode] = useState("");
+  const sample = isManager ? report?.wazuh && {At:report.wazuh.at, Error:report.wazuh.error} : report?.[kind];
+  const refresh = (mode || (sample?.At ? "refresh" : "install")) === "refresh";
+  const id = /^[1-9]\d{2,8}$/;
+  const origin = /^https?:\/\/[a-zA-Z0-9.-]+(:[0-9]{1,5})?$/;
+  const valid = (host || id.test(vm)) && (refresh || (id.test(ct) && ct !== vm &&
+    origin.test(url) && !/^https?:\/\/(localhost|127\.|0\.0\.0\.0\b)/i.test(url)));
+  const action = refresh ? "refresh-" + (host ? "host" : kind + " " + vm)
+    : (host ? "host" : "install-" + kind) + " " + ct + " " + url + (host ? "" : " " + vm);
+  const command = download + " &&\n" + (host ? "" : "qm agent " + vm + " ping &&\n") + 'python3 "$file" ' + action;
+  return <section id="sensor-form" className="card sp-setup" aria-label={"Set up "+title}>
+    <div className="ms-form sp-form">
+      <h3>Set up {title}</h3>
+      <p className="muted small">{description}</p>
+      {sensor==="wazuh" && <div className="ms-grid">
+        <label className="ms-wide">Data source
+          <select value={part} onChange={e=>setPart(e.target.value)}>
+            <option value="index">Indexer · findings and alerts</option>
+            <option value="manager">Manager · agent status</option>
+          </select>
+        </label>
+      </div>}
+      <p role="status">{error ? "Unable to check status. Check your session and retry." : !report ? "Checking status…" :
+        <>{reading(sample)}{sample?.Error && <> · {sample.Error}</>}{!sample?.At && " · SOCward has no measurement for this source. Follow the steps or check the existing helper."}</>}</p>
+      {isManager ? <>
+        <div className="ms-grid"><label className="ms-wide">Manager API URL
+          <input type="url" placeholder="https://manager.example.net:55000" value={api} onChange={e=>setApi(e.target.value.trim())}/>
+        </label></div>
+        <p>Run inside the SOCward container as root after installing the server helper.</p>
+        <CodeBlock code="/usr/local/sbin/socward-lab setup"/>
+        {origin.test(api) && api.startsWith("https://") ? <><p>Paste at the Wazuh API prompt</p><CodeBlock code={api}/></> :
+          <p className="small muted">Enter an HTTPS origin with the API port. Enter credentials only in the terminal.</p>}
+      </> : <>
+        <div className="ms-grid">
+          <label className="ms-wide">Action
+            <select value={refresh?"refresh":"install"} onChange={e=>setMode(e.target.value)}>
+              <option value="install">Install or reconnect · replace sender key</option>
+              <option value="refresh">Update existing sender · keep key and settings</option>
+            </select>
+          </label>
+          {!refresh && <label>SOCward CT ID<input placeholder="103" inputMode="numeric" value={ct} onChange={e=>setCT(e.target.value.trim())}/></label>}
+          {!host && <label>{vmName} VM ID<input placeholder={ids?"101":"100"} inputMode="numeric" value={vm} onChange={e=>setVM(e.target.value.trim())}/></label>}
+          {!refresh && <label className="ms-wide">SOCward receiver URL<input type="url" placeholder="http://192.0.2.30:8080" value={url} onChange={e=>setURL(e.target.value.trim())}/></label>}
+        </div>
+        <p className="small">{refresh?"Updates the code and migrates rackward-metrics while keeping the receiver and key.":"Installing replaces this sender’s key. Choose Update for an existing connection."} Run the verified block as root in Proxmox Shell.</p>
+        {valid ? <CodeBlock code={command}/> : <p className="muted small">Use numeric IDs (100 or higher){!refresh && " and a reachable receiver URL without a path or trailing slash. Use different IDs for the container and VM"}.</p>}
+      </>}
+      <p className="small muted">These fields prepare terminal instructions. Status updates every 30 seconds.</p>
+      <div><button type="button" onClick={onCancel}>Back to integrations</button></div>
     </div>
-    <h3>{idsMode ? "Suricata · EVE alerts and capture counters" : "Wazuh indexer · findings and monitor alerts"}</h3>
-    <p><strong>1 · On the {idsMode ? "Suricata" : "indexer"} VM</strong> check that the QEMU guest agent is running, python3-cryptography is installed and the VM can reach the private SOCward URL.</p>
-    <p><strong>2 · On the Proxmox host</strong> check the IDs with <code>pct list</code> and <code>qm list</code>. Enter the CT running SOCward and the VM running {idsMode ? "Suricata" : "the indexer"}.</p>
-    <div className="row" style={{flexWrap:"wrap", gap:12}}>
-      <label>SOCward CT ID <input inputMode="numeric" value={ct} onChange={e=>setCT(e.target.value)} size={7}/></label>
-      <label>{idsMode ? "Suricata" : "Indexer"} VM ID <input inputMode="numeric" value={vm} onChange={e=>setVM(e.target.value)} size={7}/></label>
-      <label>Receiver URL <input value={url} onChange={e=>setURL(e.target.value.trim())}/></label>
-    </div>
-    <p>Run the whole block as root in Bash. It fetches and verifies the matching installer in a new file. Installing rotates this sender’s key. For a code-only update use the refresh steps in the guide.</p>
-    {valid ? <>
-      <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere",userSelect:"all"}}><code>{command}</code></pre>
-      <p>Continue only after <code>Configured {kind} on VM {vm}</code> and <code>timer active</code>. If nothing prints, stop and check the download, checksum and guest agent.</p>
-    </> : <p className="muted">Enter distinct IDs and a reachable server origin without a path. Loopback addresses point to the VM itself.</p>}
-    <p><strong>3 · On the {idsMode ? "Suricata" : "indexer"} VM</strong> {!idsMode && <>for first-time setup, run the exact <code>sudo … setup</code> command printed by Proxmox. Older senders use <code>rackward-metrics</code>. Supply the indexer TLS name, CA and read-only credentials. </>}Use the printed journal command to check for <code>sample delivered</code>. Allow a minute for the status above to refresh.</p>
-    <h3>Wazuh manager · agent status</h3>
-    <p>For agent status alone, use the SOCward container. From the verified deploy directory run <code>sudo bash lab-install.sh</code>, then <code>sudo /usr/local/sbin/socward-lab setup</code>. Skip the optional GitHub token. Supply the HTTPS manager URL, CA and a reader with agent:read.</p>
-    <a href="https://github.com/a22tech/SOCward/blob/main/LAB.md#helpers-and-sensors" target="_blank" rel="noreferrer">Sensor permissions and troubleshooting ↗</a>
-  </details>;
+    <aside className="sp-guide" aria-label={"How to set up "+title}>
+      <h4><Icon name="book" size={16}/> How to set up {title}</h4>
+      {sensor==="wazuh" && <p className="small">Choose Manager for agents or Indexer for security events. Set up both separately for full coverage.</p>}
+      {isManager ? <>
+        <h5>You need</h5>
+        <p className="small">A manager API reader with agent:read, a trusted TLS hostname and the public CA certificate if private.</p>
+        <ol className="sp-steps small">
+          <li>Enter the SOCward container. If the helper is missing, follow the <a href="https://github.com/a22tech/SOCward/blob/main/LAB.md#server-helper" target="_blank" rel="noreferrer">server helper instructions</a> and run <code>bash lab-install.sh</code> from the verified deploy directory.</li>
+          <li>Run setup. Press Enter to skip the GitHub token. Supply the HTTPS API URL, username, password and absolute CA path. Leave the CA blank only for system trust.</li>
+          <li>Check the timer and recent logs inside the container.<CodeBlock code={"systemctl is-active socward-sensor.timer\njournalctl -u socward-sensor.service -n 15 --no-pager"}/></li>
+        </ol>
+      </> : <>
+        <h5>You need</h5>
+        <p className="small">Root access on the Proxmox node running {host?"the SOCward container":"both the SOCward container and the "+vmName+" VM"}. Confirm IDs with <code>pct list</code>{!host && <> and <code>qm list</code></>}. Use the SOCward web address, not the Proxmox API.</p>
+        <h5>Steps</h5>
+        <ol className="sp-steps small">
+          <li>{host?"On the Proxmox host":"Inside the "+vmName+" VM"}, check prerequisites. {!host && "Enable QEMU Guest Agent in VM Options first. On Debian or Ubuntu use sudo if needed."}
+            <CodeBlock code={host?"apt-get update && apt-get install -y python3-cryptography curl ca-certificates":"sudo apt-get update && sudo apt-get install -y qemu-guest-agent python3-cryptography curl ca-certificates && sudo systemctl start qemu-guest-agent"}/>
+            {valid && !refresh && <CodeBlock code={"curl -fsS "+url+"/healthz"}/>}
+            {ids && "Check that Suricata writes EVE and stats logs under /var/log/suricata."}
+          </li>
+          <li>In Proxmox Shell run the generated block. Check for a matching checksum and {refresh?"an update confirmation":host?"Host sensor installed":"Configured "+kind+" and timer active"}.</li>
+          {kind==="index" && !refresh && <li>For first-time credentials only, run on the indexer VM. Supply its TLS hostname without port, CA file and a restricted findings and alerts reader.<CodeBlock code="sudo /usr/local/sbin/socward-metrics setup"/></li>}
+          <li>On the {host?"host":vmName+" VM"}, allow a minute and check for <code>{kind} sample delivered</code>.<CodeBlock code={(host?"":"sudo ")+"journalctl -u socward-metrics.service -n 15 --no-pager"}/></li>
+        </ol>
+        <h5>If it doesn't work</h5>
+        <p className="small">Check the timer, receiver address, network and TLS. If the receiver lost its key after a rebuild, use Install or reconnect once. A stale sample means reporting stopped or was delayed.</p>
+      </>}
+      <a href={"https://github.com/a22tech/SOCward/blob/main/LAB.md#"+(isManager?"server-helper":host?"proxmox-host-sensor":"vm-sensors")} target="_blank" rel="noreferrer">Full instructions and permissions ↗</a>
+    </aside>
+  </section>;
 }

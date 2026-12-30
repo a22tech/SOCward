@@ -10,6 +10,58 @@ class TestTelemetry(unittest.TestCase):
         digest = hashlib.sha256((root / "soc-sensor.py").read_bytes()).hexdigest()
         self.assertIn(f"with {chr(96)}{digest}{chr(96)}", (root / "SOC.md").read_text(encoding="utf-8"))
 
+    def test_sender_migration(self):
+        import tempfile, subprocess, base64
+        from unittest.mock import patch
+        update=sensor['update_sender']
+        for role in ('ids','index','pve'):
+            for mode in ('refresh','install','failure','conflict'):
+                with self.subTest(role=role,mode=mode), tempfile.TemporaryDirectory() as tmp:
+                    root=Path(tmp)
+                    old=root/'rackward-metrics'
+                    new=root/'socward-metrics'
+                    old.mkdir()
+                    units=root/'units'
+                    units.mkdir()
+                    app=root/'bin'/'socward-metrics'
+                    app.parent.mkdir()
+                    files=[app.with_name(old.name),units/'rackward-metrics.timer',units/'rackward-metrics.service']
+                    for p in files:
+                        p.write_bytes(b'old')
+                    (old/'target').write_bytes((role+'\nhttps://receiver').encode())
+                    (old/'key').write_bytes(b'a'*32)
+                    (old/'index.json').write_bytes(b'private')
+                    calls=[]
+                    def run(*args,**kw):
+                        calls.append(args)
+                        if mode=='failure' and args[1:]==('start','socward-metrics.service'):
+                            raise RuntimeError('delivery failed')
+                    with patch.dict(update.__globals__,CONF=new,APP=app,UNITS=units,run=run), patch.object(subprocess,'run') as proc:
+                        proc.return_value.returncode=0
+                        if mode in ('failure','conflict'):
+                            if mode=='conflict':
+                                new.mkdir()
+                            with self.assertRaises(RuntimeError):
+                                update(role,b'new')
+                            self.assertTrue(all(p.exists() for p in files))
+                            self.assertEqual((old/'key').read_bytes(),b'a'*32)
+                            if mode=='failure':
+                                self.assertIn(('systemctl','start','rackward-metrics.timer'),calls)
+                            else:
+                                self.assertFalse(calls)
+                            continue
+                        bundle=dict(kind=role,url='https://receiver',key=base64.b64encode(b'b'*32)) if mode=='install' else None
+                        update(role,b'new',bundle)
+                        self.assertFalse(any(p.exists() for p in files))
+                        self.assertFalse(old.exists())
+                        self.assertEqual((new/'index.json').read_bytes(),b'private')
+                        self.assertEqual((new/'key').read_bytes(),(b'b' if bundle else b'a')*32)
+                        self.assertEqual((new/'target').read_bytes(),(role+'\nhttps://receiver').encode())
+                        self.assertIn(('systemctl','disable','--now','rackward-metrics.timer'),calls)
+                        self.assertIn(('systemctl','enable','--now','socward-metrics.timer'),calls)
+                        update(role,b'next')
+                        self.assertEqual(app.read_bytes(),b'next')
+
     def test_guest_payload_boundary(self):
         src = Path(__file__).with_name("soc-sensor.py").read_bytes()
         program=sensor["guest_program"](src,b"loaded = callable(guest_install)")
@@ -113,7 +165,7 @@ class SingleSender(unittest.TestCase):
                 calls.append(args)
                 if kwargs.get("data"):
                     compile(kwargs["data"], "guest_install", "exec")
-                    return b'{"exitcode":0,"out-data":"/usr/local/sbin/rackward-metrics"}'
+                    return b'{"exitcode":0,"out-data":"/usr/local/sbin/socward-metrics"}'
                 return b"SOCward v3.2.0" if args[-1] == "version" else b'{"exitcode":0}'
             with patch.dict(pve.__globals__, run=run), patch.object(tempfile, "NamedTemporaryFile", lambda **kw: tmp()):
                 with self.assertRaises(SystemExit):

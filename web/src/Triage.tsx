@@ -6,6 +6,17 @@ import type { Snapshot } from "./SOCPage";
 import {local} from "./SOCInsights";
 import {signals,matches} from "./triage";
 
+const setup:Record<string,string> = {
+ "Suricata":"suricata", "Wazuh indexer":"wazuh", "Wazuh manager":"wazuh-manager", "Proxmox host":"proxmox-host"
+};
+function explanation(name:string,at:number|undefined,error:string|undefined){
+ if(!at) return name==="Proxmox host"
+   ? "No host measurement received. Inventory can work without the optional host sender."
+   : "No measurement received. Set up "+name+" or check its "+(name==="Wazuh manager"?"API connection.":"sender.");
+ if(!freshAt(at,Date.now()/1000)) return "The last measurement is stale. Check the timer and connection.";
+ return error || "Reporting · last measurement "+local(at);
+}
+
 export function Triage({s,devices,compact,open,priorityOnly=false,eventsOnly=false}:{priorityOnly?:boolean;eventsOnly?:boolean;s:Snapshot;devices:DeviceDTO[];compact:boolean;open:(tab:string)=>void}){
  const [q,query]=useState<string>(eventsOnly?"":history.state?.signalQuery??""),[src,source]=useState<string>(eventsOnly?"":history.state?.signalSource??"");
  const remember=(values:Record<string,string>)=>!eventsOnly&&history.replaceState({...history.state,...values},"");
@@ -22,12 +33,12 @@ export function Triage({s,devices,compact,open,priorityOnly=false,eventsOnly=fal
  return <>
  {compact&&<div className="sw-strip">{integrations.map(([name,at,error])=>{
  const state=!at?"No sample":!freshAt(at,now)?"Stale":error?"Review":"Reporting";
- return <button key={name} onClick={()=>open("Integrations")}><span className={state==="Reporting"?"sw-ok":"sw-wait"}/> {name} <small>{state}</small></button>})}</div>}
+ return <button key={name} title={explanation(name,at,error)} onClick={()=>{location.hash="/sources/"+setup[name]}}><span className={state==="Reporting"?"sw-ok":"sw-wait"}/> {name} <small>{state}</small></button>})}</div>}
  <section className="card sw-queue">
  {!compact&&<p className="muted small">Limited sample · {all.filter(r=>r.source==="Suricata").length} Suricata alerts and {all.filter(r=>r.source==="Wazuh finding").length} Wazuh findings before filtering. Older events may be missing. Numeric Wazuh levels use local priorities of P1 (12–15), P2 (7–11) and P3 (0–6).</p>}
  <div className="soc-label"><div><small className="sw-kicker">TRIAGE / SAMPLED · LAST 24 HOURS</small><h2>{compact?"Priority signals":eventsOnly?"Alerts & findings":"Investigation queue"}</h2></div>
  {compact?<button onClick={()=>open("Investigate")}>View all ({all.length}) →</button>:<div className="sw-tools"><input type="search" aria-label="Search signals" value={q} placeholder="IP, host, rule or change" onChange={e=>{query(e.target.value);remember({signalQuery:e.target.value})}}/><select aria-label="Source" value={src} onChange={e=>{source(e.target.value);remember({signalSource:e.target.value})}}><option value="">All sources</option>{(eventsOnly?sources:[...sources,"Wazuh agent","Configuration","Activity"]).map(v=><option key={v}>{v}</option>)}</select></div>}</div>
- {!rows.length&&<p>No matching signals in the available samples. Check source coverage under Integrations.</p>}
+ {!rows.length&&<p>No matching signals in the available samples. Check <a href="#/sources/tools">sensor setup in Integrations</a>.</p>}
  {rows.map((r,i)=>{
  const linked=devices.filter(d=>r.entities.some(x=>x&&(d.mgmt_ip===x||d.name.toLowerCase()===x.toLowerCase())));
  return <article className="sw-row" key={i}>
@@ -49,8 +60,9 @@ export function Integrations({s}:{s:Snapshot}){
  ["Proxmox host",s.pve?.At,s.pve?.Error,"Optional thin pool and snapshot sensor"],
  ...(s.network??[]).map((n):[string,number,string|undefined,string]=>[n.Name,n.At,n.Warning,n.Host+" · "+(n.Ports?.length??0)+" ports"])];
  return <><section className="card"><div className="soc-label"><b>Data sources</b><a href="#/sources">Manage connections →</a></div>
- <p>Connect routers, switches and hypervisors in Integrations. Configure security sensors on their hosts.</p>
- <a href="https://github.com/a22tech/SOCward/blob/main/deploy/SOC.md" target="_blank" rel="noreferrer">Sensor installation guide ↗</a></section>
+ <p>Connect routers, switches and hypervisors in Integrations. Open a sensor below for setup and troubleshooting.</p>
+ <a href="#/sources/tools">Tools and data collection →</a></section>
  <div className="soc-grid">{items.map(([name,at,error,desc],i)=><section className="card" key={i}><strong>{name}</strong><p>{desc}</p>
- <small>{!at?"Awaiting sample":(Date.now()/1000-at>=(i<4?180:900)?"Stale":"Last sample")+" · "+local(at)}</small>{error&&<p className="op-warn">{error}</p>}</section>)}</div></>
+ <small>{!at?"Awaiting sample":(Date.now()/1000-at>=(i<4?180:900)?"Stale":"Last sample")+" · "+local(at)}</small>{error&&<p className="op-warn">{error}</p>}
+ {i<4&&<>{(!at||!freshAt(at,Date.now()/1000))&&<p className="small">{explanation(name,at,error)}</p>}<p><a href={"#/sources/"+setup[name]}>Integrations · {name} setup →</a></p></>}</section>)}</div></>
 }

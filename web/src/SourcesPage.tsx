@@ -1,4 +1,4 @@
-import { SensorSetup } from "./SensorSetup";
+import { sensors, SensorSetup } from "./SensorSetup";
 // Sources page (plan §11 screen 7, decision 0015): every collector SOCward
 // reads, its last run, and setup: add one (fields from its kind), test it,
 // save, edit, turn off, remove. Secrets are sent once and never shown again.
@@ -86,13 +86,15 @@ export function SourcesPage({ add, url, demo, onLoggedOut }: {
   const saved = () => (setDraft(null), load(), closeTo({ page: "sources" }));
   const cancel = () => (setDraft(null), closeTo({ page: "sources" }));
   // #/sources/<kind> opens that kind's form; #/sources/<category> shows that group first.
+  const sensor = !demo && (add==="suricata" || add==="wazuh" || add==="proxmox-host" || add==="wazuh-manager") ? add : undefined;
   const addKind = add ? kinds.find((k) => k.kind === add) : undefined;
   const addCat = add && !addKind ? add : undefined;
   useEffect(() => {
-    if (addKind && list && (!draft || draft.kind !== addKind.kind) && draft?.editing === undefined)
+    if (sensor) setDraft(null);
+    else if (addKind && list && (!draft || draft.kind !== addKind.kind) && draft?.editing === undefined)
       setDraft(blank(addKind, names, url));
     else if (!addKind) setDraft((d) => (d && d.editing === undefined ? null : d)); // back to the list
-  }, [addKind?.kind, list === null]);
+  }, [sensor, addKind?.kind, list === null]);
   useEffect(() => {
     if (addCat) document.getElementById(`cat-${addCat}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [addCat, cats.length]);
@@ -113,7 +115,8 @@ export function SourcesPage({ add, url, demo, onLoggedOut }: {
             </p>
           </section>
         )}
-        {draft && kindOf(draft.kind) && (
+        {sensor && <SensorSetup key={sensor} sensor={sensor==="wazuh-manager"?"wazuh":sensor} manager={sensor==="wazuh-manager"} onCancel={cancel}/>}
+        {!sensor && draft && kindOf(draft.kind) && (
           <SourceForm draft={draft} kind={kindOf(draft.kind)!} onCancel={cancel} onSaved={saved} />
         )}
         {!demo && (
@@ -152,14 +155,15 @@ export function SourcesPage({ add, url, demo, onLoggedOut }: {
                           {s.from === "ui" && (
                             <>
                               <button
-                                onClick={() =>
+                                onClick={() => {
+                                  if (sensor) navigate({page:'sources'});
                                   setDraft({
                                     editing: s.name,
                                     name: s.name,
                                     kind: s.kind,
                                     fields: Object.fromEntries(Object.entries(s.fields).map(([k, v]) => [k, typeof v === "number" ? String(v) : v])),
                                     secrets: {},
-                                  })
+                                  }) }
                                 }
                               >
                                 Edit
@@ -231,16 +235,24 @@ export function SourcesPage({ add, url, demo, onLoggedOut }: {
                 </div>
               );
             })}
+            {!demo && (
+              <div id="cat-tools" className="sp-cat">
+                <h4><span className="sp-step">{cats.length + 1}</span> Tools and data collection</h4>
+                <p className="muted small">Collect security events and agent status from your own machines.</p>
+                <div className="sp-kinds">
+                  {(["wazuh","suricata"] as const).map(id => (
+                    <button className="sp-kind" key={id} aria-pressed={sensor===id || (id==="wazuh" && sensor==="wazuh-manager")} onClick={()=>navigate({page:"sources",add:id})}>
+                      <strong>{sensors[id][0]}</strong>
+                      <span className="muted small">{sensors[id][1]}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <p className="muted small">
               Not listed? A switch or router that speaks SNMP works as an <em>SNMP device</em>. A dumb switch can be added
               by hand on the map (Add → Device).
             </p>
-            {!demo && (
-              <div id="cat-tools" className="sp-cat">
-                <h4><span className="sp-step">{cats.length + 1}</span> Tools and data collection</h4>
-                <SensorSetup />
-              </div>
-            )}
           </section>
         )}
       </main>
@@ -593,6 +605,11 @@ function GuidePanel({ kind, guide }: { kind: SourceKind; guide: SourceGuide }) {
       <p className="muted small">
         Full version, with commands to check the access: <code>docs/setup-guide.md</code> {guide.doc}.
       </p>
+      {kind.kind==="proxmox" && <>
+        <h5>Optional · Proxmox host measurements</h5>
+        <p className="small">{sensors["proxmox-host"][1]} “No sample” means SOCward has no host measurement yet. Save changes first, then open the guide to install or check the sender.</p>
+        <a href="#/sources/proxmox-host">Set up host measurements →</a>
+      </>}
     </aside>
   );
 }

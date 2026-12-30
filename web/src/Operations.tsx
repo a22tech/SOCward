@@ -174,10 +174,10 @@ export function Operations({s,tab,health,open,overviewStats,sensors,score,agentL
  <Panel title="Suricata engine">
  <p>{ids?.RulesLoaded??"Unknown"} rules loaded · {ids?.RulesFailed??"Unknown"} failed</p>
  <small>Samples over 24 hours · up to 100 Suricata hits and 15 records per Wazuh stream.</small>
- {!ids&&<p>No fresh Suricata sample.</p>}
+ {!ids&&<p>No fresh Suricata sample. <a href="#/sources/suricata">Check Suricata in Integrations →</a></p>}
  {ids?.Error&&<p className="op-warn">{ids.Error}</p>}
  {index?.Error&&<p className="op-warn">{index.Error}</p>}
- {!index?.Events&&<p>Wazuh findings unavailable.</p>}
+ {!index?.Events&&<p>Wazuh findings unavailable. <a href="#/sources/wazuh">Check the Wazuh indexer in Integrations →</a></p>}
  {!index?.MonitorAlerts&&<p>Wazuh monitor alerts unavailable.</p>}
  </Panel>
  <Triage s={s} devices={dev} compact={false} eventsOnly open={open}/></>;
@@ -188,24 +188,27 @@ export function Operations({s,tab,health,open,overviewStats,sensors,score,agentL
  <Panel title="Wazuh · vulnerability records"><small>Critical / high by agent</small>{index?.Vulns?Object.entries(index.Vulns).map(([name,v])=><Row key={name} a={name} b={(v.critical??0)+" / "+(v.high??0)} warn={!!v.critical}/>):<p>Requires index access and an updated sensor.</p>}{index?.Vulns&&Object.keys(index.Vulns).length===0&&<p>No agent buckets reported.</p>}</Panel>
  <Panel title="Suricata">
   <Row a="Sensor sample" b={ids?.Error||(ids?local(ids.At):"No fresh sample")} warn={!ids||!!ids.Error}/>
+  {(!ids||ids.Error)&&<a href="#/sources/suricata">Check Suricata in Integrations →</a>}
   <Row a="Last observed packet activity" b={ids&&s.lastTraffic?local(s.lastTraffic):"Unknown"} warn={!!s.lastTraffic&&now()-s.lastTraffic>60*s.idleMinutes}/>
   <div><h4>Packets per second</h4><Trend s={s} k="pps" unit=" pps"/></div>
   <div><h4>Kernel drop ratio</h4><Trend s={s} k="drop-rate" unit="%"/></div>
  </Panel>
  <Panel title="Sensor coverage">
   <Row a="Wazuh indexer" b={index?.Error||(index?local(index.At):"No fresh sample")} warn={!index||!!index.Error}/>
+  {(!index||index.Error)&&<a href="#/sources/wazuh">Check Wazuh indexer in Integrations →</a>}
   <Row a="Last indexed finding" b={index?.LastEvent?local(index.LastEvent):"Unknown"} warn={!!index?.LastEvent&&now()-index.LastEvent>60*s.idleMinutes}/>
   <Row a="Proxmox host" b={pve?.Error||(pve?local(pve.At):"No fresh sample")} warn={!pve||!!pve.Error}/>
+  {(!pve||pve.Error)&&<a href="#/sources/proxmox-host">Check optional host measurements in Integrations →</a>}
  </Panel>
  </div>
  <Panel title="Agent coverage"><small>Present clients and servers without a unique agent name match. Review exceptions before treating these as gaps.</small>
- {!s.wazuh||s.wazuh.error||!freshAt(s.wazuh.at,now())?<p>Waiting for a fresh agent list.</p>:!hosts.length?<p>No devices available for comparison.</p>:<><p>{missing.length} / {hosts.length} unmatched</p><div className="soc-scroll">{missing.map(d=><Row key={d.id} a={<a href={"#/device/"+d.id}>{d.name}</a>} b={d.mgmt_ip}/>)}</div></>}</Panel>
+ {!s.wazuh||s.wazuh.error||!freshAt(s.wazuh.at,now())?<p>Waiting for a fresh agent list. <a href="#/sources/wazuh-manager">Check Wazuh manager in Integrations →</a></p>:!hosts.length?<p>No devices available for comparison.</p>:<><p>{missing.length} / {hosts.length} unmatched</p><div className="soc-scroll">{missing.map(d=><Row key={d.id} a={<a href={"#/device/"+d.id}>{d.name}</a>} b={d.mgmt_ip}/>)}</div></>}</Panel>
 </>;
  if(tab==="Infrastructure")return <>
  <Panel title="Health exceptions"><a href="#/health/checks">All health checks</a>
  {health.filter(x=>x.status==="warning"||x.status==="degraded").map((x,i)=><Row key={i} warn a={<a href={"#/device/"+x.device_id}>{x.device_name} / {x.name}</a>} b={x.summary||x.status}/>)}
  {!health.length?<p>No health readings.</p>:!health.some(x=>x.status==="warning"||x.status==="degraded")&&<p>No warnings in reported checks.</p>}</Panel>
- <Panel title="Thin pools">{!pve&&<p>Waiting for the optional Proxmox host sensor.</p>}{pve?.Error}
+ <Panel title="Thin pools">{!pve&&<p>No fresh host measurements. <a href="#/sources/proxmox-host">Set up the optional Proxmox sender →</a></p>}{pve?.Error}
  {pve?.Volumes?.map(v=><div key={v.Name}>{["data","metadata"].map(kind=>{const k="disk/thin/"+v.Name+"/"+kind,value=kind==="data"?v.Data:v.Metadata;return <Row key={kind} a={v.Name+" · "+kind} b={fmt(value,"%")+(s.days?.[k]!=null?" · "+Math.ceil(s.days[k]!)+" days left":"")} warn={value>=80}/>})}</div>)}
  <h4>Snapshots · review after {s.snapshotDays} days</h4>{pve?.Snapshots?.map(x=><Row key={x.Guest+x.Name} a={x.Guest+" · "+x.Name} b={local(x.Created)} warn={now()-x.Created>s.snapshotDays*86400}/>)}{pve&&!pve.Error&&!pve.Snapshots?.length&&<small>No snapshots reported.</small>}</Panel>
  <div className="soc-grid"><Panel title="Backup coverage"><a href="#/backups">Jobs and verification</a>{backup?.items?.map(x=><Row key={x.key} a={x.name||x.target} b={x.status+" · "+(x.last_success?local(x.last_success):"No success reported")} warn={x.flagged}/>)}{!backup?.items?.length&&<p>No guest backup records available.</p>}{backup?.stores?.map(x=><Row key={x.name} a={x.name} b={x.verify_failed==null?"Verification unknown":x.verify_failed+" verification failures"} warn={!!x.verify_failed}/>)}</Panel>

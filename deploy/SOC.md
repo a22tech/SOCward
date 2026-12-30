@@ -38,16 +38,16 @@ The SOC loop records transitions, including disconnected agents, API failures, s
 
 ## Optional Linux sensors
 
-Open **Integrations → Tools and data collection → Connect Wazuh & Suricata** for the setup commands. To add just one sender, run one of these from the verified deploy directory on Proxmox.
+Open **Integrations → Tools and data collection → Wazuh** or **Suricata** for the setup commands. To add just one sender, run one of these from the verified deploy directory on Proxmox.
 
     python3 soc-sensor.py install-ids CT_ID SOCWARD_URL SURICATA_VM_ID
     python3 soc-sensor.py install-index CT_ID SOCWARD_URL WAZUH_VM_ID
 
-To update an existing sender without rotating its key use `refresh-ids SURICATA_VM_ID` or `refresh-index WAZUH_VM_ID` with the same script. Older guests keep their rackward-metrics service name and settings. Manager agent status is configured separately via `sudo /usr/local/sbin/socward-lab setup` inside the SOCward container.
+To update an existing sender without rotating its key use `refresh-ids SURICATA_VM_ID` or `refresh-index WAZUH_VM_ID` with the same script. Refresh automatically migrates rackward-metrics to socward-metrics, preserving the key, receiver and index credentials. The host uses refresh-host. Manager agent status is configured separately via `sudo /usr/local/sbin/socward-lab setup` inside the SOCward container.
 
 On both Debian or Ubuntu VMs verify that /usr/bin/python3 -c 'import cryptography' works. If missing, install python3-cryptography with apt. The sensors require synchronized clocks and reachability to SOCward's existing web port. Measurements can include internal addresses, agent names, log file names and alert metadata. Restrict access to SOCward and its data directory. The receiver accepts short, authenticated AES-GCM messages with per-VM keys. No listener is opened on either guest.
 
-Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `c939df9c8ef7c0169840ebf91e307592bf7e4eea6b60811e4b4b1fe0320d7018`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
+Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward script with LF line endings, compare `sha256sum soc-sensor.py` with `ab96b058cff50c364a62ac4fe264ad7d5c94e2f59d5d51b5e75a47f7c059524a`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
 
     python3 soc-sensor.py pve CT_ID SOCWARD_URL SURICATA_VM_ID WAZUH_VM_ID
 
@@ -55,7 +55,7 @@ The installer uses qm guest exec with stdin to install the script and systemd se
 
 Suricata reads systemctl status, /var/log/suricata/stats.log and directory size. Enable cumulative Total counters for capture.kernel_packets and capture.kernel_drops. An omitted zero counter appears as unknown.
 
-Wait for the installer to print the configured VM, executable path and active timer. A silent exit can mean an outdated script. Follow the [verified installation steps](../LAB.md#vm-sensors). On the Wazuh indexer VM use the printed setup command. It uses sudo /usr/local/sbin/socward-metrics setup for a fresh VM or the existing rackward-metrics path on an older guest. Use the TLS name on the local indexer's certificate and its CA. This requires a separate indexer reader scoped to read wazuh-findings-v5-* and list alerts via the Alerting plugin. Avoid administrative credentials. The manager API reader cannot provide this access. Only the local VM holds the indexer credentials in /etc/socward-metrics/index.json (root 0600). Findings are matching documents over 24 hours. Alerts are distinct visible monitor alerts started in that window, grouped by severity, with a 10,000 row scan limit. Missing privileges, incomplete responses or unavailable plugins can result in unknown totals.
+Wait for the installer to print the configured VM, executable path and active timer. A silent exit can mean an outdated script. Follow the [verified installation steps](../LAB.md#vm-sensors). On the Wazuh indexer VM use the printed setup command. It uses sudo /usr/local/sbin/socward-metrics setup after installation or migration. Use the TLS name on the local indexer's certificate and its CA. This requires a separate indexer reader scoped to read wazuh-findings-v5-* and list alerts via the Alerting plugin. Avoid administrative credentials. The manager API reader cannot provide this access. Only the local VM holds the indexer credentials in /etc/socward-metrics/index.json (root 0600). Findings are matching documents over 24 hours. Alerts are distinct visible monitor alerts started in that window, grouped by severity, with a 10,000 row scan limit. Missing privileges, incomplete responses or unavailable plugins can result in unknown totals.
 
 To stop a sensor run sudo systemctl disable --now socward-metrics.timer on its VM. Remove the corresponding receiver key in the container to revoke it. Local config and history persist until removed. Use the previous lab binary to roll back the web app. The independent sensors should be stopped if rolling back.
 
