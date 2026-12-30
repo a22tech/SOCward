@@ -28,6 +28,7 @@ type Status struct {
 	State       string `json:"state"`
 	URL         string `json:"url,omitempty"`
 	Fingerprint string `json:"fingerprint,omitempty"`
+	PublicRoot  string `json:"public_root,omitempty"`
 }
 
 type Server struct {
@@ -157,7 +158,7 @@ func (s *Server) listen(host string, restore bool) error {
 	srv := &http.Server{Handler: s.handler, TLSConfig: cfg, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 120 * time.Second, WriteTimeout: 30 * time.Minute}
 	s.root = root
 	s.srv = srv
-	s.status = Status{State: "pending", URL: "https://" + host, Fingerprint: fp}
+	s.status = Status{State: "pending", URL: "https://" + host, Fingerprint: fp, PublicRoot: string(root)}
 	if restore {
 		s.status.State = "on"
 	} else {

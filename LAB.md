@@ -221,14 +221,14 @@ For a password-protected server on a static private IPv4 address, use **Settings
 1. Allow TCP 443 from your workstation and sender hosts to SOCward only. Keep the existing port available during migration. Do not forward it from the internet.
 2. Open the private IP with its HTTP port, for example `http://192.168.10.30:8080`. Tick **Enable HTTPS**. Only this IPv4 address will listen on 443. Trial mode expires after five minutes. An occupied port or a permissions error leaves HTTP in place.
 3. The server generates a private local issuer and renews its server certificate. To avoid a browser warning, copy **only** `/var/lib/socward/local-https/root.crt` from the server through a trusted channel. Compare its file SHA-256 with `sha256sum /var/lib/socward/local-https/root.crt` at the server console. Do not rely solely on a fingerprint shown over HTTP. Never copy or publish the private .pem file. The directory is beside the database if you changed its path.
-4. On Windows, after securely copying the public file and verifying `Get-FileHash .\\root.crt`, you can trust this issuer for your user with `Import-Certificate -FilePath .\\root.crt -CertStoreLocation Cert:\\CurrentUser\\Root`. Trusting a root affects other applications too. Only do this on devices you manage. Repeat on each client as needed.
+4. On Windows, after securely copying the public file and verifying `Get-FileHash .\root.crt`, you can trust this issuer for your user with `Import-Certificate -FilePath .\root.crt -CertStoreLocation Cert:\CurrentUser\Root`. Trusting a root affects other applications too. Only do this on devices you manage. Repeat on each client as needed.
 5. Open the displayed HTTPS link, check the address and certificate, then choose **Keep HTTPS**. Sign in again. All existing login sessions are ended. Check the dashboard and refresh your bookmarks. HTTP page visits now redirect to the saved IP. HTTP API writes are refused. Update external API clients, alert links and any explicit server.base_url accordingly.
 
 **Existing installations.** A binary-only update does not replace the systemd unit. If port 443 reports permission denied, inspect `systemctl cat socward`. For the standard unit only, run the following as root inside the server once. Keep any custom hardening under review.
 
 ```bash
 install -d /etc/systemd/system/socward.service.d
-printf '%s\\n' '[Service]' 'AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE' 'CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE' > /etc/systemd/system/socward.service.d/https.conf
+printf '%s\n' '[Service]' 'AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE' 'CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE' > /etc/systemd/system/socward.service.d/https.conf
 systemctl daemon-reload && systemctl restart socward
 ```
 

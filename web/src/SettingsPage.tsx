@@ -298,6 +298,9 @@ function LocalHTTPS() {
           <p>Verify the local certificate, then open the link above and select Keep HTTPS within five minutes. Otherwise HTTP stays unchanged.</p>)}
         <details><summary>Certificate and sensors</summary>
           <p>Browsers may warn until you trust the public root. Verify the file on the server before importing it. Never share the private PEM file.</p>
+          {status.public_root && <a download="root.crt" href={"data:application/x-x509-ca-cert;charset=utf-8," + encodeURIComponent(status.public_root)}>Download public root.crt</a>}
+          <p>Before trusting this download, compare its SHA-256 with the output of this command in the server console.</p>
+          <code style={{overflowWrap:"anywhere"}}>sha256sum /var/lib/socward/local-https/root.crt</code>
           <p>root.crt · SHA-256</p><code style={{overflowWrap:"anywhere"}}>{status.fingerprint}</code>
           <p>Older senders keep posting encrypted samples on the original port. Refresh each sender using the lab guide before restricting that port.</p>
         </details>

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestIdentity(t *testing.T) {
@@ -94,5 +95,29 @@ func TestTrialAndRedirect(t *testing.T) {
 		if tc.code == 307 && w.Header().Get("Location") != s.status.URL+tc.path {
 			t.Fatal("unsafe redirect")
 		}
+	}
+}
+
+func TestConfirmationRequiresTrialOrigin(t *testing.T) {
+	s := New(t.TempDir(), slog.Default())
+	defer s.Close()
+	if err := os.MkdirAll(s.dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	s.status = Status{State: "pending", URL: "https://192.168.10.30"}
+	s.timer = time.AfterFunc(time.Hour, func() {})
+	if err := s.Change(httptest.NewRequest("PUT", "https://192.168.10.31/api/settings", nil), "confirm"); err == nil {
+		t.Fatal("wrong origin confirmed")
+	}
+	r := httptest.NewRequest("PUT", s.status.URL+"/api/settings", nil)
+	if err := s.Change(r, "confirm"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(s.dir, "enabled"))
+	if err != nil || string(data) != "192.168.10.30" || s.Status().State != "on" {
+		t.Fatalf("confirmation failed %q %v", data, err)
+	}
+	if err := s.Change(r, "confirm"); err == nil {
+		t.Fatal("accepted replay")
 	}
 }

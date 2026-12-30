@@ -492,7 +492,7 @@ export type AccountResult = Session & { recovery_code?: string };
 
 /** The start page and the sidebar's pinned pages (internal/api/settings.go). */
 export interface UISettings {
-  https?: { state: "off" | "pending" | "on"; url?: string; fingerprint?: string };
+  https?: { state: "off" | "pending" | "on"; url?: string; fingerprint?: string; public_root?: string };
   default_page: string;
   nav: string[] | null; // null = the app's own choice
   own_icon_first?: boolean; // Home cards: the app's own icon before the bundled one (M32)
