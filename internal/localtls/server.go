@@ -25,13 +25,16 @@ import (
 )
 
 type Status struct {
-	State       string `json:"state"`
-	URL         string `json:"url,omitempty"`
-	Fingerprint string `json:"fingerprint,omitempty"`
-	PublicRoot  string `json:"public_root,omitempty"`
+	LocalOnly   bool     `json:"local_only"`
+	Blockers    []string `json:"blockers,omitempty"`
+	State       string   `json:"state"`
+	URL         string   `json:"url,omitempty"`
+	Fingerprint string   `json:"fingerprint,omitempty"`
+	PublicRoot  string   `json:"public_root,omitempty"`
 }
 
 type Server struct {
+	HTTP    *HTTPListener
 	mu      sync.RWMutex
 	dir     string
 	log     *slog.Logger
@@ -51,7 +54,11 @@ func New(dir string, log *slog.Logger) *Server {
 func (s *Server) Status() Status {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.status
+	st := s.status
+	if s.HTTP != nil {
+		st.LocalOnly = s.HTTP.Addr().(*net.TCPAddr).IP.IsLoopback()
+	}
+	return st
 }
 
 func (s *Server) Root() []byte {
@@ -94,6 +101,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if st.State == "on" && r.TLS == nil {
 		// Keep the updater's local probe and authenticated legacy sender POSTs.
 		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+		if st.LocalOnly && !net.ParseIP(ip).IsLoopback() {
+			http.Error(w, "Use HTTPS", http.StatusForbidden)
+			return
+		}
 		health := r.Method == "GET" && r.URL.Path == "/healthz" && net.ParseIP(ip).IsLoopback()
 		sample := r.Method == "POST" && (r.URL.Path == "/lab-sample/ids" || r.URL.Path == "/lab-sample/index" || r.URL.Path == "/lab-sample/pve")
 		if !health && !sample {
@@ -127,6 +138,11 @@ func (s *Server) Change(r *http.Request, action string) error {
 			return errors.New("open SOCward directly by its private IPv4 address and port")
 		}
 		return s.listen(host, false)
+	case "restrict":
+		if r.TLS == nil || s.status.State != "on" || "https://"+r.Host != s.status.URL || s.HTTP == nil {
+			return errors.New("open the confirmed HTTPS address first")
+		}
+		return s.HTTP.restrict()
 	case "confirm":
 		if r.TLS == nil || s.status.State != "pending" || "https://"+r.Host != s.status.URL {
 			return errors.New("open the new HTTPS address to confirm")
@@ -148,7 +164,10 @@ func (s *Server) listen(host string, restore bool) error {
 	}
 	ln, err := net.Listen("tcp4", fmt.Sprintf("%s:%d", host, s.port))
 	if err != nil {
-		return fmt.Errorf("cannot open HTTPS port %d (check port usage and CAP_NET_BIND_SERVICE): %w", s.port, err)
+		if errors.Is(err, os.ErrPermission) {
+			return fmt.Errorf("permission denied on port %d. Check CAP_NET_BIND_SERVICE in the SOCward service", s.port)
+		}
+		return fmt.Errorf("cannot open HTTPS port %d: %w", s.port, err)
 	}
 	cfg, root, fp, err := identity(s.dir, ip, restore)
 	if err != nil {

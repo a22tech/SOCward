@@ -12,6 +12,7 @@ import { useTheme, type Theme } from "./theme";
 import { uiSizes, useUISize } from "./uiSize";
 import { useUI } from "./uiSettings";
 import { ChangelogTab, useAbout, versionLabel } from "./AboutPage";
+import { CodeBlock } from "./CopyButton";
 import { LabUpdate } from "./LabUpdate";
 import { ApiTokens } from "./ApiTokens";
 
@@ -44,7 +45,7 @@ export function SettingsPage({ session, onLoggedOut }: { session: Session; onLog
           <button aria-pressed={notes} onClick={()=>{setNotes(true);history.replaceState(history.state,"","#/settings/changelog")}}>Changelog</button>
         </nav>
         {notes?<ChangelogTab open={tab=>{location.hash="#/soc?tab="+encodeURIComponent(tab)}}/>:<>
-        {session.mode==="password"&&<><LocalHTTPS/><LabUpdate/></>}
+        {session.mode==="password"&&<><LabUpdate/><LocalHTTPS/></>}
         {ui.error && (
           <p className="error" role="alert">
             {ui.error}
@@ -264,10 +265,10 @@ function LocalHTTPS() {
       if (active) setStatus(s.https);
     }).catch(() => { if (active) setError("Could not check HTTPS. Reload Settings."); });
     void refresh();
-    const id = status?.state === "pending" ? window.setInterval(refresh, 5000) : undefined;
+    const id = window.setInterval(refresh, status?.state === "pending" ? 5000 : 30000);
     return () => { active = false; window.clearInterval(id); };
   }, [status?.state]);
-  async function change(action: "prepare" | "confirm") {
+  async function change(action: "prepare" | "confirm" | "restrict") {
     setBusy(true);
     setError("");
     try {
@@ -296,6 +297,15 @@ function LocalHTTPS() {
           <><p>Keep this address and redirect HTTP visits here? All browsers will need to sign in again.</p>
           <button className="primary" disabled={busy} onClick={() => void change("confirm")}>Keep HTTPS</button></> :
           <p>Verify the local certificate, then open the link above and select Keep HTTPS within five minutes. Otherwise HTTP stays unchanged.</p>)}
+        {status.state === "on" && <>
+          <label><input type="checkbox" checked={!!status.local_only}
+            disabled={busy || status.local_only || !!status.blockers?.length || location.origin!==status.url}
+            onChange={() => { if (window.confirm("Stop external HTTP and redirects? Use HTTPS bookmarks. Restoring external HTTP requires server console access.")) void change("restrict"); }} /> Disable external HTTP access</label>
+          <p className="muted small">{status.local_only ? "HTTP is limited to this server. The local health check remains available." :
+            status.blockers?.length ? "Waiting for recent HTTPS deliveries from "+status.blockers.join(", ")+". Keep the original port open." :
+            "This also stops HTTP redirects. Update bookmarks and API clients first. The local health check stays available."}</p>
+          <p><a href="#/sources">Check connections and update senders →</a></p>
+        </>}
         <details><summary>Certificate and sensors</summary>
           <p>Browsers may warn until you trust the public root. Verify the file on the server before importing it. Never share the private PEM file.</p>
           {status.public_root && <a download="root.crt" href={"data:application/x-x509-ca-cert;charset=utf-8," + encodeURIComponent(status.public_root)}>Download public root.crt</a>}
@@ -306,6 +316,13 @@ function LocalHTTPS() {
         </details>
       </>}
       {error && <p className="error" role="alert">{error}</p>}
+      {error.includes("CAP_NET_BIND_SERVICE") && <>
+        <h4>Allow SOCward to use port 443</h4>
+        <p>For the standard systemd installation, run this once as root inside the SOCward container or server. This restarts SOCward. Reload Settings and try again.</p>
+        <CodeBlock code={`install -d /etc/systemd/system/socward.service.d &&
+printf '%s\\n' '[Service]' 'AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE' 'CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE' > /etc/systemd/system/socward.service.d/https.conf &&
+systemctl daemon-reload && systemctl restart socward && systemctl is-active socward`}/>
+      </>}
     </div></div>
   </section>;
 }

@@ -1,4 +1,4 @@
-import { sensors, SensorSetup } from "./SensorSetup";
+import { sensors, SensorSetup, SensorSources } from "./SensorSetup";
 // Sources page (plan §11 screen 7, decision 0015): every collector SOCward
 // reads, its last run, and setup: add one (fields from its kind), test it,
 // save, edit, turn off, remove. Secrets are sent once and never shown again.
@@ -124,7 +124,7 @@ export function SourcesPage({ add, url, demo, onLoggedOut }: {
             <h3>Your sources</h3>
             {list && list.length === 0 && (
               <p className="muted">
-                None yet. Pick one below: start with your network (router, switches, Wi-Fi), then your servers and NAS. Each
+                No inventory sources yet. Pick one below: start with your network (router, switches, Wi-Fi), then your servers and NAS. Each
                 one has a step-by-step guide, and the map fills in on the first scan after you save.
               </p>
             )}
@@ -202,6 +202,7 @@ export function SourcesPage({ add, url, demo, onLoggedOut }: {
               Passwords, tokens and keys are stored encrypted (with <code>secret.key</code> next to the database: back it up with
               the database) and never shown again. A change applies on the next scan, which starts right away.
             </p>
+            {!sensor && <SensorSources />}
           </section>
         )}
         {kinds.length > 0 && (
@@ -332,6 +333,10 @@ function SourceForm({ draft, kind, onCancel, onSaved }: { draft: Draft; kind: So
     <section className="card sp-setup" aria-label={editing ? `Edit ${d.editing}` : `Add ${kind.label}`}>
     <form className="ms-form sp-form" onSubmit={save}>
       <h3>{editing ? `Edit ${d.editing}` : `Add ${kind.label}`}</h3>
+      {kind.kind === "proxmox" && <div style={{margin:"10px 0 16px"}}>
+        <a href="#/sources/proxmox-host"><strong>Set up or update the Proxmox host sensor →</strong></a>
+        <p className="muted small">Optional temperatures, thin pools and snapshots. Save any changes to this form first.</p>
+      </div>}
       {kept.restored && (
         <DraftNote onDiscard={() => (kept.clear(), setD(draft))}>
           Put back what you typed last time and didn't save{kind.fields.some((f) => f.secret) ? " (passwords and keys aren't kept)" : ""}.
@@ -605,11 +610,7 @@ function GuidePanel({ kind, guide }: { kind: SourceKind; guide: SourceGuide }) {
       <p className="muted small">
         Full version, with commands to check the access: <code>docs/setup-guide.md</code> {guide.doc}.
       </p>
-      {kind.kind==="proxmox" && <>
-        <h5>Optional · Proxmox host measurements</h5>
-        <p className="small">{sensors["proxmox-host"][1]} “No sample” means SOCward has no host measurement yet. Save changes first, then open the guide to install or check the sender.</p>
-        <a href="#/sources/proxmox-host">Set up host measurements →</a>
-      </>}
+
     </aside>
   );
 }

@@ -58,6 +58,13 @@ func (s *server) socSensor(w http.ResponseWriter, r *http.Request) {
 	}
 	socSensorLock.Lock()
 	defer socSensorLock.Unlock()
+	sample.Transport = "HTTP"
+	if r.TLS != nil {
+		sample.Transport = "HTTPS"
+	} else if s.localTLS != nil && s.localTLS.Status().LocalOnly {
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
 	path := socSensorFile(name)
 	var old socSample
 	if socRead(path, &old) && old.At >= sample.At {

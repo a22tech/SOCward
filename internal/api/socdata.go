@@ -42,6 +42,7 @@ type FindingSummary struct {
 }
 
 type socSample struct {
+	Transport                                  string `json:",omitempty"` // Overwritten by the receiving listener.
 	HostNode                                   string
 	HostTemp                                   *float64
 	HostLoad                                   []float64

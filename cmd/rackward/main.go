@@ -215,8 +215,11 @@ func runServer(ctx context.Context, cfg *config.Config, lab *demo.Lab, log *slog
 
 	// The port first: when another program has it, nothing has been started or
 	// migrated yet (decision 0131). Requests wait until the server is ready.
-	var lc net.ListenConfig
-	ln, err := lc.Listen(ctx, "tcp", cfg.Server.Listen)
+	dataDir := ""
+	if lab == nil && cfg.Storage.Path != "" && cfg.Storage.Path != ":memory:" {
+		dataDir = filepath.Dir(cfg.Storage.Path)
+	}
+	ln, err := localtls.ListenHTTP(ctx, cfg.Server.Listen, dataDir)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", cfg.Server.Listen, err)
 	}
@@ -518,7 +521,8 @@ func runServer(ctx context.Context, cfg *config.Config, lab *demo.Lab, log *slog
 	}
 	var secure *localtls.Server
 	if lab == nil && authCfg.Mode == api.AuthPassword && cfg.Storage.Path != "" && cfg.Storage.Path != ":memory:" {
-		secure = localtls.New(filepath.Dir(cfg.Storage.Path), log)
+		secure = localtls.New(dataDir, log)
+		secure.HTTP = ln
 		defer secure.Close()
 	}
 	handler := api.New(api.Deps{
