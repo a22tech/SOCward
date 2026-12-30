@@ -20,6 +20,7 @@ import (
 	"github.com/Bestbow35/rackward/internal/config"
 	"github.com/Bestbow35/rackward/internal/faceplate"
 	"github.com/Bestbow35/rackward/internal/gear"
+	"github.com/Bestbow35/rackward/internal/localtls"
 	"github.com/Bestbow35/rackward/internal/mcp"
 	"github.com/Bestbow35/rackward/internal/model"
 )
@@ -38,12 +39,13 @@ type BuildInfo struct {
 
 // Deps are everything the HTTP layer needs.
 type Deps struct {
-	Log   *slog.Logger
-	Store Pinger
-	Data  Data  // inventory reads + map layout; nil = /api answers 503
-	Web   fs.FS // built frontend; must contain index.html to serve the UI
-	Build BuildInfo
-	Auth  AuthConfig
+	LocalTLS *localtls.Server
+	Log      *slog.Logger
+	Store    Pinger
+	Data     Data  // inventory reads + map layout; nil = /api answers 503
+	Web      fs.FS // built frontend; must contain index.html to serve the UI
+	Build    BuildInfo
+	Auth     AuthConfig
 	// Broker feeds /api/stream; nil = a broker nobody publishes to.
 	Broker *Broker
 	// Trigger queues a collection cycle (POST /api/scan); nil = 503.
@@ -110,6 +112,7 @@ const fallbackPage = `<!doctype html><html lang="en"><meta charset="utf-8">
 <p><a href="/healthz">/healthz</a></p></body></html>`
 
 type server struct {
+	localTLS *localtls.Server
 	log      *slog.Logger
 	data     Data
 	auth     *auth
@@ -159,7 +162,7 @@ func build(d Deps) (http.Handler, []string) {
 	if d.Web == nil {
 		d.Web = fstest.MapFS{} // serves the fallback page
 	}
-	s := &server{log: d.Log, data: d.Data, auth: newAuth(d.Auth), broker: d.Broker, trigger: d.Trigger, scanNow: d.Scan,
+	s := &server{localTLS: d.LocalTLS, log: d.Log, data: d.Data, auth: newAuth(d.Auth), broker: d.Broker, trigger: d.Trigger, scanNow: d.Scan,
 		collectorList: d.Collectors, fp: d.Faceplates, gear: d.Gear, alerter: d.Alerts, alertSettings: d.AlertSettings, mediaSet: d.Media, sources: d.Sources,
 		logs: d.Logs, logSetup: d.LogSetup, homeSet: d.Home, widgets: d.Widgets, resolver: newResolver(), rules: d.Health,
 		updatesSet: d.Updates, powerSet: d.Power, assetsSet: d.Assets, baseURL: strings.TrimRight(d.BaseURL, "/"), build: d.Build,

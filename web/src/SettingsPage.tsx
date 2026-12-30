@@ -2,7 +2,7 @@
 // sidebar, the page SOCward opens on, appearance, the port map export and the
 // account.
 import {useState,useEffect} from "react";
-import { api, type Session } from "./api";
+import { api, type Session, type UISettings } from "./api";
 import { Icon } from "./Icons";
 import { parentPages, pageInfo, fixedPage, groups, pages, type NavPage } from "./pages";
 import { deviceExportFormats, portMapFormats } from "./PortMapExport";
@@ -44,7 +44,7 @@ export function SettingsPage({ session, onLoggedOut }: { session: Session; onLog
           <button aria-pressed={notes} onClick={()=>{setNotes(true);history.replaceState(history.state,"","#/settings/changelog")}}>Changelog</button>
         </nav>
         {notes?<ChangelogTab open={tab=>{location.hash="#/soc?tab="+encodeURIComponent(tab)}}/>:<>
-        {session.mode==="password"&&<LabUpdate/>}
+        {session.mode==="password"&&<><LocalHTTPS/><LabUpdate/></>}
         {ui.error && (
           <p className="error" role="alert">
             {ui.error}
@@ -252,4 +252,57 @@ export function SettingsPage({ session, onLoggedOut }: { session: Session; onLog
       </main>
     </div>
   );
+}
+
+function LocalHTTPS() {
+  const [status, setStatus] = useState<UISettings["https"]>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => api.settings().then(s => {
+      if (active) setStatus(s.https);
+    }).catch(() => { if (active) setError("Could not check HTTPS. Reload Settings."); });
+    void refresh();
+    const id = status?.state === "pending" ? window.setInterval(refresh, 5000) : undefined;
+    return () => { active = false; window.clearInterval(id); };
+  }, [status?.state]);
+  async function change(action: "prepare" | "confirm") {
+    setBusy(true);
+    setError("");
+    try {
+      await api.changeHTTPS(action);
+      if (action === "confirm") {
+        window.location.reload();
+        return;
+      }
+      setStatus((await api.settings()).https);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not change HTTPS.");
+    } finally { setBusy(false); }
+  }
+  if (!status || (status.state === "off" && location.protocol === "https:")) {
+    return error ? <p role="alert" className="error">{error}</p> : null;
+  }
+  return <section className="card" aria-labelledby="st-https">
+    <div className="st-head"><div>
+      <h3 id="st-https">Security · HTTPS</h3>
+      {status.state === "off" ? <>
+        <label><input type="checkbox" checked={false} disabled={busy} onChange={() => void change("prepare")} /> Enable HTTPS</label>
+        <p className="muted small">Open SOCward by its private IPv4 address. Try a local certificate on port 443 for five minutes. HTTP stays available until you confirm.</p>
+      </> : <>
+        <p><a href={status.url + "/#/settings"}>{status.url}</a> · {status.state === "on" ? "HTTPS enabled" : "Waiting for confirmation"}</p>
+        {status.state === "pending" && (location.origin === status.url ?
+          <><p>Keep this address and redirect HTTP visits here? All browsers will need to sign in again.</p>
+          <button className="primary" disabled={busy} onClick={() => void change("confirm")}>Keep HTTPS</button></> :
+          <p>Verify the local certificate, then open the link above and select Keep HTTPS within five minutes. Otherwise HTTP stays unchanged.</p>)}
+        <details><summary>Certificate and sensors</summary>
+          <p>Browsers may warn until you trust the public root. Verify the file on the server before importing it. Never share the private PEM file.</p>
+          <p>root.crt · SHA-256</p><code style={{overflowWrap:"anywhere"}}>{status.fingerprint}</code>
+          <p>Older senders keep posting encrypted samples on the original port. Refresh each sender using the lab guide before restricting that port.</p>
+        </details>
+      </>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </div></div>
+  </section>;
 }

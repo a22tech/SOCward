@@ -361,8 +361,8 @@ RestartSec=5s
 TimeoutStopSec=30s
 
 # ICMP service checks: raw sockets when unprivileged ping is refused.
-AmbientCapabilities=CAP_NET_RAW
-CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE
 NoNewPrivileges=true
 
 # Sandboxing. These need mount namespaces; in an unprivileged LXC turn on

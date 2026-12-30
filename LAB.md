@@ -214,6 +214,28 @@ ssh -N -L 18080:127.0.0.1:8080 user@your-server
 4. Open **Dashboard → Edit**. Try moving an app above the briefing. Select **Add hidden panels** to add capacity or posture cards. Review **Settings → Changelog** after updates.
 5. Keep [OpenWrt DNS actions](deploy/DNS.md) disabled until you have configured the separate restricted account and tested the resolver. The [Orion Lab demo](https://a22te.ch/socward) lets you rehearse the workflow locally.
 
+## Local HTTPS
+
+For a password-protected server on a static private IPv4 address, use **Settings → Security · HTTPS → Enable HTTPS**. A separate proxy is optional. Leave an existing HTTPS proxy in place if you already use one. Keep first login on an isolated management network. The original HTTP connection is not encrypted.
+
+1. Allow TCP 443 from your workstation and sender hosts to SOCward only. Keep the existing port available during migration. Do not forward it from the internet.
+2. Open the private IP with its HTTP port, for example `http://192.168.10.30:8080`. Tick **Enable HTTPS**. Only this IPv4 address will listen on 443. Trial mode expires after five minutes. An occupied port or a permissions error leaves HTTP in place.
+3. The server generates a private local issuer and renews its server certificate. To avoid a browser warning, copy **only** `/var/lib/socward/local-https/root.crt` from the server through a trusted channel. Compare its file SHA-256 with `sha256sum /var/lib/socward/local-https/root.crt` at the server console. Do not rely solely on a fingerprint shown over HTTP. Never copy or publish the private .pem file. The directory is beside the database if you changed its path.
+4. On Windows, after securely copying the public file and verifying `Get-FileHash .\\root.crt`, you can trust this issuer for your user with `Import-Certificate -FilePath .\\root.crt -CertStoreLocation Cert:\\CurrentUser\\Root`. Trusting a root affects other applications too. Only do this on devices you manage. Repeat on each client as needed.
+5. Open the displayed HTTPS link, check the address and certificate, then choose **Keep HTTPS**. Sign in again. All existing login sessions are ended. Check the dashboard and refresh your bookmarks. HTTP page visits now redirect to the saved IP. HTTP API writes are refused. Update external API clients, alert links and any explicit server.base_url accordingly.
+
+**Existing installations.** A binary-only update does not replace the systemd unit. If port 443 reports permission denied, inspect `systemctl cat socward`. For the standard unit only, run the following as root inside the server once. Keep any custom hardening under review.
+
+```bash
+install -d /etc/systemd/system/socward.service.d
+printf '%s\\n' '[Service]' 'AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE' 'CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE' > /etc/systemd/system/socward.service.d/https.conf
+systemctl daemon-reload && systemctl restart socward
+```
+
+**Senders.** Legacy encrypted sample POSTs still work on the original port. Refresh each existing sender using the commands below. The updated sender checks the receiver's signed response against its existing shared secret, verifies HTTPS on the same host, then uses its service-local certificate store on subsequent runs. Check for `sample delivered https` on all three hosts before restricting the original port. The local updater still checks HTTP on loopback. Keep the sensor state directory across reboots. For a new installation, use the HTTPS origin with the default container layout. The installer copies the public root via pct. For curl checks on other machines use `curl --cacert /path/to/verified/root.crt -fsS "$URL/healthz"` instead of plain curl. Do not disable certificate verification.
+
+**Recovery.** If the IP changes, 443 becomes unavailable or the issuer expires (ten years), use a trusted server console. Restrict HTTP access to your workstation first. Move `/var/lib/socward/local-https/enabled` outside that directory and restart socward to restore HTTP. Keep the old issuer private. Reconfigure senders if their address or issuer changes. Remove unused trusted roots from clients. Do the same preparation before rolling back to a build without HTTPS.
+
 ## Helpers and sensors
 
 ### Which machine runs each command?
@@ -321,7 +343,7 @@ read -r -p "SOCward CT ID: " CT &&
 read -r -p "Receiver origin, e.g. http://192.0.2.30:8080: " URL &&
 pct exec "$CT" -- /usr/local/bin/socward version &&
 curl -fsS "$URL/healthz" &&
-echo "4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  soc-sensor.py" | sha256sum -c -
+echo "24f9ce47f99be23f99117a43b71a56895926377e7c5d02cda940dd3423a6ed7d  soc-sensor.py" | sha256sum -c -
 ```
 
 Expect v3.2.0, a healthy database and `soc-sensor.py: OK`. Stop on any failure. Earlier builds can have the same version but a different script. Use the guide and package from the same commit. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
@@ -367,12 +389,12 @@ Expect `active`, no Python error and two `ok` values. Stop if a command fails. A
 
 ### Download the sensor installer
 
-**Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/12a8df12a04d6c67f27bbea5c68ce38bb5d09689/deploy/soc-sensor.py) before running as root.
+**Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/fa7d5c7237dce45279f2cc293135a0d60904301e/deploy/soc-sensor.py) before running as root.
 
 ```bash
 file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&
-curl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/12a8df12a04d6c67f27bbea5c68ce38bb5d09689/deploy/soc-sensor.py -o "$file" &&
-echo "4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  $file" | sha256sum -c - &&
+curl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/fa7d5c7237dce45279f2cc293135a0d60904301e/deploy/soc-sensor.py -o "$file" &&
+echo "24f9ce47f99be23f99117a43b71a56895926377e7c5d02cda940dd3423a6ed7d  $file" | sha256sum -c - &&
 python3 "$file" --help
 ```
 
@@ -380,13 +402,13 @@ Look for `OK` and help listing both `install-ids` and `install-index`. Stop if e
 
 ```bash
 read -r -p "Suricata VM ID: " IDS
-echo "4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  $file" | sha256sum -c - &&
+echo "24f9ce47f99be23f99117a43b71a56895926377e7c5d02cda940dd3423a6ed7d  $file" | sha256sum -c - &&
 qm agent "$IDS" ping && python3 "$file" install-ids "$CT" "$URL" "$IDS"
 ```
 
 ```bash
 read -r -p "Wazuh indexer VM ID: " INDEX
-echo "4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  $file" | sha256sum -c - &&
+echo "24f9ce47f99be23f99117a43b71a56895926377e7c5d02cda940dd3423a6ed7d  $file" | sha256sum -c - &&
 qm agent "$INDEX" ping && python3 "$file" install-index "$CT" "$URL" "$INDEX"
 ```
 

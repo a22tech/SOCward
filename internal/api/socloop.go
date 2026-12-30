@@ -2,6 +2,9 @@ package api
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 
 	"io"
 	"log/slog"
@@ -67,6 +70,17 @@ func (s *server) socSensor(w http.ResponseWriter, r *http.Request) {
 	if socSave(path, sample) != nil {
 		w.WriteHeader(500)
 		return
+	}
+	if s.localTLS != nil && r.TLS == nil {
+		if root := s.localTLS.Root(); len(root) > 0 {
+			// Bind the public trust anchor to this exact authenticated sample.
+			mac := hmac.New(sha256.New, key)
+			mac.Write([]byte("SOCward HTTPS v1\x00"))
+			mac.Write(packet)
+			mac.Write(root)
+			w.Header().Set("Socward-Root", base64.StdEncoding.EncodeToString(root))
+			w.Header().Set("Socward-Proof", base64.StdEncoding.EncodeToString(mac.Sum(nil)))
+		}
 	}
 	w.WriteHeader(204)
 }
