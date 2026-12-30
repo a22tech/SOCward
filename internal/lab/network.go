@@ -53,7 +53,7 @@ type Options struct {
 
 func Settings() Options {
 	var o Options
-	if b, e := os.ReadFile("/etc/rackward/lab.json"); e == nil {
+	if b, e := os.ReadFile("/etc/socward/lab.json"); e == nil {
 		if json.Unmarshal(b, &o) != nil {
 			o = Options{}
 		}

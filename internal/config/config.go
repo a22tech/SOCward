@@ -605,7 +605,7 @@ func (c *Config) applyDefaults() {
 		def(&c.Collectors.SmartPlug[i].Type, "auto")
 	}
 	defDur(&c.Server.SessionTTL, 7*24*time.Hour)
-	def(&c.Storage.Path, "./data/rackward.db")
+	def(&c.Storage.Path, "./data/socward.db")
 	def(&c.Log.Level, "info")
 	def(&c.Log.Format, "text")
 	defDur(&c.Schedule.Collectors, 5*time.Minute)

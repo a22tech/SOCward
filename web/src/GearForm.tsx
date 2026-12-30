@@ -132,7 +132,15 @@ export function GearForm({ edit, from, onFrom, onSaved, onCancel }: {
         </label>
         <label>
           Kind
-          <select value={d.kind} onChange={(e) => set({ kind: e.target.value as RackItemKind, category: categoryFor(e.target.value as RackItemKind) })}>
+          <select value={d.category === "wifi" ? "ap" : d.kind} onChange={(e) => {
+            if (e.target.value === "ap") {
+              set({ category: "wifi", kind: "other", ...(d.front === empty.front ? { mount: "wall" as const, front: { checked: true, groups: [{ type: "rj45", speed: "1G", count: 1 }] } } : {}) });
+            } else {
+              const kind = e.target.value as RackItemKind;
+              set({ kind, category: categoryFor(kind) });
+            }
+          }}>
+            <option value="ap">Access point (Wi-Fi)</option>
             {Object.entries(kindNames).map(([k, n]) => (
               <option key={k} value={k}>
                 {n}

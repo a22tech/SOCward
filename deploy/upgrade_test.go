@@ -52,8 +52,8 @@ func TestUpgradeRequest(t *testing.T) {
 			}
 			script := string(sh)
 			for old, repl := range map[string]string{
-				"\nDATA=/var/lib/rackward\n":      "\nDATA=" + path("data") + "\n",
-				"\nBIN=/usr/local/bin/rackward\n": "\nBIN=" + path("rackward") + "\n",
+				"\nDATA=/var/lib/socward\n":      "\nDATA=" + path("data") + "\n",
+				"\nBIN=/usr/local/bin/socward\n": "\nBIN=" + path("socward") + "\n",
 			} {
 				if strings.Count(script, old) != 1 {
 					t.Fatalf("install.sh: %q not found once: not running it", old)
@@ -61,10 +61,10 @@ func TestUpgradeRequest(t *testing.T) {
 				script = strings.Replace(script, old, repl, 1)
 			}
 			write("install.sh", script, 0o700)
-			write("rackward", "#!/bin/sh\necho 'rackward v1.9.0 (built x, database schema 33)'\n", 0o700)
+			write("socward", "#!/bin/sh\necho 'socward v1.9.0 (built x, database schema 33)'\n", 0o700)
 			write("bin/id", "#!/bin/sh\necho 0\n", 0o700)
 			write("bin/systemctl", "#!/bin/sh\necho \"$@\" >>'"+path("systemctl.log")+"'\n", 0o700)
-			write("bin/runuser", "#!/bin/sh\n[ \"$1 $2 $3\" = '-u rackward --' ] || exit 99\nshift 3\nexec \"$@\"\n", 0o700)
+			write("bin/runuser", "#!/bin/sh\n[ \"$1 $2 $3\" = '-u socward --' ] || exit 99\nshift 3\nexec \"$@\"\n", 0o700)
 			write("bin/curl", "#!/usr/bin/env bash\nwhile [ $# -gt 1 ]; do [ \"$1\" = -o ] && dest=\"$2\"; shift; done\n"+
 				"echo \"$1\" >>'"+path("curl.log")+"'\ncp '"+path("release")+"'/\"${1#*/download/}\" \"$dest\"\n", 0o700)
 			if c.stub != "" {

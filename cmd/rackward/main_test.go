@@ -25,7 +25,7 @@ func TestVersionAndUsage(t *testing.T) {
 	if code := run(context.Background(), []string{"version"}, &out, &errb); code != 0 {
 		t.Fatalf("version exit %d", code)
 	}
-	if !strings.HasPrefix(out.String(), "rackward dev") {
+	if !strings.HasPrefix(out.String(), "socward dev") {
 		t.Errorf("version output %q", out.String())
 	}
 	if code := run(context.Background(), nil, &out, &errb); code != 2 {

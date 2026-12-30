@@ -29,13 +29,13 @@ func checkConfig(args []string, stdout, stderr io.Writer) int {
 	}
 	res, err := config.Load(*configPath)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward: %s: %v\n", *configPath, err)
+		fmt.Fprintf(stderr, "socward: %s: %v\n", *configPath, err)
 		return 1
 	}
 	c := res.Config
 	if *ready {
 		if err := c.RequireAuthReady(); err != nil {
-			fmt.Fprintf(stderr, "rackward: %s: %v\n", *configPath, err)
+			fmt.Fprintf(stderr, "socward: %s: %v\n", *configPath, err)
 			return 1
 		}
 	}
@@ -52,7 +52,7 @@ func checkConfig(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "storage %s\n", c.Storage.Path)
 	cs, err := collector.Build(c, slog.New(slog.DiscardHandler))
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward: %s: collectors: %v\n", *configPath, err)
+		fmt.Fprintf(stderr, "socward: %s: collectors: %v\n", *configPath, err)
 		return 1
 	}
 	fmt.Fprintf(stdout, "sources %d\n", len(cs))

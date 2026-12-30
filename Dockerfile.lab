@@ -14,12 +14,12 @@ RUN sh deploy/dns-test.sh && go test ./deploy -run ^TestUnitMatchesInstaller$
 RUN go test internal/api/dnschange.go internal/api/dnschange_test.go internal/api/socdata.go && go test internal/api/planmodel.go internal/api/labplan_test.go && go test internal/api/socdata.go internal/api/operations.go internal/api/socdata_test.go && go test ./internal/about ./internal/lab ./internal/correlate ./internal/collector/proxmox ./internal/collector/snmp ./internal/collector/router ./internal/config ./internal/sources ./internal/scrub
 RUN go test -timeout 120s ./internal/store
 RUN go test ./internal/diff ./internal/drdoc ./internal/pdf ./internal/portmap && go test ./internal/api -run PortMap
-RUN GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -X main.version=v$(cat VERSION) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o /out/rackward ./cmd/rackward
-RUN cd /out && sha256sum rackward > SHA256SUMS
+RUN GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -X main.version=v$(cat VERSION) -X main.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" -o /out/socward ./cmd/rackward
+RUN cd /out && sha256sum socward > SHA256SUMS
 
 # Deployed helpers roll back binaries only. Stop automatic distribution of
 # schema-changing builds until a compatible migration path is reviewed.
-RUN /out/rackward version | grep -Eq 'database schema 64[)]$'
+RUN /out/socward version | grep -Eq 'database schema 64[)]$'
 
 FROM scratch AS export
 COPY --from=build /out/ /

@@ -567,7 +567,11 @@ func (s *Store) AcceptSuggestion(ctx context.Context, id string, in ManualDevice
 			return err
 		}
 		if in.Name = strings.TrimSpace(in.Name); in.Name == "" {
-			in.Name = "Unmanaged switch (" + sw + " " + x.Port + ")"
+			label := "Unmanaged switch"
+			if in.Kind == model.KindAP {
+				label = "Access point"
+			}
+			in.Name = label + " (" + sw + " " + x.Port + ")"
 		}
 		if err := in.clean(); err != nil {
 			return err

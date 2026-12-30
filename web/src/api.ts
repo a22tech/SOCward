@@ -3524,8 +3524,8 @@ export const api = {
   addCable: (a: CableEnd, b: CableEnd) => call<{ id: string }>("POST", "/api/links", { a, b }),
   removeCable: (id: string) => call<void>("DELETE", `/api/links/${encodeURIComponent(id)}`),
   suggestions: (all = false) => call<{ suggestions: SuggestionDTO[] }>("GET", `/api/suggestions${all ? "?all=1" : ""}`),
-  acceptSuggestion: (id: string, name: string, gear = "") =>
-    call<{ id: string }>("POST", `/api/suggestions/${encodeURIComponent(id)}/accept`, { name, gear }),
+  acceptSuggestion: (id: string, name: string, gear = "", kind: "ap" | "unmanaged" = "unmanaged") =>
+    call<{ id: string }>("POST", `/api/suggestions/${encodeURIComponent(id)}/accept`, { name, gear, kind }),
   dismissSuggestion: (id: string) => call<void>("POST", `/api/suggestions/${encodeURIComponent(id)}/dismiss`, {}),
   floors: () => call<FloorsReport>("GET", "/api/floors"),
   addFloor: (name: string, width_m: number, height_m: number) => call<{ id: number }>("POST", "/api/floors", { name, width_m, height_m }),

@@ -85,7 +85,7 @@ export function NoRecoveryCode({ config }: { config?: boolean }) {
           ? "On the SOCward host, remove the password set in the app, then restart SOCward: the password in the config applies again."
           : "On the SOCward host, remove the account, then restart SOCward: the next visit asks you to create it again. Sources, alerts and settings are kept."}
       </p>
-      <CodeBlock code={"rackward reset-login\nsystemctl restart rackward"} />
+      <CodeBlock code={"socward reset-login\nsystemctl restart socward"} />
     </div>
   );
 }

@@ -4,11 +4,11 @@ import base64, getpass, hashlib, io, json, os, re, shutil, ssl, subprocess
 import sys, tarfile, tempfile, time, urllib.error, urllib.parse, urllib.request, zipfile
 from pathlib import Path
 
-CONF = Path('/etc/rackward-lab')
-RUN = Path('/run/rackward-lab')
-STATE = Path('/var/lib/rackward-updater')
-BIN = Path('/usr/local/bin/rackward')
-SIGNAL = Path('/var/lib/rackward/.lab-request')
+CONF = Path('/etc/socward-lab')
+RUN = Path('/run/socward-lab')
+STATE = Path('/var/lib/socward-updater')
+BIN = Path('/usr/local/bin/socward')
+SIGNAL = Path('/var/lib/socward/.lab-request')
 REPO = 'a22tech/socward'
 BRANCH = 'main'
 API = 'https://api.github.com/repos/' + REPO + '/actions/'
@@ -107,9 +107,9 @@ def unpack(buf,digest):
             member=t.getmember(name)
             check(member.isfile() and member.size<=limit)
             return t.extractfile(member).read()
-        binary=read('rackward',140000000)
+        binary=read('socward',140000000)
         check(binary[:6]==b'\x7fELF\x02\x01' and binary[18:20]==b'\x3e\x00')
-        check([sha(binary),'rackward'] in [s.split() for s in read('SHA256SUMS',4096).decode().splitlines()])
+        check([sha(binary),'socward'] in [s.split() for s in read('SHA256SUMS',4096).decode().splitlines()])
         return binary
 
 def latest():
@@ -138,7 +138,7 @@ def healthy():
         return False
 
 def restart():
-    subprocess.run(['systemctl','restart','rackward.service'],check=True,timeout=50)
+    subprocess.run(['systemctl','restart','socward.service'],check=True,timeout=50)
     for _ in range(15):
         time.sleep(2)
         if healthy():
@@ -190,10 +190,10 @@ def setup():
         ca=input('Local CA PEM path (Enter for system trust): ').strip() or None
         check(user and pw and (not ca or Path(ca).is_file()))
         save(CONF/'wazuh',json.dumps(dict(url=url,user=user,password=pw,ca=ca)).encode())
-    subprocess.run(['systemctl','restart','rackward-lab-init.service'],check=True)
-    subprocess.run(['systemctl','start','rackward-lab.path'],check=True)
+    subprocess.run(['systemctl','restart','socward-lab-init.service'],check=True)
+    subprocess.run(['systemctl','start','socward-lab.path'],check=True)
     if (CONF/'wazuh').exists():
-        subprocess.run(['systemctl','start','rackward-sensor.service'])
+        subprocess.run(['systemctl','start','socward-sensor.service'])
 
 if __name__=='__main__':
     {'update':update,'poll':poll,'setup':setup}[sys.argv[1]]()

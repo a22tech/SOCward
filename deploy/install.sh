@@ -4,14 +4,14 @@
 # Run as root on a systemd Linux host or LXC (Debian, Ubuntu, …):
 #
 #   See LAB.md for the matching GitHub Actions artifact.
-#   bash install.sh --binary ./rackward          # use a binary you built (make build)
+#   bash install.sh --binary ./socward          # use a binary you built (make build)
 #   bash install.sh --help
 #
 # With --allow-upgrades it also installs the helper that lets the app ask for an upgrade
 # (decision 0042).
 #
-# It installs /usr/local/bin/rackward, a `rackward` system user, /etc/rackward/config.yaml
-# (kept if it exists), /etc/rackward/rackward.env (secrets) and the systemd unit, then
+# It installs /usr/local/bin/socward, a `socward` system user, /etc/socward/config.yaml
+# (kept if it exists), /etc/socward/socward.env (secrets) and the systemd unit, then
 # starts the service and waits until it answers. Running it again upgrades the binary
 # and the unit and keeps your config, secrets and data.
 set -euo pipefail
@@ -29,14 +29,14 @@ PURGE=0
 ALLOW_UPGRADES="" # "" = keep what's there
 RUN_REQUEST=0
 
-BIN=/usr/local/bin/rackward
-ETC=/etc/rackward
-DATA=/var/lib/rackward
-UNIT=/etc/systemd/system/rackward.service
-DROPIN_DIR=/etc/systemd/system/rackward.service.d
-HELPER=/usr/local/lib/rackward/install.sh
-UP_PATH=/etc/systemd/system/rackward-upgrade.path
-UP_SERVICE=/etc/systemd/system/rackward-upgrade.service
+BIN=/usr/local/bin/socward
+ETC=/etc/socward
+DATA=/var/lib/socward
+UNIT=/etc/systemd/system/socward.service
+DROPIN_DIR=/etc/systemd/system/socward.service.d
+HELPER=/usr/local/lib/socward/install.sh
+UP_PATH=/etc/systemd/system/socward-upgrade.path
+UP_SERVICE=/etc/systemd/system/socward-upgrade.service
 
 usage() {
 	cat <<'EOF'
@@ -44,8 +44,8 @@ Usage: install.sh [options]
 
   --binary PATH     install this binary instead of downloading a release
   --version TAG     release to download (default: latest), e.g. v0.1.0
-  --config FILE     use this config.yaml (only when /etc/rackward/config.yaml doesn't exist yet)
-  --env FILE        add these RACKWARD_* secrets to /etc/rackward/rackward.env
+  --config FILE     use this config.yaml (only when /etc/socward/config.yaml doesn't exist yet)
+  --env FILE        add these RACKWARD_* secrets to /etc/socward/socward.env
   --listen ADDR     listen address for a new config (default :8080)
   --password PW     preset the admin password (user "admin"); default: none, and the first
                     visit to the web page creates the admin account. Other users of this
@@ -56,7 +56,7 @@ Usage: install.sh [options]
                     official releases only; kept on later runs
   --no-allow-upgrades  remove that helper
   --uninstall       remove the service, unit and binary (keeps config and data)
-  --purge           with --uninstall: also remove /etc/rackward, /var/lib/rackward and the user
+  --purge           with --uninstall: also remove /etc/socward, /var/lib/socward and the user
   -h, --help        this help
 
 Environment: RACKWARD_REPO, RACKWARD_VERSION, RACKWARD_BINARY, RACKWARD_PASSWORD.
@@ -81,7 +81,7 @@ while [ $# -gt 0 ]; do
 	--no-start) START=0; shift ;;
 	--allow-upgrades) ALLOW_UPGRADES=1; shift ;;
 	--no-allow-upgrades) ALLOW_UPGRADES=0; shift ;;
-	--run-upgrade-request) RUN_REQUEST=1; shift ;; # rackward-upgrade.service
+	--run-upgrade-request) RUN_REQUEST=1; shift ;; # socward-upgrade.service
 	--uninstall) UNINSTALL=1; shift ;;
 	--purge) PURGE=1; shift ;;
 	-h | --help) usage; exit 0 ;;
@@ -93,22 +93,22 @@ done
 command -v systemctl >/dev/null || die "systemd is required (systemctl not found)"
 
 remove_upgrade_helper() {
-	systemctl disable --now rackward-upgrade.path 2>/dev/null || true
+	systemctl disable --now socward-upgrade.path 2>/dev/null || true
 	rm -f "$UP_PATH" "$UP_SERVICE" "$HELPER" "$DATA/upgrade.request" "$DATA/upgrade.result"
 	rmdir "$(dirname "$HELPER")" 2>/dev/null || true
 }
 
 if [ "$UNINSTALL" -eq 1 ]; then
 	say "Removing the SOCward service"
-	systemctl disable --now rackward.service 2>/dev/null || true
+	systemctl disable --now socward.service 2>/dev/null || true
 	remove_upgrade_helper
 	rm -f "$UNIT" "$BIN"
 	rm -rf "$DROPIN_DIR"
 	systemctl daemon-reload
 	if [ "$PURGE" -eq 1 ]; then
 		rm -rf "$ETC" "$DATA"
-		userdel rackward 2>/dev/null || true
-		say "Removed config, data and the rackward user"
+		userdel socward 2>/dev/null || true
+		say "Removed config, data and the socward user"
 	else
 		say "Kept $ETC and $DATA (use --purge to remove them)"
 	fi
@@ -166,11 +166,11 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 # --- the upgrade helper's run (decision 0042) -----------------------------------------
-# Started by rackward-upgrade.service when the app asks for a release. The app is
+# Started by socward-upgrade.service when the app asks for a release. The app is
 # unprivileged and what it wrote is not trusted here: its files are read and written
-# as the rackward user, and only a newer vX.Y.Z from the official release is installed.
+# as the socward user, and only a newer vX.Y.Z from the official release is installed.
 answer() { # the line the app logs
-	printf '%s\n' "$*" | runuser -u rackward -- tee "$DATA/upgrade.result" >/dev/null || warn "couldn't write the result"
+	printf '%s\n' "$*" | runuser -u socward -- tee "$DATA/upgrade.result" >/dev/null || warn "couldn't write the result"
 }
 
 refuse() { # version reason
@@ -180,7 +180,7 @@ refuse() { # version reason
 
 run_upgrade_request() {
 	local req="$DATA/upgrade.request" want have reason
-	want="$(runuser -u rackward -- head -c 64 "$req" 2>/dev/null)" || want=""
+	want="$(runuser -u socward -- head -c 64 "$req" 2>/dev/null)" || want=""
 	rm -f "$req" # first, or the path unit starts this again
 	[[ "$want" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || refuse - "the request isn't a release version"
 	have="$("$BIN" version | awk '{print $2}')"
@@ -197,7 +197,7 @@ run_upgrade_request() {
 	else
 		cat "$TMP/log" >&2
 		reason="$(sed 's/\x1b\[[0-9;]*m//g' "$TMP/log" | grep '^error:' | tail -n 1 | cut -c 8-200)"
-		answer "failed $want ${reason:-see journalctl -u rackward-upgrade}"
+		answer "failed $want ${reason:-see journalctl -u socward-upgrade}"
 		exit 1
 	fi
 }
@@ -211,7 +211,7 @@ fi
 
 if [ -n "$BINARY" ]; then
 	[ -f "$BINARY" ] || die "--binary $BINARY: no such file"
-	cp "$BINARY" "$TMP/rackward"
+	cp "$BINARY" "$TMP/socward"
 else
 	case "$(uname -m)" in
 	x86_64 | amd64) ARCH=amd64 ;;
@@ -220,40 +220,40 @@ else
 	esac
 	BASE="$(release_base "$VERSION")"
 	need_fetcher
-	say "Downloading rackward-linux-$ARCH ($VERSION)"
-	fetch "$BASE/rackward-linux-$ARCH" "$TMP/rackward-linux-$ARCH" ||
-		die "download failed: $BASE/rackward-linux-$ARCH (is the repo public? otherwise use --binary)"
+	say "Downloading socward-linux-$ARCH ($VERSION)"
+	fetch "$BASE/socward-linux-$ARCH" "$TMP/socward-linux-$ARCH" ||
+		die "download failed: $BASE/socward-linux-$ARCH (is the repo public? otherwise use --binary)"
 	fetch "$BASE/SHA256SUMS" "$TMP/SHA256SUMS" || die "download failed: $BASE/SHA256SUMS"
-	(cd "$TMP" && grep " rackward-linux-$ARCH\$" SHA256SUMS | sha256sum -c --quiet -) ||
-		die "checksum mismatch for rackward-linux-$ARCH"
-	mv "$TMP/rackward-linux-$ARCH" "$TMP/rackward"
+	(cd "$TMP" && grep " socward-linux-$ARCH\$" SHA256SUMS | sha256sum -c --quiet -) ||
+		die "checksum mismatch for socward-linux-$ARCH"
+	mv "$TMP/socward-linux-$ARCH" "$TMP/socward"
 fi
-chmod 0755 "$TMP/rackward"
-"$TMP/rackward" version >/dev/null 2>&1 || die "the binary doesn't run on this machine ($(uname -m))"
+chmod 0755 "$TMP/socward"
+"$TMP/socward" version >/dev/null 2>&1 || die "the binary doesn't run on this machine ($(uname -m))"
 
 # --- 2. user, directories, binary ---------------------------------------------------
-if ! id rackward >/dev/null 2>&1; then
-	say "Creating the rackward system user"
-	useradd --system --home-dir "$DATA" --no-create-home --shell /usr/sbin/nologin rackward
+if ! id socward >/dev/null 2>&1; then
+	say "Creating the socward system user"
+	useradd --system --home-dir "$DATA" --no-create-home --shell /usr/sbin/nologin socward
 fi
-install -d -m 0750 -o rackward -g rackward "$DATA"
-install -d -m 0750 -o root -g rackward "$ETC"
+install -d -m 0750 -o socward -g socward "$DATA"
+install -d -m 0750 -o root -g socward "$ETC"
 UPGRADE=0
 NEWBIN=0
 [ -x "$BIN" ] && UPGRADE=1
-if [ "$UPGRADE" -eq 1 ] && ! cmp -s "$TMP/rackward" "$BIN"; then
-	# The version that runs now is kept: `rackward rollback` (or a failed start below) puts it back.
+if [ "$UPGRADE" -eq 1 ] && ! cmp -s "$TMP/socward" "$BIN"; then
+	# The version that runs now is kept: `socward rollback` (or a failed start below) puts it back.
 	cp -p "$BIN" "$BIN.prev"
 	NEWBIN=1
 	say "Kept the previous version as $BIN.prev ($("$BIN.prev" version 2>/dev/null | awk '{print $2}'))"
 fi
-install -m 0755 "$TMP/rackward" "$BIN"
+install -m 0755 "$TMP/socward" "$BIN"
 say "Installed $("$BIN" version)"
 
 # --- 3. config and secrets -----------------------------------------------------------
-ENVF="$ETC/rackward.env"
+ENVF="$ETC/socward.env"
 if [ ! -f "$ENVF" ]; then
-	install -m 0640 -o root -g rackward /dev/null "$ENVF"
+	install -m 0640 -o root -g socward /dev/null "$ENVF"
 	printf '# SOCward secrets (RACKWARD_* variables), read by the systemd unit.\n# Single-quote values that contain $.\n' >"$ENVF"
 fi
 if [ -n "$ENV_SRC" ]; then
@@ -271,21 +271,21 @@ if [ -f "$CFG" ]; then
 	[ -n "$CONFIG_SRC" ] && warn "$CFG exists; --config ignored (remove it first to replace it)"
 elif [ -n "$CONFIG_SRC" ]; then
 	[ -f "$CONFIG_SRC" ] || die "--config $CONFIG_SRC: no such file"
-	install -m 0640 -o root -g rackward "$CONFIG_SRC" "$CFG"
+	install -m 0640 -o root -g socward "$CONFIG_SRC" "$CFG"
 	NEWCFG=1
 	say "Installed $CFG from $CONFIG_SRC"
 else
-	install -m 0640 -o root -g rackward /dev/null "$CFG"
+	install -m 0640 -o root -g socward /dev/null "$CFG"
 	cat >"$CFG" <<EOF
 # SOCward config, written by install.sh on $(date -u +%Y-%m-%d).
 # Add sources on the Sources page in the app (credentials are stored encrypted), or list them
 # here; the full reference is config.example.yaml in the repository. Secrets go in
-# /etc/rackward/rackward.env as RACKWARD_* variables, never in this file.
+# /etc/socward/socward.env as RACKWARD_* variables, never in this file.
 server:
   listen: "$LISTEN"
   auth: password        # the first visit to the web page creates the admin account
 storage:
-  path: $DATA/rackward.db
+  path: $DATA/socward.db
 EOF
 	NEWCFG=1
 	say "Wrote $CFG"
@@ -310,22 +310,22 @@ if [ "$(field auth)" = password ] && [ -n "$PASSWORD" ]; then
 	printf "RACKWARD_SERVER_ADMIN_PASSWORD_HASH='%s'\n" "$HASH" >>"$ENVF"
 	say "Admin password set (hash in $ENVF)"
 fi
-chown root:rackward "$ENVF" "$CFG"
+chown root:socward "$ENVF" "$CFG"
 chmod 0640 "$ENVF" "$CFG"
 INFO="$(check -ready)" || die "$CFG can't be served yet (see above)"
 printf '%s\n' "$INFO" | sed 's/^/    /'
 
 # --- 4. the unit ---------------------------------------------------------------------
-# Kept identical to deploy/rackward.service (a test checks it).
+# Kept identical to deploy/socward.service (a test checks it).
 cat >"$UNIT" <<'UNIT_EOF'
 # SOCward — systemd unit (M9). Installed by deploy/install.sh as
-# /etc/systemd/system/rackward.service. Runs the native binary (decision 0002).
+# /etc/systemd/system/socward.service. Runs the native binary (decision 0002).
 #
-#   config   /etc/rackward/config.yaml   (root:rackward 0640)
-#   secrets  /etc/rackward/rackward.env  (root:rackward 0640, RACKWARD_* variables)
-#   data     /var/lib/rackward           (database, secret.key, faceplates/, catalog/)
+#   config   /etc/socward/config.yaml   (root:socward 0640)
+#   secrets  /etc/socward/socward.env  (root:socward 0640, RACKWARD_* variables)
+#   data     /var/lib/socward           (database, secret.key, faceplates/, catalog/)
 #
-# Local changes go in a drop-in (systemctl edit rackward), not in this file:
+# Local changes go in a drop-in (systemctl edit socward), not in this file:
 # install.sh overwrites it on upgrade.
 [Unit]
 Description=SOCward homelab discovery, topology and alerts
@@ -335,12 +335,12 @@ After=network-online.target
 
 [Service]
 Type=simple
-User=rackward
-Group=rackward
-EnvironmentFile=-/etc/rackward/rackward.env
-ExecStart=/usr/local/bin/rackward serve -config /etc/rackward/config.yaml
-WorkingDirectory=/var/lib/rackward
-StateDirectory=rackward
+User=socward
+Group=socward
+EnvironmentFile=-/etc/socward/socward.env
+ExecStart=/usr/local/bin/socward serve -config /etc/socward/config.yaml
+WorkingDirectory=/var/lib/socward
+StateDirectory=socward
 StateDirectoryMode=0750
 UMask=0027
 Restart=on-failure
@@ -356,7 +356,7 @@ NoNewPrivileges=true
 # "nesting" (the LXC helper does). install.sh adds a drop-in that relaxes them
 # if the service can't start because of them (status 226/NAMESPACE).
 ProtectSystem=strict
-ReadWritePaths=/var/lib/rackward
+ReadWritePaths=/var/lib/socward
 ProtectHome=true
 PrivateTmp=true
 PrivateDevices=true
@@ -419,7 +419,7 @@ PathExists=$DATA/upgrade.request
 WantedBy=multi-user.target
 EOF
 	systemctl daemon-reload
-	systemctl enable --now rackward-upgrade.path >/dev/null 2>&1 || warn "couldn't start rackward-upgrade.path"
+	systemctl enable --now socward-upgrade.path >/dev/null 2>&1 || warn "couldn't start socward-upgrade.path"
 	say "An upgrade can be asked for in the app (with actions.enabled and actions.upgrade in config.yaml)"
 elif [ "$ALLOW_UPGRADES" = 0 ]; then
 	remove_upgrade_helper
@@ -427,8 +427,8 @@ elif [ "$ALLOW_UPGRADES" = 0 ]; then
 fi
 
 if [ "$START" -eq 0 ]; then
-	systemctl enable rackward.service >/dev/null 2>&1
-	say "Installed; start it with: systemctl start rackward"
+	systemctl enable socward.service >/dev/null 2>&1
+	say "Installed; start it with: systemctl start socward"
 	exit 0
 fi
 
@@ -451,23 +451,23 @@ wait_healthy() { # seconds
 	local _
 	for _ in $(seq 1 "$1"); do
 		healthy && return 0
-		systemctl is-failed --quiet rackward.service && return 1
+		systemctl is-failed --quiet socward.service && return 1
 		sleep 1
 	done
 	return 1
 }
 
 if [ "$UPGRADE" -eq 1 ]; then
-	say "Restarting rackward"
-	systemctl enable rackward.service >/dev/null 2>&1
-	systemctl restart rackward.service
+	say "Restarting socward"
+	systemctl enable socward.service >/dev/null 2>&1
+	systemctl restart socward.service
 else
-	say "Starting rackward"
-	systemctl enable --now rackward.service >/dev/null 2>&1 || true
+	say "Starting socward"
+	systemctl enable --now socward.service >/dev/null 2>&1 || true
 fi
 
 if ! wait_healthy 30; then
-	if [ "$(systemctl show -p ExecMainStatus --value rackward.service)" = 226 ]; then
+	if [ "$(systemctl show -p ExecMainStatus --value socward.service)" = 226 ]; then
 		warn "the sandbox options need mount namespaces this container doesn't allow (enable 'nesting' on the LXC to keep them); relaxing them"
 		install -d -m 0755 "$DROPIN_DIR"
 		cat >"$DROPIN_DIR/10-no-namespaces.conf" <<'EOF'
@@ -488,32 +488,32 @@ ProtectHostname=no
 RestrictNamespaces=no
 EOF
 		systemctl daemon-reload
-		systemctl reset-failed rackward.service
-		systemctl restart rackward.service
+		systemctl reset-failed socward.service
+		systemctl restart socward.service
 		wait_healthy 30 || true
 	fi
 fi
 if ! healthy && [ "$NEWBIN" -eq 1 ] && [ -x "$BIN.prev" ]; then
 	# An upgrade that doesn't start (a failed migration puts the database back
 	# by itself): back to the previous version and its database.
-	journalctl -u rackward.service -n 30 --no-pager >&2 || true
+	journalctl -u socward.service -n 30 --no-pager >&2 || true
 	warn "the new version did not start: rolling back to the previous one"
-	systemctl stop rackward.service 2>/dev/null || true
+	systemctl stop socward.service 2>/dev/null || true
 	if ! run_bin rollback -config "$CFG" -binary "$BIN" -yes -no-service; then
-		warn "rackward rollback failed; putting the previous binary back by hand"
+		warn "socward rollback failed; putting the previous binary back by hand"
 		mv -f "$BIN" "$BIN.failed" && mv -f "$BIN.prev" "$BIN"
 	fi
-	chown -R rackward:rackward "$DATA"
-	systemctl reset-failed rackward.service 2>/dev/null || true
-	systemctl restart rackward.service
+	chown -R socward:socward "$DATA"
+	systemctl reset-failed socward.service 2>/dev/null || true
+	systemctl restart socward.service
 	if wait_healthy 30; then
 		die "the upgrade failed and was rolled back: $("$BIN" version) is running again (the new binary is kept as $BIN.failed; log above)"
 	fi
-	die "the upgrade failed and the rollback did not start either (log: journalctl -u rackward; systemctl status rackward)"
+	die "the upgrade failed and the rollback did not start either (log: journalctl -u socward; systemctl status socward)"
 fi
 if ! healthy; then
-	journalctl -u rackward.service -n 30 --no-pager >&2 || true
-	die "rackward did not come up on port $PORT (log above; systemctl status rackward)"
+	journalctl -u socward.service -n 30 --no-pager >&2 || true
+	die "socward did not come up on port $PORT (log above; systemctl status socward)"
 fi
 
 IP="$HOST"
@@ -525,11 +525,11 @@ echo
 say "SOCward is running: http://$IP:$PORT"
 if [ "$SETUP" -eq 1 ]; then
 	echo "    next: open that address and create your admin account (the first visitor does,"
-	echo "    so do it now). Forgot the password later? rackward reset-login, then open it again."
+	echo "    so do it now). Forgot the password later? socward reset-login, then open it again."
 fi
 if [ "$NEWCFG" -eq 1 ] && [ -z "$CONFIG_SRC" ]; then
 	echo "    then: follow Get started in the app; each source has its own step-by-step guide"
 fi
 echo "    updates: the app asks once whether to tell you about new releases (say yes to hear of them)"
 echo "    to update later: run this installer again (README, \"Updating\")"
-echo "    logs: journalctl -u rackward -f    config: $CFG"
+echo "    logs: journalctl -u socward -f    config: $CFG"

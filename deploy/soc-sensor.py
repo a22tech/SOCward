@@ -5,8 +5,13 @@ from pathlib import Path
 import urllib.request, urllib.parse
 from collections import Counter
 
-CONF=Path('/etc/rackward-metrics')
-APP=Path('/usr/local/sbin/rackward-metrics')
+CONF=Path('/etc/socward-metrics')
+APP=Path('/usr/local/sbin/socward-metrics')
+# A refresh must keep using the installed timer, credentials and key on legacy guests.
+legacy=Path('/etc/rackward-metrics/target').is_file() and not (CONF/'target').exists()
+if legacy:
+    CONF=Path('/etc/rackward-metrics')
+    APP=Path('/usr/local/sbin/rackward-metrics')
 def run(*a, data=None):
     return subprocess.run(a,input=data,stdout=subprocess.PIPE,check=True).stdout
 
@@ -206,7 +211,7 @@ def install_host(ct,url):
     if not ct.isdigit() or not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(:[0-9]+)?',url):
         raise SystemExit('Invalid target')
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    if not supported(run('pct','exec',ct,'--','/usr/local/bin/rackward','version')):
+    if not supported(run('pct','exec',ct,'--','/usr/local/bin/socward','version')):
         raise SystemExit('Upgrade to SOCward first')
     if APP.exists() and (not (CONF/'target').exists() or (CONF/'target').read_text().splitlines()[0]!='pve'):
         raise SystemExit('Another sensor already exists here')
@@ -215,8 +220,8 @@ def install_host(ct,url):
     with tempfile.NamedTemporaryFile(dir='/root') as f:
         f.write(key)
         f.flush()
-        run('pct','push',ct,f.name,'/etc/rackward/soc-pve.key','--perms','0640')
-    run('pct','exec',ct,'--','chown','root:rackward','/etc/rackward/soc-pve.key')
+        run('pct','push',ct,f.name,'/etc/socward/soc-pve.key','--perms','0640')
+    run('pct','exec',ct,'--','chown','root:socward','/etc/socward/soc-pve.key')
     print('Host sensor installed')
 
 def summaries(read):
@@ -334,7 +339,7 @@ def alerts(read,now,items=None):
 def index():
     import http.client
     if not (CONF/'index.json').exists():
-        return {'Error':'Run sudo rackward-metrics setup on Wazuh'}
+        return {'Error':'Run sudo socward-metrics setup on Wazuh'}
     cfg=json.loads((CONF/'index.json').read_text())
     context=ssl.create_default_context(cafile=cfg['ca'])
     auth='Basic '+base64.b64encode((cfg['user']+':'+cfg['password']).encode()).decode()
@@ -401,7 +406,7 @@ def setup():
     if not password:
         raise SystemExit('Empty password')
     save(CONF/'index.json',json.dumps(dict(host=host,ca=ca,user=user,password=password)).encode())
-    run('systemctl','start','rackward-metrics.service')
+    run('systemctl','start',APP.name+'.service')
     print('Check the SOC tab in one minute.')
 
 def guest_install(bundle):
@@ -410,7 +415,10 @@ def guest_install(bundle):
     save(CONF/'key',base64.b64decode(bundle['key']))
     save(CONF/'target',(bundle['kind']+'\n'+bundle['url']).encode())
     base=Path('/etc/systemd/system')
-    save(base/'rackward-metrics.service',b"""[Unit]
+    if legacy:
+        run('systemctl','enable','--now',APP.name+'.timer')
+        return
+    save(base/'socward-metrics.service',b"""[Unit]
 Description=Publish encrypted local SOC totals
 After=network-online.target
 [Service]
@@ -420,9 +428,9 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 TimeoutStartSec=50
-ExecStart=/usr/bin/python3 -I /usr/local/sbin/rackward-metrics collect
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/socward-metrics collect
 """,0o644)
-    save(base/'rackward-metrics.timer',b"""[Unit]
+    save(base/'socward-metrics.timer',b"""[Unit]
 Description=Sample SOC counters
 [Timer]
 OnBootSec=15
@@ -432,7 +440,7 @@ AccuracySec=5
 WantedBy=timers.target
 """,0o644)
     run('systemctl','daemon-reload')
-    run('systemctl','enable','--now','rackward-metrics.timer')
+    run('systemctl','enable','--now','socward-metrics.timer')
 
 def guest_program(source, entry):
     # Load the whole helper as a module, independent of the CLI guard's formatting.
@@ -440,12 +448,14 @@ def guest_program(source, entry):
     compile(program, 'socward_guest', 'exec')
     return program
 
-def pve(ct,url,ids_vm,index_vm):
+def pve(ct,url,ids_vm=None,index_vm=None):
     if not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(:[0-9]+)?',url):
         raise SystemExit('Invalid SOCward address')
-    if not all(i.isdigit() for i in [ct,ids_vm,index_vm]) or len(set([ct,ids_vm,index_vm]))!=3:
-        raise SystemExit('Use three different numeric IDs')
-    version=run('pct','exec',ct,'--','/usr/local/bin/rackward','version')
+    targets=[(v,k) for v,k in ((ids_vm,'ids'),(index_vm,'index')) if v is not None]
+    ids=[ct]+[v for v,_ in targets]
+    if not targets or not all(re.fullmatch(r'[1-9][0-9]{2,8}',i) for i in ids) or len(set(ids))!=len(ids):
+        raise SystemExit('Use distinct numeric guest IDs')
+    version=run('pct','exec',ct,'--','/usr/local/bin/socward','version')
     if not supported(version):
         raise SystemExit('Upgrade to SOCward first')
     def guest(vm,cmd,data=None):
@@ -456,7 +466,7 @@ def pve(ct,url,ids_vm,index_vm):
         if r.get('exitcode')!=0:
             raise SystemExit('VM '+vm+' failed. Verify the guest agent and python3-cryptography. '+r.get('err-data','')[-300:])
     src=Path(__file__).read_bytes()
-    for vm,kind in [(ids_vm,'ids'),(index_vm,'index')]:
+    for vm,kind in targets:
         guest(vm,'from cryptography.hazmat.primitives.ciphers.aead import AESGCM;from pathlib import Path;assert Path("/var/log/suricata").is_dir()' if kind=='ids' else 'from cryptography.hazmat.primitives.ciphers.aead import AESGCM;from pathlib import Path;assert Path("/etc/wazuh-indexer").is_dir()')
         key=os.urandom(32)
         bundle={'kind':kind,'url':url,'key':base64.b64encode(key).decode(),'code':base64.b64encode(src).decode()}
@@ -465,10 +475,10 @@ def pve(ct,url,ids_vm,index_vm):
         with tempfile.NamedTemporaryFile(dir='/root') as f:
             f.write(key)
             f.flush()
-            run('pct','push',ct,f.name,'/etc/rackward/soc-'+kind+'.key','--perms','0640')
-        run('pct','exec',ct,'--','chown','root:rackward','/etc/rackward/soc-'+kind+'.key')
+            run('pct','push',ct,f.name,'/etc/socward/soc-'+kind+'.key','--perms','0640')
+        run('pct','exec',ct,'--','chown','root:socward','/etc/socward/soc-'+kind+'.key')
         print('Configured',kind,'on VM',vm)
-    print('On first install only, run sudo /usr/local/sbin/rackward-metrics setup on the indexer VM.')
+    if index_vm: print('On first install only: run sudo /usr/local/sbin/socward-metrics setup on the indexer VM.')
 
 if __name__=='__main__':
     if sys.argv[1]=='refresh-host':
@@ -477,7 +487,7 @@ if __name__=='__main__':
         save(APP.with_suffix('.previous'),APP.read_bytes(),0o700)
         save(APP,Path(__file__).read_bytes(),0o755)
         try:
-            run('systemctl','start','rackward-metrics.service')
+            run('systemctl','start',APP.name+'.service')
         except Exception:
             save(APP,APP.with_suffix('.previous').read_bytes(),0o755)
             raise
@@ -486,14 +496,14 @@ if __name__=='__main__':
         # Replace only the installed sensor code. Preserve its key and receiver.
         vm=sys.argv[2]
         check_code="expected="+repr(sys.argv[1][8:])+"\n"+"""from pathlib import Path
-if Path('/etc/rackward-metrics/target').read_text().splitlines()[0]!=expected: raise RuntimeError('Wrong sensor type')
+if (CONF/'target').read_text().splitlines()[0]!=expected: raise RuntimeError('Wrong sensor type')
 if not APP.is_file(): raise RuntimeError('Missing sensor')
 if expected=='ids' and not Path('/var/log/suricata').is_dir(): raise RuntimeError('Missing IDS logs')
 if expected=='index' and not (CONF/'index.json').is_file(): raise RuntimeError('Missing index settings')
 save(APP.with_suffix('.previous'),APP.read_bytes(),0o700)
 save(APP,source,0o755)
 try:
-    run('systemctl','start','rackward-metrics.service')
+    run('systemctl','start',APP.name+'.service')
 except Exception:
     save(APP,APP.with_suffix('.previous').read_bytes(),0o755)
     raise
@@ -502,10 +512,13 @@ except Exception:
         code=guest_program(source,b"source="+repr(source).encode()+b"\n"+check_code.encode())
         result=json.loads(run('qm','guest','exec',vm,'--timeout','80','--pass-stdin','1','--','/usr/bin/python3','-I','-',data=code))
         if result.get('exitcode')!=0:
-            raise SystemExit('Sensor refresh failed. Check the guest agent and rackward-metrics logs.')
+            raise SystemExit('Sensor refresh failed. Check the guest agent and socward-metrics logs.')
         print(sys.argv[1][8:],'sensor updated on VM',vm)
     elif sys.argv[1]=='host':
         install_host(*sys.argv[2:])
+    elif sys.argv[1] in ('install-ids','install-index'):
+        ct,url,vm=sys.argv[2:]
+        pve(ct,url,**({'ids_vm':vm} if sys.argv[1]=='install-ids' else {'index_vm':vm}))
     elif sys.argv[1]=='pve':
         pve(*sys.argv[2:])
     elif sys.argv[1]=='setup':

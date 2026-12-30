@@ -1,3 +1,4 @@
+import { SensorSetup } from "./SensorSetup";
 // Sources page (plan §11 screen 7, decision 0015): every collector SOCward
 // reads, its last run, and setup: add one (fields from its kind), test it,
 // save, edit, turn off, remove. Secrets are sent once and never shown again.
@@ -102,13 +103,14 @@ export function SourcesPage({ add, url, demo, onLoggedOut }: {
       <PageBar stream={stream} current="sources" />
       <main className="page-body">
         <PageHeader title="Sources" sub="Where SOCward reads your network from. Read-only access is enough." />
+        {!demo && <SensorSetup />}
         {err && <p className="error">{err}</p>}
         {demo && (
           <section className="card">
             <h3>This is the demo lab</h3>
             <p className="muted">
               Its sources are built in, so there's nothing to set up, and nothing on your network is contacted. To add your own,
-              run <code>rackward serve</code> without <code>--demo</code>.
+              run <code>socward serve</code> without <code>--demo</code>.
             </p>
           </section>
         )}

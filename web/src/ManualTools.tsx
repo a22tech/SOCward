@@ -398,6 +398,11 @@ export function SuggestionsCard({ version, onChanged, onSelect }: { version: num
     }
   };
   const [names, setNames] = useState<Record<string, string>>({});
+  const [roles, setRoles] = useState<Record<string, "ap" | "unmanaged">>({});
+  const roleFor = (s: SuggestionDTO) => roles[s.id] ?? (
+    /\b(aironet|mobility express|access[ -]point|wireless ap|wi-?fi ap|ap\d*)\b/i.test(s.switch.label) ||
+    s.devices.some(d => d.kind === "ap" || /^AP[\da-f]{4}[-.][\da-f]{4}[-.][\da-f]{4}$/i.test(d.name))
+      ? "ap" : "unmanaged");
   const [models, setModels] = useState<Record<string, Gear>>({});
   const [picking, setPicking] = useState("");
   const [busy, setBusy] = useState("");
@@ -419,7 +424,7 @@ export function SuggestionsCard({ version, onChanged, onSelect }: { version: num
     setErr("");
     try {
       if (accept) {
-        const { id } = await api.acceptSuggestion(s.id, names[s.id] ?? "", models[s.id]?.id);
+        const { id } = await api.acceptSuggestion(s.id, names[s.id] ?? "", models[s.id]?.id, roleFor(s));
         onSelect(id);
       } else {
         await api.dismissSuggestion(s.id);
@@ -434,9 +439,9 @@ export function SuggestionsCard({ version, onChanged, onSelect }: { version: num
   };
 
   return (
-    <section className="suggest" aria-label="Suggested unmanaged switches">
+    <section className="suggest" aria-label="Suggested network devices">
       <button className="feed-head" onClick={toggle} aria-expanded={open}>
-        Possible unmanaged switch{list.length > 1 ? "es" : ""} <span className="muted">({list.length})</span>
+        Possible access point or switch <span className="muted">({list.length})</span>
         <span className="chev">{open ? "▾" : "▸"}</span>
       </button>
       {open && (
@@ -451,10 +456,17 @@ export function SuggestionsCard({ version, onChanged, onSelect }: { version: num
                   </button>{" "}
                   <span className="mono">{s.switch.label}</span> holds {what.join(", ")}, with no cable or LLDP to any of them.
                 </div>
-                <div className="row">
+                <div className="row" style={{ flexWrap: "wrap" }}>
+                  <select aria-label="Device type" value={roleFor(s)} disabled={busy !== ""} onChange={e => {
+                    setRoles({ ...roles, [s.id]: e.target.value === "ap" ? "ap" : "unmanaged" });
+                    setModels(old => { const next = { ...old }; delete next[s.id]; return next; });
+                  }}>
+                    <option value="ap">Access point (Wi-Fi)</option>
+                    <option value="unmanaged">Unmanaged switch</option>
+                  </select>
                   <input
-                    aria-label="Name for the unmanaged switch"
-                    placeholder={`Unmanaged switch (${s.switch_name} ${s.switch.interface})`}
+                    aria-label="Device name"
+                    placeholder={`${roleFor(s) === "ap" ? "Access point" : "Unmanaged switch"} (${s.switch_name} ${s.switch.interface})`}
                     value={names[s.id] ?? ""}
                     onChange={(e) => setNames({ ...names, [s.id]: e.target.value })}
                     maxLength={100}
@@ -465,7 +477,7 @@ export function SuggestionsCard({ version, onChanged, onSelect }: { version: num
                   <button className="primary" disabled={busy !== ""} onClick={() => void act(s, true)}>
                     Accept
                   </button>
-                  <button disabled={busy !== ""} onClick={() => void act(s, false)} title="Not a switch (e.g. a device with two MACs): don't suggest this port again">
+                  <button disabled={busy !== ""} onClick={() => void act(s, false)} title="No intermediate device: don't suggest this port again">
                     Dismiss
                   </button>
                 </div>
@@ -474,8 +486,8 @@ export function SuggestionsCard({ version, onChanged, onSelect }: { version: num
           })}
           {err && <li className="error">{err}</li>}
           {picking && (
-            <Modal title="Which switch is it?" onClose={() => setPicking("")}>
-              <PickStep only={(g) => g.kind === "switch"} onPick={(g) => (setModels({ ...models, [picking]: g }), setPicking(""))} onBack={() => setPicking("")} />
+            <Modal title="Choose an access point or switch" onClose={() => setPicking("")}>
+              <PickStep only={(g) => g.category === "wifi" || g.kind === "switch"} onPick={(g) => (setRoles({ ...roles, [picking]: g.category === "wifi" ? "ap" : "unmanaged" }), setModels({ ...models, [picking]: g }), setPicking(""))} onBack={() => setPicking("")} />
             </Modal>
           )}
         </ul>

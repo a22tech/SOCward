@@ -22,7 +22,7 @@ func mustParse(t *testing.T, yml string, e map[string]string) *Result {
 
 func TestEmptyFileGivesDefaults(t *testing.T) {
 	c := mustParse(t, "", nil).Config
-	if c.Server.Listen != ":8080" || c.Storage.Path != "./data/rackward.db" {
+	if c.Server.Listen != ":8080" || c.Storage.Path != "./data/socward.db" {
 		t.Errorf("server/storage defaults: %+v %+v", c.Server, c.Storage)
 	}
 	if c.Schedule.Collectors != 5*time.Minute || c.Schedule.Checks != time.Minute ||

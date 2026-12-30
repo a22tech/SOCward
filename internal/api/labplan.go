@@ -14,7 +14,7 @@ var planMu sync.Mutex
 
 // Called only after the SOC password session and demo checks.
 func serveLabPlan(w http.ResponseWriter, r *http.Request) {
-	const path = "/var/lib/rackward/socward-plan.json"
+	const path = "/var/lib/socward/socward-plan.json"
 	planMu.Lock()
 	defer planMu.Unlock()
 	current := labPlan{Items: []plannedAsset{}}

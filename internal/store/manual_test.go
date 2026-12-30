@@ -262,3 +262,24 @@ func TestManualDeviceAndLink(t *testing.T) {
 		t.Errorf("link events (newest first): %v", kinds)
 	}
 }
+
+func TestAccessPointSuggestion(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	now := time.Now()
+	cycle(t, s, dumbLab(), now)
+	cycle(t, s, dumbLab(), now.Add(time.Minute))
+	list, err := s.Suggestions(ctx, false)
+	if err != nil || len(list) != 1 {
+		t.Fatalf("suggestions: %v %v", list, err)
+	}
+	id, err := s.AcceptSuggestion(ctx, list[0].ID, ManualDevice{Kind: model.KindAP})
+	if err != nil { t.Fatal(err) }
+	cycle(t, s, dumbLab(), now.Add(2*time.Minute))
+	st, err := s.LoadState(ctx)
+	if err != nil { t.Fatal(err) }
+	for _, d := range st.Devices {
+		if d.ID == id && d.Kind == model.KindAP && d.Name == "Access point (sw-core Port17)" { return }
+	}
+	t.Fatal("AP did not survive the next scan")
+}
