@@ -49,7 +49,7 @@ Check both methods are present. Verify the HTTPS certificate SHA-256 fingerprint
 
 ## Updating an existing router helper
 
-**Update the SOCward server first, then update the helper separately before using DNS controls.** Updating the server alone leaves the old restart behavior on the router. No new login, ACL, certificate, or server configuration is required. The v3.1.1 helper keeps the same two RPC methods.
+**Update the SOCward server first.** On the router, check `sha256sum /usr/libexec/rpcd/socward.dns` and `ubus -v list socward.dns`. If the digest matches the verified helper below and both methods appear, keep the current file, account and certificate. Otherwise follow the steps below for an older installed helper. A server update leaves the router unchanged. No new login, ACL, certificate, or server configuration is required. The v3.1.1 helper keeps the same two RPC methods.
 
 Pause DNS actions and let any earlier requests finish. Run this as root on OpenWrt with console access. It checks the v3.1.1 file, a local DNS lookup and the required commands, then saves a temporary backup and replaces only the helper. It does not reload DNS or change your block list. If the hash does not match, stop and check the version.
 

@@ -34,7 +34,8 @@ and rollback steps. If you have no host access, give me commands instead.
 
 ## What's new in v3.2.0
 
-- **Integrations → Connect Wazuh & Suricata** generates per-VM setup commands. Wazuh manager status and indexer findings have separate setup steps.
+- **Integrations → Tools and data collection** has separate [Wazuh and Suricata setup guides](LAB.md#vm-sensors). Choose Wazuh manager for agent status or indexer for findings and monitor alerts. The [Proxmox VE guide](LAB.md#proxmox-host-sensor) includes optional host measurements.
+- **Command center and Security** show the last measurement when you click a sensor. If data is missing, the card explains what to check and offers a setup link.
 - **Map** suggests an access point for Aironet ports. Choose Access point or Unmanaged switch before accepting, or describe a custom Wi-Fi model.
 - **Showcase** labels exported stats cards “Made with SOCward”.
 - The Linux executable, service, account and default paths use `socward`. [Run the full installer once](LAB.md#first-upgrade-from-the-rackward-service) to migrate a standard legacy installation with a backup.
@@ -83,11 +84,13 @@ Open **Health → Capacity advisor**, select **Wazuh** and change RAM from 8 to 
 
 ## Set up your own lab
 
-1. [Install on Linux](LAB.md#fresh-installation) or [migrate from Rackward](LAB.md#moving-from-rackward-lab6). Sign in with a password to use **Command center** and **Notifications**.
+1. [Verify the package](LAB.md#get-the-package), then [install on Linux](LAB.md#fresh-installation), [create a Proxmox LXC](LAB.md#new-proxmox-container) or [migrate an existing Rackward service](LAB.md#first-upgrade-from-the-rackward-service). Sign in with a password to use **Command center** and **Notifications**.
 2. Follow the [home lab guide](HOME-LAB.md) to map devices, document VLANs and plan changes. Connect your sources under **Integrations**.
-3. [Set up optional sensors](deploy/SOC.md) for Suricata, Wazuh and Proxmox. Review the [investigation and privacy notes](deploy/SOC.md#alert-investigation) before enabling additional evidence collection.
+3. [Set up optional helpers and sensors](LAB.md#helpers-and-sensors) for Suricata, Wazuh and Proxmox. Review the [investigation and privacy notes](deploy/SOC.md#alert-investigation) before enabling additional evidence collection.
 
-**Upgrading?** Check the [release notes](CHANGELOG.md) for your version or search **Settings → Changelog** for sensor and migration steps.
+**Already installed?** [Update the server](LAB.md#updating), then [check each sender](LAB.md#update-or-reconnect-a-sender) and the [OpenWrt helper](LAB.md#openwrt-dns-helper) if used. [Troubleshooting](LAB.md#troubleshooting) covers missing samples and failed updates.
+
+**Maintaining SOCward?** Follow [Publishing a version](RELEASING.md) to prepare a change, test it, merge to main and verify what users can install.
 
 <details>
 <summary>Explore more features</summary>

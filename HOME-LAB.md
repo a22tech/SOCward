@@ -1,5 +1,7 @@
 # Home lab guide · SOCward 2
 
+For installation, sensor setup and upgrades, start with [LAB.md](LAB.md). For publishing builds, see [RELEASING.md](RELEASING.md).
+
 Open **Command center** in a password session. Existing start pages and sidebar choices are preserved. In Settings you can select the start page. All views use the same inventory and source configuration.
 
 ## Build a plan before buying or deploying
@@ -9,7 +11,7 @@ Open **Command center** in a password session. Existing start pages and sidebar 
 3. When you deploy, wait for the real asset to appear and check its identity. Reassign child plans before removing the draft. There is no automatic merging by IP.
 4. Choose **Map → Blueprint** or **Command center → Topology**. Toggle clients and plans, then export SVG for editing or PNG for a report. Layout is generated from topology relationships, independently of manual positions. The main tree draws a single parent per node, suppresses redundant paths and includes known guest relationships. The live map retains the full link graph. Large diagrams are scaled for PNG.
 
-Plans persist on the SOCward server in /var/lib/rackward/socward-plan.json. Include this file with application backups. Edits are checked against the version opened. Reload if another session changed the plan. There is a limit of 250 planned assets. Plans have no effect on discovery, address reservations, configuration, alerting or availability. They require a signed-in password session.
+Plans persist on the SOCward server in /var/lib/socward/socward-plan.json. Include this file with application backups. Edits are checked against the version opened. Reload if another session changed the plan. There is a limit of 250 planned assets. Plans have no effect on discovery, address reservations, configuration, alerting or availability. They require a signed-in password session.
 
 ## Document the lab
 

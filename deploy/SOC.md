@@ -1,16 +1,18 @@
 # SOCward integrations
 
+Start with the [installation steps](../LAB.md#helpers-and-sensors) for prerequisites and commands. See [sensor diagnostics](../LAB.md#check-sensor-delivery) for missing samples or HTTP errors.
+
 ## Proxmox host measurements
 
 The host sender reads active thin-pool counters with `dmsetup status --target thin-pool`. Device-mapper names can differ from LVM names. It lists local container IDs from filenames in `/etc/pve/local/lxc` and queries the Proxmox snapshot API for each guest. Keep `ProtectSystem=strict` enabled.
 
 For an existing, connected sender, use **Update existing sender** in the [host setup guide](../LAB.md#proxmox-host-sensor). Run the generated block on the Proxmox node. Check the latest service run for `pve sample delivered`. No VM sender update is required for this fix.
 
-## SOCward v2.5
+## Inventory and wireless clients
 
 A manually drawn AP can share its inventory address with an observed record. Review this under IP addresses, then open the AP and select Edit inventory. Confirm the AP address independently of its controller. Keep manual and observed records separate. Switch inference does not supply radio metrics.
 
-## SOCward v2.4
+## Updating existing guest sensors
 
 After updating the application, use the verified matching deploy/soc-sensor.py on Proxmox. Replace the placeholders with guest numbers. Existing installations only.
 
@@ -55,17 +57,17 @@ Download [soc-sensor.py](soc-sensor.py) from this directory. For the SOCward scr
 
     python3 soc-sensor.py pve CT_ID SOCWARD_URL SURICATA_VM_ID WAZUH_VM_ID
 
-The installer uses qm guest exec with stdin to install the script and systemd service and timer inside both guests. It generates fresh sensor keys and copies them into /etc/socward/soc-{ids,index}.key in the CT. Rerunning rotates keys. It does not reboot the guests or modify firewall rules. Logs are available with journalctl -u socward-metrics.service. A stale input is shown as missing after three minutes.
+The installer uses qm guest exec with stdin to install the script and systemd service and timer inside both guests. It generates fresh sensor keys and copies them into /etc/socward/soc-{ids,index}.key in the CT. Rerunning rotates keys. It does not reboot the guests or modify firewall rules. Logs are available with journalctl -u socward-metrics.service. After three minutes the sample is stale. Check its timestamp and sender logs.
 
 Suricata reads systemctl status, /var/log/suricata/stats.log and directory size. Enable cumulative Total counters for capture.kernel_packets and capture.kernel_drops. An omitted zero counter appears as unknown.
 
 Wait for the installer to print the configured VM, executable path and active timer. A silent exit can mean an outdated script. Follow the [verified installation steps](../LAB.md#vm-sensors). On the Wazuh indexer VM use the printed setup command. It uses sudo /usr/local/sbin/socward-metrics setup after installation or migration. Use the TLS name on the local indexer's certificate and its CA. This requires a separate indexer reader scoped to read wazuh-findings-v5-* and list alerts via the Alerting plugin. Avoid administrative credentials. The manager API reader cannot provide this access. Only the local VM holds the indexer credentials in /etc/socward-metrics/index.json (root 0600). Findings are matching documents over 24 hours. Alerts are distinct visible monitor alerts started in that window, grouped by severity, with a 10,000 row scan limit. Missing privileges, incomplete responses or unavailable plugins can result in unknown totals.
 
-To stop a sensor run sudo systemctl disable --now socward-metrics.timer on its VM. Remove the corresponding receiver key in the container to revoke it. Local config and history persist until removed. Use the previous lab binary to roll back the web app. The independent sensors should be stopped if rolling back.
+To stop a sensor run sudo systemctl disable --now socward-metrics.timer on its VM. Remove the corresponding receiver key in the container to revoke it. Local config and history persist until removed. Follow [recovery](../LAB.md#recovery) and check sensor compatibility before rolling back.
 
 ## Additional SOCward measurements
 
-Upgrade the binary first. Repeat the guest installation command above with the SOCward script to rotate sensor keys and keep the existing indexer configuration. The Wazuh sensor sends up to 15 finding summaries from the last day with selected timestamp, host, rule title and severity fields. Mappings vary by installation. The IDS sensor reads up to 20 alerts from the last 2 MiB of eve.json, including source and destination IPs, signature and severity. Last packet activity means the last observed increase. A Wazuh finding timestamp measures the latest matching document. Per-agent vulnerability totals require read access to wazuh-states-vulnerabilities-* and compatible fields.
+Update the server first. For working senders, use [refresh](../LAB.md#update-or-reconnect-a-sender) to preserve keys. Reconnect only the affected role when a receiver key is missing or needs rotation. The Wazuh sensor sends up to 15 finding summaries from the last day with selected timestamp, host, rule title and severity fields. Mappings vary by installation. The IDS sensor reads up to 20 alerts from the last 2 MiB of eve.json, including source and destination IPs, signature and severity. Last packet activity means the last observed increase. A Wazuh finding timestamp measures the latest matching document. Per-agent vulnerability totals require read access to wazuh-states-vulnerabilities-* and compatible fields.
 
 For optional host storage and snapshot monitoring, verify python3-cryptography on the Proxmox host and review the script before running as root. The host needs access to SOCward's web port. The same timer and service names are used on the host. Revoke its key at /etc/socward/soc-pve.key inside the CT.
 
@@ -91,9 +93,9 @@ Flow counts cover matching TLS records in the sample within a day of the alert. 
 
 Review sensitive fields before sharing screenshots. SOCward never submits alerts for scanning. Confirming a lookup opens the chosen provider with just the selected hostname or IPv4 address. A syntactically valid domain can still be private. ANY.RUN and Browserling open their home pages. A manual submission there may visit a target or publish information.
 
-### Before enabling automatic updates
+### Before using Update from GitHub
 
-The helper checks the local service at `http://127.0.0.1:8080/healthz`.
+The [server helper](../LAB.md#server-helper) runs on request and replaces only the executable. It checks the local service at `http://127.0.0.1:8080/healthz`.
 Keep that address reachable on the installation host if you use the helper.
 A custom listen port or an address that excludes loopback can cause an otherwise healthy update to roll back.
 Use a trusted HTTPS reverse proxy for browser access, configure the external HTTPS base URL and restrict direct access to the application port. Restrict access before creating the first account.

@@ -12,7 +12,10 @@ so the same notes work in Settings and What's new. -->
 
 ## v3.2.0 - 2026-12-30
 
-- **Integrations → Connect Wazuh & Suricata** generates per-VM setup commands. Wazuh manager status and indexer findings have separate setup steps.
+- **Integrations → Tools and data collection** has separate [Wazuh and Suricata setup guides](LAB.md#vm-sensors). Choose Wazuh manager for agent status or indexer for findings and monitor alerts. The [Proxmox VE guide](LAB.md#proxmox-host-sensor) includes optional host measurements.
+- **Command center and Security** show the last measurement when you click a sensor. If data is missing, the card explains what to check and offers a setup link.
+- **Existing senders** migrate from `rackward-metrics` to `socward-metrics` on [refresh](LAB.md#update-or-reconnect-a-sender). This keeps the receiver, key and indexer settings. After rebuilding the receiver, reconnect only roles with missing keys.
+- **Proxmox host** now reads active thin pools and local container IDs without LVM or LXC lock files. Refresh the host sender separately to remove recurring lock warnings. Device-mapper pool names may differ from LVM names.
 - **Map** suggests an access point for Aironet ports. Choose Access point or Unmanaged switch before accepting, or describe a custom Wi-Fi model.
 - **Showcase** labels exported stats cards “Made with SOCward”.
 - The Linux executable, service, account and default paths use `socward`. [Run the full installer once](LAB.md#first-upgrade-from-the-rackward-service) to migrate a standard legacy installation with a backup.

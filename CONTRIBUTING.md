@@ -40,11 +40,13 @@ the package, and update it when the contract changes.
 
 ## Build and test
 
+For the Linux amd64 package, use the [release checklist](RELEASING.md). It covers helper pins, the Actions workflow, distribution and verification.
+
 You need Go (the version in `go.mod`), Node 22 with npm, and
 [golangci-lint](https://golangci-lint.run) 2.15 for `make lint`.
 
 ```sh
-make build                              # web UI + static binary ./rackward
+make build                              # web UI + static binary ./socward
 make test                               # go test ./...
 make test-race                          # race checks (needs a C compiler)
 make lint
@@ -114,7 +116,7 @@ case where `sources.go` maps config entries.
 
 ### 4. Fixtures and tests
 Every collector ships with fixtures in `testdata/<kind>/<variant>/` and a parser test.
-1. Record a real device: `rackward probe <name> -record testdata/<kind>/raw/<variant>`. The
+1. Record a real device: `socward probe <name> -record testdata/<kind>/raw/<variant>`. The
    `raw/` directory is gitignored.
 2. Teach the scrubber your wire types (`internal/scrub/files.go`), then scrub:
    `go run ./tools/scrub -kind <kind> -in testdata/<kind>/raw/<variant> -out testdata/<kind>/<variant>`.
@@ -126,7 +128,7 @@ Every collector ships with fixtures in `testdata/<kind>/<variant>/` and a parser
    (a new kind also needs its directory in `internal/scrub/approve_test.go`).
 4. Run `make check-fixtures` and read the diff yourself before committing.
 5. Write `<kind>_test.go` that replays the fixtures through `Parse` and checks the devices,
-   ports, neighbours and MAC table you expect. `rackward probe <kind> -replay <dir>` shows the
+   ports, neighbours and MAC table you expect. `socward probe <kind> -replay <dir>` shows the
    same snapshot by hand.
 
 No device to record? A hand-written fixture is acceptable if it is marked **SYNTHETIC** in its
@@ -143,4 +145,4 @@ against a real device.
 
 - Keep each pull request to one change, with tests.
 - Explain *why* in the description; the diff shows *what*.
-- Screenshots of UI changes come from `rackward serve --demo`, never from a real network.
+- Screenshots of UI changes come from `socward serve --demo`, never from a real network.

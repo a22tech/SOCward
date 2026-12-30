@@ -4,6 +4,8 @@ SOCward v3.2.0 runs on **Linux amd64 with systemd**, including a Debian containe
 
 [Deploy with AI](#deploy-with-ai) · [Get the package](#get-the-package) · [Linux](#fresh-installation) · [Proxmox](#new-proxmox-container) · [First login](#first-login) · [Helpers and sensors](#helpers-and-sensors) · [Updating](#updating) · [Recovery](#recovery) · [Source build](#build-from-source) · [Lab.6 migration](#moving-from-rackward-lab6)
 
+**First install?** [Verify the package](#get-the-package) before running the Linux or Proxmox installer. Create the first account, connect inventory, then choose optional helpers. **Replacing a deleted CT?** Check [receiver keys](#update-or-reconnect-a-sender) before refreshing old senders. **Publishing a build?** See [RELEASING.md](RELEASING.md) in the source tree.
+
 ## Deploy with AI
 
 Paste this into Codex or a similar assistant. Give it access only to the intended target. Review the proposed changes before allowing privileged commands.
@@ -47,7 +49,7 @@ This project distributes **GitHub Actions artifacts**. There is no official SOCw
 
 Open [SOCward Linux amd64](https://github.com/a22tech/SOCward/actions/workflows/lab.yml). Choose a successful **push** to **main** in **a22tech/SOCward**. Check the commit against the version you intend to run. Record its full 40-character SHA and run ID. Review branches and pull requests are for testing. The workflow retains artifacts for up to 90 days.
 
-Use a clean working directory on a trusted Linux machine. If downloading elsewhere, transfer the package and matching source together. Keep the GitHub login on the download machine. The following commands assume Bash. On Debian or Ubuntu, install any missing tools, using root in place of `sudo` where appropriate.
+Use a clean working directory on a trusted Linux machine. If downloading elsewhere, transfer the package and matching source together. Keep the GitHub login on the download machine. The following commands assume Bash. On Debian or Ubuntu, install any missing tools. If your prompt is already root (common on Proxmox and in a Debian CT), omit `sudo` throughout. From Windows, first connect with `ssh user@host` in PowerShell. Paste Bash commands only after the Linux prompt appears. Commands with `read` ask for a value on the next line. Run each prompt in a terminal and wait for it before pasting the answer.
 
 ```bash
 sudo apt-get update
@@ -163,6 +165,8 @@ ip -br link
 bash source/deploy/proxmox-lxc.sh --help
 ```
 
+Restrict the guest's web port to trusted administrators before starting. The first visitor sets the admin password. Keep a private record of the CT ID, bridge, VLAN, IP/prefix, gateway, MAC, storage and resource limits. A new CT receives a new MAC by default. Check DHCP reservations and firewall rules if replacing a guest.
+
 The default is an unprivileged Debian LXC named `socward` with the next free ID, 1 core, 512 MiB RAM, 256 MiB swap, 4 GiB disk, DHCP on vmbr0, nesting enabled and start on boot. Allow extra space for growth. The script can download a Debian template. It needs a default route in the guest.
 
 ```bash
@@ -211,6 +215,23 @@ ssh -N -L 18080:127.0.0.1:8080 user@your-server
 5. Keep [OpenWrt DNS actions](deploy/DNS.md) disabled until you have configured the separate restricted account and tested the resolver. The [Orion Lab demo](https://a22te.ch/socward) lets you rehearse the workflow locally.
 
 ## Helpers and sensors
+
+### Which machine runs each command?
+
+Example only. Substitute your own IDs and addresses. Use `hostname` to check the shell before running commands.
+
+| Machine | Example | What runs here |
+| --- | --- | --- |
+| Proxmox VE node | `root@pve` | `pct list`, `qm list`, the LXC installer and every `soc-sensor.py host`, `install-*` or `refresh-*` command |
+| SOCward server | CT 230, `http://192.0.2.30:8080` | Web app, receiver keys, GitHub updater and Wazuh manager poller. Enter with `pct enter 230` from the node. |
+| Suricata | VM 231 | QEMU guest agent, local EVE and stats logs, IDS sender |
+| Wazuh indexer | VM 232 | QEMU guest agent, indexer sender and its local reader credentials |
+| Wazuh manager | `https://manager.example.net:55000` | Manager API. Its reader is configured **inside SOCward** even if manager and indexer share a VM. |
+| OpenWrt | Router shell | Optional DNS plugin and dedicated RPC account |
+
+The **receiver origin** is the base web address of SOCward including the port. Omit the trailing slash, `/#/...` and `/healthz`. Do not enter the Proxmox console address, the Wazuh API or a workstation tunnel address. Check network access from each sender. Reserve plain HTTP for an isolated, trusted management network.
+
+**Inventory first.** In **Integrations → Proxmox VE**, enter the node HTTPS address (normally port 8006), token ID and secret from the read-only setup guide. Check the certificate, use **Test**, then **Save** and verify a known guest. The inventory API and the optional host sender have separate status. Connect OpenWrt inventory with a read-only account. DNS changes require the separate account described below.
 
 The server works on its own. Install only the rows you need. These steps assume an existing Proxmox host, running sensor VMs and working Suricata or Wazuh installations. The senders report selected measurements and alerts, not a complete log archive.
 
@@ -286,24 +307,24 @@ test -s /etc/socward-lab/github && test -f /run/socward-lab/socward-enabled && e
 systemctl is-active socward-lab.path
 ```
 
-The marker confirms a saved token, not its permissions. The button **installs** the latest successful main build and can restart SOCward. Follow [Updating](#updating) before testing a real update. For a missing button, repeat setup and check the marker. For a failed update inspect `journalctl -u socward-lab.service -n 25 --no-pager` and check expiry, repository selection, Actions read access, DNS and HTTPS. For Wazuh, check `journalctl -u socward-sensor.service -n 20 --no-pager` and **Command center → Agents & sensors**. Agent status is separate from indexer alerts.
+The marker confirms a saved token, not its permissions. The button **installs** the latest successful main build and can restart SOCward. Follow [Updating](#updating) before testing a real update. For a missing button, repeat setup and check the marker. For a failed update inspect `journalctl -u socward-lab.service -n 25 --no-pager` and check expiry, repository selection, Actions read access, DNS and HTTPS. For Wazuh, check `journalctl -u socward-sensor.service -n 20 --no-pager` and **Security → Agents & sensors**. Agent status is separate from indexer alerts.
 
 ### Proxmox host sensor
 
-**Proxmox host** — Type `exit` to leave the CT. Return to the verified package directory (`cd "$WORK"` in the original host shell). The following preparation applies to both the host sensor and VM sensors. Use the private server origin, including its scheme and port, without a path or trailing slash. Use a stable address that the senders can reach. The URL must not be localhost.
+**Proxmox host** — If you entered the CT, type `exit` once to return to the node. Return to the verified package directory (`cd "$WORK"` in the original host shell). The following preparation applies to both the host sensor and VM sensors. Use the private server origin, including its scheme and port, without a path or trailing slash. Use a stable address that the senders can reach. The URL must not be localhost.
 
 ```bash
-cd source/deploy
-pct list
-qm list
-read -r -p "SOCward CT ID: " CT
-read -r -p "Receiver origin, e.g. http://192.0.2.30:8080: " URL
-pct exec "$CT" -- /usr/local/bin/socward version
-curl -fsS "$URL/healthz"
-sha256sum soc-sensor.py
+cd "$WORK/source/deploy" &&
+pct list &&
+qm list &&
+read -r -p "SOCward CT ID: " CT &&
+read -r -p "Receiver origin, e.g. http://192.0.2.30:8080: " URL &&
+pct exec "$CT" -- /usr/local/bin/socward version &&
+curl -fsS "$URL/healthz" &&
+echo "4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  soc-sensor.py" | sha256sum -c -
 ```
 
-Expect v3.2.0, a healthy database and script SHA-256 `4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d`. Stop on mismatch. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
+Expect v3.2.0, a healthy database and `soc-sensor.py: OK`. Stop on any failure. Earlier builds can have the same version but a different script. Use the guide and package from the same commit. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
 
 **Optional host sender** — Skip these commands if you only want VM sensors. “No sample” means SOCward has no host measurement. Proxmox API inventory works independently. Alternatively use **Integrations → Proxmox VE → Optional · Proxmox host measurements** for a generated command. The sender reads local infrastructure data as root. Add the Proxmox inventory source under Integrations too, with a matching node name.
 
@@ -312,33 +333,39 @@ Expect v3.2.0, a healthy database and script SHA-256 `4c9acb9f50ea635eef8d6e8c36
 **First installation or missing receiver key after rebuilding the CT** — Use **Install or reconnect** or the block below once. It replaces the host key.
 
 ```bash
-apt-get install -y python3-cryptography
-/usr/bin/python3 -c 'import cryptography' && python3 soc-sensor.py host "$CT" "$URL"
+apt-get update && apt-get install -y python3-cryptography &&
+/usr/bin/python3 -c 'import cryptography' &&
+python3 soc-sensor.py host "$CT" "$URL" &&
 systemctl is-active socward-metrics.timer
-journalctl -u socward-metrics.service -n 15 --no-pager
 ```
+
+Wait for a new [host sample](#check-sensor-delivery) before diagnosing errors from earlier runs.
 
 ### VM sensors
 
 Use the host preparation above first. Install at most one role per VM and one sender per role per SOCward server. A new installation replaces that role's receiver key. For existing senders use the refresh commands below.
 
-**Inside each Debian or Ubuntu sensor VM** — Enable QEMU Guest Agent in the VM's Proxmox Options. If the guest channel is missing, schedule a full stop and start of that VM. Use the following block as a user with sudo access. If logged in as root, omit `sudo`. Verify the receiver from each VM.
+**In Proxmox** — Enable QEMU Guest Agent in each sensor VM's Options. If the guest channel is missing, schedule a full stop and start of that VM.
+
+**Inside each Debian or Ubuntu sensor VM** — Use the following block as a user with sudo access. If logged in as root, omit `sudo`. Verify the receiver from each VM.
 
 ```bash
 sudo apt-get update && sudo apt-get install -y qemu-guest-agent python3-cryptography ca-certificates curl &&
 sudo systemctl start qemu-guest-agent &&
-systemctl is-active qemu-guest-agent
-/usr/bin/python3 -c 'import cryptography'
-read -r -p "SOCward receiver origin: " RECEIVER
+systemctl is-active qemu-guest-agent &&
+/usr/bin/python3 -c 'import cryptography' &&
+read -r -p "SOCward receiver origin: " RECEIVER &&
 curl -fsS "$RECEIVER/healthz"
 ```
 
-- **Suricata VM** — Check `systemctl is-active suricata` and `ls -l /var/log/suricata/{eve.json,stats.log}`. Enable EVE alerts and cumulative capture counters in Suricata if absent.
+- **Suricata VM** — Check `systemctl is-active suricata` and `sudo ls -l /var/log/suricata/{eve.json,stats.log}`. Enable EVE alerts and cumulative capture counters in Suricata if absent.
 - **Indexer VM** — Check `/etc/wazuh-indexer` exists. Prepare a restricted indexer account with read access to `wazuh-findings-v5-*` and permission to list Alerting plugin alerts. For per-agent vulnerabilities also allow reading `wazuh-states-vulnerabilities-*`. Missing indices or unsupported mappings can leave totals unavailable. The manager account is separate.
 
 Expect `active`, no Python error and two `ok` values. Stop if a command fails. A successful health check alone only verifies connectivity.
 
 **Back on Proxmox** — Open **Integrations → Tools and data collection → Wazuh** or **Suricata** and use its generated block once per role, or use the manual commands below. Do not run both paths. The server updater does not replace scripts saved in your home directory.
+
+### Download the sensor installer
 
 **Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/12a8df12a04d6c67f27bbea5c68ce38bb5d09689/deploy/soc-sensor.py) before running as root.
 
@@ -349,7 +376,7 @@ echo "4c9acb9f50ea635eef8d6e8c361b0aa5d170ea2ae9c5d4e9b6b83ec1b2cb7c3d  $file" |
 python3 "$file" --help
 ```
 
-Look for `OK` and help listing both `install-ids` and `install-index`. Stop if either is missing. In the same shell choose one or both roles. Check IDs with `qm list`. Each guest agent ping must succeed. The installer sends the script and key through the guest agent and stores the corresponding key inside the CT.
+Look for `OK` and help listing both `install-ids` and `install-index`. Stop if either is missing. For an existing sender, skip to [update or reconnect](#update-or-reconnect-a-sender). For new VM installations, in the same shell choose one or both roles. Check IDs with `qm list`. Each guest agent ping must succeed. The installer sends the script and key through the guest agent and stores the corresponding key inside the CT.
 
 ```bash
 read -r -p "Suricata VM ID: " IDS
@@ -367,15 +394,66 @@ qm agent "$INDEX" ping && python3 "$file" install-index "$CT" "$URL" "$INDEX"
 
 **Inside the indexer VM only** — For first-time credentials, use the exact setup command printed on Proxmox. After installation or migration use `sudo /usr/local/sbin/socward-metrics setup`. Enter the local TLS hostname without scheme or port (the sender uses HTTPS on 9200), CA path (default `/etc/wazuh-indexer/certs/root-ca.pem`), restricted username and password. Credentials stay on this VM.
 
-**Verify each sender** — Use the installed name in the following commands. Run `systemctl is-active socward-metrics.timer` and `journalctl -u socward-metrics.service -n 20 --no-pager` on that sender. Look for `sample delivered` after a minute. Check **Integrations → Tools and data collection → Wazuh** or **Suricata** for fresh timestamps. If stale after three minutes, verify clocks, routing, TLS, log permissions and matching keys. The CT stores keys as `/etc/socward/soc-{ids,index,pve}.key`. Never share them.
+[Check delivery on each sender](#check-sensor-delivery) and confirm a fresh timestamp before adding another role.
 
-**Maintenance** — Run the verified download block above on Proxmox, then use only the applicable refresh command in the same shell. Set `IDS` or `INDEX` to the VM ID from `qm list` first. Refresh migrates the standard `rackward-metrics` executable, configuration and systemd units to `socward-metrics`. It preserves the key, destination and index credentials. Protect `/etc/socward-metrics/previous-install` as it contains the old secrets. If both layouts exist, inspect them before continuing. Updating only the web server leaves remote senders unchanged. In Integrations choose **Update existing sender** for a verified refresh command. To stop a sender, disable its timer on that machine with `systemctl disable --now socward-metrics.timer` using its installed name.
+### Update or reconnect a sender
+
+Use this decision for each role independently. A rebuilt CT can have the same ID and IP but new credentials.
+
+| Situation | Action on the Proxmox node |
+| --- | --- |
+| Working sender, code update or legacy name | **Update existing sender**. Run the matching refresh command below. |
+| New sender, lost receiver key, new receiver URL or intentional key rotation | **Install or reconnect** for just that role. A refresh cannot recreate missing receiver keys. |
+| Same receiver and same working sender after a server update | Check the changelog and current timestamps. Leave it running unless an update is needed. |
+| Manager API error | Check the [server helper](#server-helper) inside SOCward. None of the three commands below configure the manager. |
+
+**Before reconnecting**, confirm the CT with `pct list` and VM IDs with `qm list`. On the node, [download and verify the installer](#download-the-sensor-installer) to set `file` in this shell. If you have disconnected, repeat the download. Never use an unverified copy left in your home directory.
+
+For example, with the IDs above, **choose one command** from the appropriate column. Replace all example values. The last column changes that role's key on the sender and in the CT. Wait for the next timer run after installation.
+
+| Role | Update existing sender | Install or reconnect |
+| --- | --- | --- |
+| Host | `python3 "$file" refresh-host` | `python3 "$file" host 230 http://192.0.2.30:8080` |
+| Suricata | `python3 "$file" refresh-ids 231` | `python3 "$file" install-ids 230 http://192.0.2.30:8080 231` |
+| Wazuh indexer | `python3 "$file" refresh-index 232` | `python3 "$file" install-index 230 http://192.0.2.30:8080 232` |
+
+Refresh migrates the standard `rackward-metrics` executable, configuration and systemd units to `socward-metrics`. It preserves the key, destination and index credentials. Protect `/etc/socward-metrics/previous-install` as it contains the old secrets. If both layouts exist, inspect them before continuing. Updating only the web server leaves remote senders unchanged. In Integrations choose **Update existing sender** for a verified refresh command. To stop a sender, disable its timer on that machine with `systemctl disable --now socward-metrics.timer` using its installed name.
+
+### Check sensor delivery
+
+On **each sender** (host, Suricata VM or indexer VM), run as root. If using a normal account, prefix the journal command with `sudo`.
 
 ```bash
-python3 "$file" refresh-host
-python3 "$file" refresh-ids "$IDS"
-python3 "$file" refresh-index "$INDEX"
+systemctl is-active socward-metrics.timer
+journalctl -u socward-metrics.service --since "5 minutes ago" -n 25 --no-pager
 ```
+
+Look at the **newest** run after a minute. Expect `pve sample delivered`, `ids sample delivered` or `index sample delivered` respectively. The one-shot service normally prints `Deactivated successfully` between runs. On an older installation check `rackward-metrics.timer` and `rackward-metrics.service` until migration succeeds. For manager status, check `socward-sensor.timer` and `journalctl -u socward-sensor.service -n 20 --no-pager` inside the CT.
+
+Open **Command center** or **Security**. Click a status card for details on the same page. **Reporting** means a recent measurement arrived. Check a known counter or agent as well. **No sample** means no measurement is available, even if the Proxmox API inventory works. **Stale** means a reading is no longer fresh (about three minutes). **Review** signals an error or stopped engine. Use the troubleshooting link when offered. Zero alerts and no data are different states.
+
+For receiver errors, run this **inside the SOCward CT as root**. It checks access without showing secrets. Ignore roles you never installed.
+
+```bash
+for role in pve ids index; do
+  key="/etc/socward/soc-$role.key"
+  if [ ! -e "$key" ]; then echo "$role missing"
+  elif runuser -u socward -- test -r "$key" && [ "$(stat -c %s "$key")" = 32 ]; then echo "$role readable"
+  else echo "$role check permissions or length"
+  fi
+done
+```
+
+| Symptom | Next check |
+| --- | --- |
+| `apt-get` permission denied | Use sudo for **both** package commands or run as root. A healthy web response does not confirm package installation. |
+| No installer output or missing `socward-metrics` | Check the pinned download, `--help`, VM role and `qm agent VM_ID ping` on Proxmox. Check the old service name on the VM. |
+| Sender HTTP 404 | Verify the origin and forwarding of `/lab-sample/<role>`, password authentication, and the role file above. If missing after a rebuild, reconnect only that role. |
+| Sender HTTP 403 or 409 | Check clock sync and duplicate senders first. 403 can mean a mismatched key or an invalid timestamp. 409 means the receiver already has an equal or newer timestamp. |
+| Manager unavailable | Verify the URL on 55000, API permissions, TLS name and CA access by `socward-sensor`. Indexer access on 9200 uses a separate reader. |
+| `lxc-info` read-only lock error or `File locking initialisation failed` | Refresh the host sender. Keep `ProtectSystem=strict`. Inspect the next run. Check access to `/etc/pve/local/lxc` and `dmsetup status --target thin-pool` if warnings remain. |
+
+Never paste a key, token, password, signed artifact URL or the contents of credential files into a support request.
 
 ### OpenWrt DNS helper
 
@@ -500,6 +578,8 @@ Use an unimportant test hostname that you control. Compare the configured resolv
 
 ## Updating
 
+**What updates together?** The GitHub button installs a server executable on request. The [server helper](#server-helper) itself needs the matching `lab.py` and `lab-install.sh` if those change. Reinstall them together inside the server. [Host and VM senders](#update-or-reconnect-a-sender) and the [router plugin](#openwrt-dns-helper) have separate update paths. A push to GitHub does not restart your lab.
+
 **OpenWrt DNS controls** · After the server update, [check the router helper separately](#openwrt-dns-helper) before blocking or unblocking domains. Keep the existing account and certificate.
 
 On Proxmox, find the existing ID with `pct list`, then use `pct enter <ID>` to work **inside that container**. No second guest is needed. From v2.10 through v3.2.0 the database stays on schema 64. A compatible sensor continues to send samples. Temperature history begins when the new app sees a fresh reading for a uniquely matched node.
@@ -563,6 +643,8 @@ sudo cat /run/socward-lab/update.json
 sudo journalctl -u socward-lab.service -n 25 --no-pager
 ```
 
+To check which build was installed by the helper, run `sudo cat /var/lib/socward-updater/run` and compare the number to the GitHub Actions run ID. The file appears after the first successful helper installation. Multiple builds can report the same version. **Already current** refers to the saved run ID. A successful review build, tag or manual workflow run does not qualify.
+
 The helper checks the workflow, repository, branch, successful push, artifact identity, digest and binary checksum. It records the installed run ID and restarts the service when the executable changes. It updates the executable only. To change the helper itself, review and install the new helper scripts separately.
 
 ### Option B · Manual update or a specific build
@@ -615,6 +697,8 @@ read -r -p "Reviewed full commit SHA: " REV
 After a successful build, choose one target. For a Linux machine run `sudo bash deploy/install.sh --binary "$PWD/lab-out/socward"`. For a new LXC, copy the matching deploy directory and executable to the host and use `bash deploy/proxmox-lxc.sh --binary "$PWD/lab-out/socward"` with your chosen options. Docker exports files here. The runtime is a systemd service. For subsequent updates, build the next reviewed commit in a clean checkout and follow the manual update checks.
 
 ## Troubleshooting
+
+For timers, missing samples, receiver keys and HTTP errors, see [Check sensor delivery](#check-sensor-delivery).
 
 | Symptom | Check |
 | --- | --- |
