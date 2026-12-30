@@ -46,7 +46,7 @@ Container:
 SOCward (passed to install.sh inside the container):
   --binary PATH         required, verified SOCward Linux amd64 executable from LAB.md
   --config FILE         config.yaml to use (default: a new one; add sources in the app)
-  --env FILE            RACKWARD_* secrets file for the config
+  --env FILE            SOCWARD_* secrets file for the config
   --password PW         preset the admin password (user "admin"); default: the first
                         visit to the web page creates the admin account
 
@@ -175,7 +175,7 @@ INSTALL_ARGS+=(--binary /root/socward-install/socward)
 
 say "Installing SOCward in container $CTID"
 status=0
-pct exec "$CTID" -- env RACKWARD_REPO="$REPO" bash /root/socward-install/install.sh "${INSTALL_ARGS[@]}" || status=$?
+pct exec "$CTID" -- env SOCWARD_REPO="$REPO" bash /root/socward-install/install.sh "${INSTALL_ARGS[@]}" || status=$?
 pct exec "$CTID" -- rm -rf /root/socward-install # it may hold secrets
 [ "$status" -eq 0 ] || die "install.sh failed in container $CTID (status $status); the container is kept for a look: pct enter $CTID"
 

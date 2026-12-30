@@ -2,7 +2,7 @@
 # /etc/systemd/system/socward.service. Runs the native binary (decision 0002).
 #
 #   config   /etc/socward/config.yaml   (root:socward 0640)
-#   secrets  /etc/socward/socward.env  (root:socward 0640, RACKWARD_* variables)
+#   secrets  /etc/socward/socward.env  (root:socward 0640, SOCWARD_* variables)
 #   data     /var/lib/socward           (database, secret.key, faceplates/, catalog/)
 #
 # Local changes go in a drop-in (systemctl edit socward), not in this file:

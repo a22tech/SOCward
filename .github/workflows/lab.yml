@@ -24,7 +24,7 @@ jobs:
       - name: Verify executable and package with notices and source
         run: |
           set -eu
-          git archive --prefix=socward/ -o lab-out/source.tar.gz HEAD
+          git archive --prefix=source/ -o lab-out/source.tar.gz HEAD
           cp LICENSE THIRD_PARTY_NOTICES.txt LAB.md lab-out/
           printf '%s\n' "$GITHUB_SHA" > lab-out/COMMIT
           cd lab-out

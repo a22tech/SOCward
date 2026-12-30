@@ -16,13 +16,13 @@
 # and the unit and keeps your config, secrets and data.
 set -euo pipefail
 
-REPO="${RACKWARD_REPO:-a22tech/SOCward}"
-VERSION="${RACKWARD_VERSION:-latest}"
-BINARY="${RACKWARD_BINARY:-}"
+REPO="${SOCWARD_REPO:-${RACKWARD_REPO:-a22tech/SOCward}}"
+VERSION="${SOCWARD_VERSION:-${RACKWARD_VERSION:-latest}}"
+BINARY="${SOCWARD_BINARY:-${RACKWARD_BINARY:-}}"
 CONFIG_SRC=""
 ENV_SRC=""
 LISTEN=":8080"
-PASSWORD="${RACKWARD_PASSWORD:-}"
+PASSWORD="${SOCWARD_PASSWORD:-${RACKWARD_PASSWORD:-}}"
 START=1
 UNINSTALL=0
 PURGE=0
@@ -45,11 +45,11 @@ Usage: install.sh [options]
   --binary PATH     install this binary instead of downloading a release
   --version TAG     release to download (default: latest), e.g. v0.1.0
   --config FILE     use this config.yaml (only when /etc/socward/config.yaml doesn't exist yet)
-  --env FILE        add these RACKWARD_* secrets to /etc/socward/socward.env
+  --env FILE        add these SOCWARD_* secrets to /etc/socward/socward.env
   --listen ADDR     listen address for a new config (default :8080)
   --password PW     preset the admin password (user "admin"); default: none, and the first
                     visit to the web page creates the admin account. Other users of this
-                    host can see it while this runs: RACKWARD_PASSWORD they can't
+                    host can see it while this runs: SOCWARD_PASSWORD they can't
   --no-start        install, but don't start the service
   --allow-upgrades  let the app upgrade SOCward when someone asks for it there (also needs
                     actions.upgrade in config.yaml): a root helper that installs newer
@@ -59,7 +59,7 @@ Usage: install.sh [options]
   --purge           with --uninstall: also remove /etc/socward, /var/lib/socward and the user
   -h, --help        this help
 
-Environment: RACKWARD_REPO, RACKWARD_VERSION, RACKWARD_BINARY, RACKWARD_PASSWORD.
+Environment: SOCWARD_REPO, SOCWARD_VERSION, SOCWARD_BINARY, SOCWARD_PASSWORD.
 EOF
 }
 
@@ -190,7 +190,7 @@ run_upgrade_request() {
 	fi
 	fetch_installer "$want" || refuse "$want" "$WHY"
 	say "Upgrading to $want"
-	if RACKWARD_REPO="$REPO" RACKWARD_VERSION="$want" RACKWARD_BINARY="" RACKWARD_PASSWORD="" \
+	if SOCWARD_REPO="$REPO" SOCWARD_VERSION="$want" SOCWARD_BINARY="" SOCWARD_PASSWORD="" \
 		bash "$TMP/install.sh" --version "$want" --allow-upgrades >"$TMP/log" 2>&1; then
 		cat "$TMP/log"
 		answer "ok $want"
@@ -231,6 +231,19 @@ fi
 chmod 0755 "$TMP/socward"
 "$TMP/socward" version >/dev/null 2>&1 || die "the binary doesn't run on this machine ($(uname -m))"
 
+LAB_INSTALL=""
+BACKUP=""
+if [[ -e /var/lib/rackward || -e /etc/rackward || -e /etc/systemd/system/rackward.service ]]; then
+	if [[ ! -f "$ETC/.migrated" ]]; then
+		[[ -f "$(dirname "${BASH_SOURCE[0]}")/migrate.sh" ]] || die "Use the full SOCward deploy directory to migrate"
+		# shellcheck source=migrate.sh
+		source "$(dirname "${BASH_SOURCE[0]}")/migrate.sh"
+		migrate_legacy
+	elif systemctl is-active --quiet rackward.service; then
+		die "Stop the legacy service before upgrading"
+	fi
+fi
+
 # --- 2. user, directories, binary ---------------------------------------------------
 if ! id socward >/dev/null 2>&1; then
 	say "Creating the socward system user"
@@ -254,14 +267,14 @@ say "Installed $("$BIN" version)"
 ENVF="$ETC/socward.env"
 if [ ! -f "$ENVF" ]; then
 	install -m 0640 -o root -g socward /dev/null "$ENVF"
-	printf '# SOCward secrets (RACKWARD_* variables), read by the systemd unit.\n# Single-quote values that contain $.\n' >"$ENVF"
+	printf '# SOCward secrets (SOCWARD_* variables), read by the systemd unit.\n# Single-quote values that contain $.\n' >"$ENVF"
 fi
 if [ -n "$ENV_SRC" ]; then
 	[ -f "$ENV_SRC" ] || die "--env $ENV_SRC: no such file"
 	say "Adding secrets from $ENV_SRC"
 	{
 		printf '\n# from %s (%s)\n' "$(basename "$ENV_SRC")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-		grep -E '^[[:space:]]*(export[[:space:]]+)?RACKWARD_[A-Z0-9_]+=' "$ENV_SRC" | sed -E 's/^[[:space:]]*export[[:space:]]+//'
+		grep -E '^[[:space:]]*(export[[:space:]]+)?(SOCWARD|RACKWARD)_[A-Z0-9_]+=' "$ENV_SRC" | sed -E 's/^[[:space:]]*export[[:space:]]+//'
 	} >>"$ENVF"
 fi
 
@@ -280,7 +293,7 @@ else
 # SOCward config, written by install.sh on $(date -u +%Y-%m-%d).
 # Add sources on the Sources page in the app (credentials are stored encrypted), or list them
 # here; the full reference is config.example.yaml in the repository. Secrets go in
-# /etc/socward/socward.env as RACKWARD_* variables, never in this file.
+# /etc/socward/socward.env as SOCWARD_* variables, never in this file.
 server:
   listen: "$LISTEN"
   auth: password        # the first visit to the web page creates the admin account
@@ -306,8 +319,8 @@ fi
 if [ "$(field auth)" = password ] && [ -n "$PASSWORD" ]; then
 	[ "${#PASSWORD}" -ge 8 ] || die "--password: at least 8 characters"
 	HASH="$(printf '%s\n' "$PASSWORD" | "$BIN" hash-password)"
-	sed -i -E '/^[[:space:]]*RACKWARD_SERVER_ADMIN_PASSWORD_HASH=/d' "$ENVF"
-	printf "RACKWARD_SERVER_ADMIN_PASSWORD_HASH='%s'\n" "$HASH" >>"$ENVF"
+	sed -i -E '/^[[:space:]]*(SOCWARD|RACKWARD)_SERVER_ADMIN_PASSWORD_HASH=/d' "$ENVF"
+	printf "SOCWARD_SERVER_ADMIN_PASSWORD_HASH='%s'\n" "$HASH" >>"$ENVF"
 	say "Admin password set (hash in $ENVF)"
 fi
 chown root:socward "$ENVF" "$CFG"
@@ -322,7 +335,7 @@ cat >"$UNIT" <<'UNIT_EOF'
 # /etc/systemd/system/socward.service. Runs the native binary (decision 0002).
 #
 #   config   /etc/socward/config.yaml   (root:socward 0640)
-#   secrets  /etc/socward/socward.env  (root:socward 0640, RACKWARD_* variables)
+#   secrets  /etc/socward/socward.env  (root:socward 0640, SOCWARD_* variables)
 #   data     /var/lib/socward           (database, secret.key, faceplates/, catalog/)
 #
 # Local changes go in a drop-in (systemctl edit socward), not in this file:
@@ -403,7 +416,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-Environment=RACKWARD_REPO=$REPO
+Environment=SOCWARD_REPO=$REPO
 ExecStart=$HELPER --run-upgrade-request
 TimeoutStartSec=15min
 EOF
@@ -522,6 +535,12 @@ if [ "$IP" = 127.0.0.1 ]; then
 	[ -n "$IP" ] || IP="$(hostname)"
 fi
 echo
+if [[ -n "$BACKUP" ]]; then
+	systemctl is-active --quiet socward.service || die "New service is not active"
+	[[ -z "$LAB_INSTALL" ]] || bash "$LAB_INSTALL"
+	printf '%s\n' "$BACKUP" >"$ETC/.migrated"
+	say "Migration complete. Legacy services disabled. Backup: $BACKUP"
+fi
 say "SOCward is running: http://$IP:$PORT"
 if [ "$SETUP" -eq 1 ]; then
 	echo "    next: open that address and create your admin account (the first visitor does,"

@@ -21,5 +21,7 @@ RUN cd /out && sha256sum socward > SHA256SUMS
 # schema-changing builds until a compatible migration path is reviewed.
 RUN /out/socward version | grep -Eq 'database schema 64[)]$'
 
+RUN bash -n deploy/migrate.sh && bash -n deploy/install.sh && SOCWARD_BUILD_TEST=disposable bash deploy/migration-test.sh
+
 FROM scratch AS export
 COPY --from=build /out/ /
