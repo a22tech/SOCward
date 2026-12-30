@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Run the installer on PVE. SOCward includes selected event fields and local resource metrics."""
-import base64, getpass, json, os, re, ssl, subprocess, sys, tempfile, time
+import base64, hashlib, hmac, getpass, json, os, re, ssl, subprocess, sys, tempfile, time
 from pathlib import Path
 import urllib.request, urllib.parse
 from collections import Counter
@@ -214,7 +214,7 @@ def install_host(ct,url):
     if APP.exists() and (not (CONF/'target').exists() or (CONF/'target').read_text().splitlines()[0]!='pve'):
         raise SystemExit('Another sensor already exists here')
     key=os.urandom(32)
-    guest_install(dict(kind='pve',url=url,key=base64.b64encode(key),code=base64.b64encode(Path(__file__).read_bytes())))
+    guest_install(dict(kind='pve',url=url,root=receiver_root(ct,url),key=base64.b64encode(key),code=base64.b64encode(Path(__file__).read_bytes())))
     with tempfile.NamedTemporaryFile(dir='/root') as f:
         f.write(key)
         f.flush()
@@ -372,6 +372,30 @@ def index():
         out['Error']=' · '.join(errors)
     return out
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        return None
+
+def receiver_root(ct,url):
+    # For new, explicit HTTPS installs obtain the public root over pct.
+    if not url.startswith('https://'):
+        return ''
+    path='/var/lib/socward/local-https/'
+    marker=run('pct','exec',ct,'--','sh','-c','if test -f '+path+'enabled; then cat '+path+'enabled; fi').decode().strip()
+    if not marker or url not in ('https://'+marker,'https://'+marker+':443'):
+        return ''
+    return run('pct','exec',ct,'--','cat',path+'root.crt').decode('ascii')
+
+def verified_root(headers,key,packet):
+    if not headers.get('Socward-Root'):
+        return None
+    root=base64.b64decode(headers['Socward-Root'],validate=True)
+    proof=base64.b64decode(headers.get('Socward-Proof',''),validate=True)
+    expected=hmac.digest(key,b'SOCward HTTPS v1\x00'+packet+root,'sha256')
+    if not hmac.compare_digest(expected,proof):
+        raise RuntimeError('Invalid receiver certificate proof')
+    return root
+
 def collect():
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     kind,url=(CONF/'target').read_text().splitlines()
@@ -385,11 +409,30 @@ def collect():
             data['Incidents'].pop()
     nonce=os.urandom(12)
     packet=nonce+AESGCM((CONF/'key').read_bytes()).encrypt(nonce,json.dumps(data).encode(),kind.encode())
-    req=urllib.request.Request(url+'/lab-sample/'+kind,data=packet,headers={'Content-Type':'application/octet-stream'})
-    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=10) as r:
+    key=(CONF/'key').read_bytes()
+    state=Path('/var/lib/socward-metrics')/(hashlib.sha256(key+url.encode()).hexdigest()+'.crt')
+    handlers=[urllib.request.ProxyHandler({}),NoRedirect()]
+    dest=url
+    if state.exists():
+        dest='https://'+urllib.parse.urlsplit(url).hostname
+        handlers.append(urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=str(state))))
+    elif url.startswith('https://') and (CONF/'receiver.crt').exists():
+        handlers.append(urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=str(CONF/'receiver.crt'))))
+    req=urllib.request.Request(dest+'/lab-sample/'+kind,data=packet,headers={'Content-Type':'application/octet-stream'})
+    with urllib.request.build_opener(*handlers).open(req,timeout=10) as r:
         if r.status!=204:
             raise RuntimeError('sensor rejected')
-    print(kind,data.get('Error','sample delivered'))
+        if dest.startswith('http://'):
+            root=verified_root(r.headers,key,packet)
+            if root:
+                ctx=ssl.create_default_context(cadata=root.decode('ascii'))
+                check='https://'+urllib.parse.urlsplit(url).hostname+'/healthz'
+                with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),urllib.request.HTTPSHandler(context=ctx)).open(check,timeout=8) as health:
+                    if health.status!=200 or json.load(health).get('status')!='ok':
+                        raise RuntimeError('HTTPS receiver is unhealthy')
+                save(state,root)
+                print('Verified local HTTPS for subsequent samples')
+    print(kind,data.get('Error','sample delivered'),urllib.parse.urlsplit(dest).scheme)
 
 def setup():
     host=input('Local indexer TLS host or IP (without port): ').strip()
@@ -488,6 +531,10 @@ def write_sender(source,bundle):
     CONF.mkdir(mode=0o700,exist_ok=True)
     save(APP,source,0o755)
     if bundle is not None:
+        if bundle.get('root'):
+            save(CONF/'receiver.crt',bundle['root'].encode('ascii'))
+        else:
+            (CONF/'receiver.crt').unlink(missing_ok=True)
         save(CONF/'key',base64.b64decode(bundle['key']))
         save(CONF/'target',(bundle['kind']+'\n'+bundle['url']).encode())
     base=UNITS
@@ -496,6 +543,8 @@ Description=Publish encrypted local SOC totals
 After=network-online.target
 [Service]
 Type=oneshot
+StateDirectory=socward-metrics
+StateDirectoryMode=0700
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -544,7 +593,7 @@ def pve(ct,url,ids_vm=None,index_vm=None):
         print('Checking',kind,'on VM',vm,'for SOCward CT',ct,flush=True)
         guest(vm,'from cryptography.hazmat.primitives.ciphers.aead import AESGCM;from pathlib import Path;assert Path("/var/log/suricata").is_dir()' if kind=='ids' else 'from cryptography.hazmat.primitives.ciphers.aead import AESGCM;from pathlib import Path;assert Path("/etc/wazuh-indexer").is_dir()')
         key=os.urandom(32)
-        bundle={'kind':kind,'url':url,'key':base64.b64encode(key).decode(),'code':base64.b64encode(src).decode()}
+        bundle={'kind':kind,'url':url,'root':receiver_root(ct,url),'key':base64.b64encode(key).decode(),'code':base64.b64encode(src).decode()}
         installer=guest_program(src,b"guest_install("+repr(bundle).encode()+b")\n"+b"""if not APP.is_file() or not os.access(APP,os.X_OK):
     raise SystemExit('Sender executable missing')
 run('systemctl','is-active','--quiet',APP.name+'.timer')

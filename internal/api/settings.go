@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"slices"
 
+	"github.com/Bestbow35/rackward/internal/localtls"
 	"github.com/Bestbow35/rackward/internal/widgets"
 )
 
@@ -30,7 +31,8 @@ var navPages = append(slices.Clone(startPages), "labels", "showcase", "start", "
 
 // UISettings is GET /api/settings.
 type UISettings struct {
-	DefaultPage string `json:"default_page"`
+	HTTPS       *localtls.Status `json:"https,omitempty"`
+	DefaultPage string           `json:"default_page"`
 	// Nav is the pages pinned to the sidebar; null = the UI's own choice.
 	Nav []string `json:"nav"`
 	// OwnIconFirst: Home cards show the app's own icon before the bundled one (M32).
@@ -79,6 +81,10 @@ func (s *server) settings(w http.ResponseWriter, r *http.Request) {
 			out.Nav = slices.DeleteFunc(saved, func(p string) bool { return !slices.Contains(navPages, p) })
 		}
 	}
+	if s.localTLS != nil && !s.auth.cfg.Demo && s.auth.cfg.Mode == AuthPassword && s.auth.stillValid(r) {
+		st := s.localTLS.Status()
+		out.HTTPS = &st
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -90,6 +96,7 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var b struct {
+		HTTPSAction  *string         `json:"https_action"`
 		DefaultPage  *string         `json:"default_page"`
 		Nav          json.RawMessage `json:"nav"`
 		OwnIconFirst *bool           `json:"own_icon_first"`
@@ -97,6 +104,28 @@ func (s *server) putSettings(w http.ResponseWriter, r *http.Request) {
 		InternetWidgets *bool `json:"internet_widgets"`
 	}
 	if !decodeStrict(w, r, &b) {
+		return
+	}
+	if b.HTTPSAction != nil {
+		if s.localTLS == nil || s.auth.cfg.Demo || s.auth.cfg.Mode != AuthPassword || !s.auth.stillValid(r) {
+			writeError(w, 403, "a local administrator session is required")
+			return
+		}
+		if b.Nav != nil || b.DefaultPage != nil || b.OwnIconFirst != nil || b.InternetWidgets != nil {
+			writeError(w, 400, "save HTTPS separately")
+			return
+		}
+		if err := s.localTLS.Change(r, *b.HTTPSAction); err != nil {
+			writeError(w, 400, err.Error())
+			return
+		}
+		s.log.Info("local HTTPS", "action", *b.HTTPSAction)
+		if *b.HTTPSAction == "confirm" {
+			s.auth.endOtherSessions("", "")
+			s.auth.handleLogout(w, r)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	save := map[string]string{}

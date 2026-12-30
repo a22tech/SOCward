@@ -6,12 +6,14 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/Bestbow35/rackward/internal/localtls"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"time"
@@ -514,15 +516,21 @@ func runServer(ctx context.Context, cfg *config.Config, lab *demo.Lab, log *slog
 	if lab == nil && authCfg.Mode == api.AuthPassword {
 		bg.run("SOC", func(ctx context.Context) error { return api.RunSOC(ctx, st, alerts) })
 	}
+	var secure *localtls.Server
+	if lab == nil && authCfg.Mode == api.AuthPassword && cfg.Storage.Path != "" && cfg.Storage.Path != ":memory:" {
+		secure = localtls.New(filepath.Dir(cfg.Storage.Path), log)
+		defer secure.Close()
+	}
 	handler := api.New(api.Deps{
-		Log:     log,
-		Store:   st,
-		Data:    st,
-		Web:     web.Dist(),
-		Build:   api.BuildInfo{Version: version, Commit: commit, Date: date},
-		Auth:    authCfg,
-		Broker:  broker,
-		Trigger: sched.Trigger,
+		LocalTLS: secure,
+		Log:      log,
+		Store:    st,
+		Data:     st,
+		Web:      web.Dist(),
+		Build:    api.BuildInfo{Version: version, Commit: commit, Date: date},
+		Auth:     authCfg,
+		Broker:   broker,
+		Trigger:  sched.Trigger,
 		// services.checks: false (M30): the pages say why nothing is checked.
 		ChecksOff:   !cfg.Services.ChecksOn(),
 		DiscoverOff: !cfg.Services.DiscoverOn(),
@@ -551,6 +559,12 @@ func runServer(ctx context.Context, cfg *config.Config, lab *demo.Lab, log *slog
 		Actions: runner,
 		Loops:   loops,
 	})
+	if secure != nil {
+		if err := secure.Start(handler); err != nil {
+			return fmt.Errorf("restore local HTTPS: %w", err)
+		}
+		handler = secure
+	}
 	srv := &http.Server{
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
