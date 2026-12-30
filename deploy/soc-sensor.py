@@ -7,11 +7,8 @@ from collections import Counter
 
 CONF=Path('/etc/socward-metrics')
 APP=Path('/usr/local/sbin/socward-metrics')
-# A refresh must keep using the installed timer, credentials and key on legacy guests.
-legacy=Path('/etc/rackward-metrics/target').is_file() and not (CONF/'target').exists()
-if legacy:
-    CONF=Path('/etc/rackward-metrics')
-    APP=Path('/usr/local/sbin/rackward-metrics')
+UNITS=Path('/etc/systemd/system')
+
 def run(*a, data=None):
     return subprocess.run(a,input=data,stdout=subprocess.PIPE,check=True).stdout
 
@@ -410,14 +407,89 @@ def setup():
     print('Check the SOC tab in one minute.')
 
 def guest_install(bundle):
-    CONF.mkdir(mode=0o700,exist_ok=True)
-    save(APP,base64.b64decode(bundle['code']),0o755)
-    save(CONF/'key',base64.b64decode(bundle['key']))
-    save(CONF/'target',(bundle['kind']+'\n'+bundle['url']).encode())
-    base=Path('/etc/systemd/system')
-    if legacy:
-        run('systemctl','enable','--now',APP.name+'.timer')
+    update_sender(bundle['kind'],base64.b64decode(bundle['code']),bundle)
+
+def update_sender(kind,source,bundle=None):
+    """Refresh preserves the receiver. Only an explicit install provisions a new key."""
+    old=CONF.with_name('rackward-metrics')
+    old_app=APP.with_name('rackward-metrics')
+    legacy_files=[old_app,UNITS/'rackward-metrics.service',UNITS/'rackward-metrics.timer']
+    new_files=[APP,UNITS/'socward-metrics.service',UNITS/'socward-metrics.timer']
+    legacy=old.exists() or any(p.exists() for p in legacy_files)
+    current=old if legacy else CONF
+    if legacy and (CONF.exists() or any(p.exists() for p in new_files)):
+        raise RuntimeError('Both sensor layouts exist. Review the two configurations before migrating.')
+    if legacy or bundle is None or (current/'target').exists():
+        if (current/'target').read_text().splitlines()[0]!=kind:
+            raise RuntimeError('Wrong sensor type')
+    if bundle is None:
+        if not (old_app if legacy else APP).is_file() or len((current/'key').read_bytes())!=32:
+            raise RuntimeError('Missing sensor or key')
+        if kind=='index' and not (current/'index.json').is_file():
+            raise RuntimeError('Missing index settings')
+    if not legacy:
+        if bundle is not None:
+            write_sender(source,bundle)
+        else:
+            previous=APP.read_bytes()
+            save(APP.with_suffix('.previous'),previous,0o700)
+            save(APP,source,0o755)
+            try:
+                run('systemctl','start',APP.name+'.service')
+            except Exception:
+                save(APP,previous,0o755)
+                raise
         return
+
+    if any(p.is_symlink() or not p.is_file() for p in legacy_files) or old.is_symlink():
+        raise RuntimeError('Expected standard rackward-metrics files')
+    import shutil
+    timer='rackward-metrics.timer'
+    enabled=subprocess.run(['systemctl','is-enabled','--quiet',timer]).returncode==0
+    active=subprocess.run(['systemctl','is-active','--quiet',timer]).returncode==0
+    archived=[]
+    created=False
+    try:
+        run('systemctl','disable','--now',timer)
+        run('systemctl','stop','rackward-metrics.service')
+        CONF.mkdir(mode=0o700)
+        created=True
+        shutil.copytree(old,CONF,dirs_exist_ok=True,symlinks=True)
+        CONF.chmod(0o700)
+        archive=CONF/'previous-install'
+        archive.mkdir(mode=0o700)
+        for path in legacy_files:
+            backup=archive/path.name
+            shutil.move(path,backup)
+            archived.append((path,backup))
+        write_sender(source,bundle)
+        if bundle is None:
+            run('systemctl','start','socward-metrics.service')
+        run('systemctl','is-active','--quiet','socward-metrics.timer')
+        old.rename(archive/'config')
+    except BaseException:
+        if created:
+            subprocess.run(['systemctl','disable','--now','socward-metrics.timer'])
+            subprocess.run(['systemctl','stop','socward-metrics.service'])
+            for path in new_files:
+                path.unlink(missing_ok=True)
+            for path,backup in archived:
+                shutil.move(backup,path)
+            shutil.rmtree(CONF)
+        run('systemctl','daemon-reload')
+        if enabled:
+            run('systemctl','enable',timer)
+        if active:
+            run('systemctl','start',timer)
+        raise
+
+def write_sender(source,bundle):
+    CONF.mkdir(mode=0o700,exist_ok=True)
+    save(APP,source,0o755)
+    if bundle is not None:
+        save(CONF/'key',base64.b64decode(bundle['key']))
+        save(CONF/'target',(bundle['kind']+'\n'+bundle['url']).encode())
+    base=UNITS
     save(base/'socward-metrics.service',b"""[Unit]
 Description=Publish encrypted local SOC totals
 After=network-online.target
@@ -478,7 +550,7 @@ run('systemctl','is-active','--quiet',APP.name+'.timer')
 print(APP)
 """)
         installed=guest(vm,None,installer)
-        if installed not in ('/usr/local/sbin/socward-metrics','/usr/local/sbin/rackward-metrics'):
+        if installed!='/usr/local/sbin/socward-metrics':
             raise SystemExit('Cannot verify the sender path on VM '+vm+'. Check its timer before retrying.')
         with tempfile.NamedTemporaryFile(dir='/root') as f:
             f.write(key)
@@ -503,31 +575,13 @@ if __name__=='__main__':
     if len(sys.argv)<2 or commands.get(sys.argv[1])!=len(sys.argv)-2:
         raise SystemExit('Unknown command or wrong argument count. Check your installer version.\n'+usage)
     if sys.argv[1]=='refresh-host':
-        if not APP.is_file() or (CONF/'target').read_text().splitlines()[0]!='pve':
-            raise SystemExit('Expected an installed Proxmox sensor')
-        save(APP.with_suffix('.previous'),APP.read_bytes(),0o700)
-        save(APP,Path(__file__).read_bytes(),0o755)
-        try:
-            run('systemctl','start',APP.name+'.service')
-        except Exception:
-            save(APP,APP.with_suffix('.previous').read_bytes(),0o755)
-            raise
+        update_sender('pve',Path(__file__).read_bytes())
         print('Host sensor updated')
     elif sys.argv[1] in ('refresh-ids','refresh-index'):
-        # Replace only the installed sensor code. Preserve its key and receiver.
         vm=sys.argv[2]
-        check_code="expected="+repr(sys.argv[1][8:])+"\n"+"""from pathlib import Path
-if (CONF/'target').read_text().splitlines()[0]!=expected: raise RuntimeError('Wrong sensor type')
-if not APP.is_file(): raise RuntimeError('Missing sensor')
+        check_code="expected="+repr(sys.argv[1][8:])+"\n"+"""
 if expected=='ids' and not Path('/var/log/suricata').is_dir(): raise RuntimeError('Missing IDS logs')
-if expected=='index' and not (CONF/'index.json').is_file(): raise RuntimeError('Missing index settings')
-save(APP.with_suffix('.previous'),APP.read_bytes(),0o700)
-save(APP,source,0o755)
-try:
-    run('systemctl','start',APP.name+'.service')
-except Exception:
-    save(APP,APP.with_suffix('.previous').read_bytes(),0o755)
-    raise
+update_sender(expected,source)
 """
         source=Path(__file__).read_bytes()
         code=guest_program(source,b"source="+repr(source).encode()+b"\n"+check_code.encode())
