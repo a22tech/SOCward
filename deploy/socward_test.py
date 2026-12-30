@@ -95,6 +95,8 @@ class TestTelemetry(unittest.TestCase):
                     calls=[]
                     def run(*args,**kw):
                         calls.append(args)
+                        if args[1]=='show':
+                            return b'socward-metrics'
                         if mode=='failure' and args[1:]==('start','socward-metrics.service'):
                             raise RuntimeError('delivery failed')
                     with patch.dict(update.__globals__,CONF=new,APP=app,UNITS=units,run=run), patch.object(subprocess,'run') as proc:

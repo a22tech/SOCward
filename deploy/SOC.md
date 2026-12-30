@@ -2,6 +2,12 @@
 
 Start with the [installation steps](../LAB.md#helpers-and-sensors) for prerequisites and commands. See [sensor diagnostics](../LAB.md#check-sensor-delivery) for missing samples or HTTP errors.
 
+## Manage an existing sender
+
+Open **Integrations → Your sources → Sensors and data collection**. Look for the last sample time and connection. Click **Update sender** to keep an existing key. Wazuh manager is a separate API reader managed inside the container. A missing sample does not prove that the sender is new. Check the timer before provisioning a replacement.
+
+For an [HTTP to HTTPS migration](../LAB.md#local-https), keep the old port open until the next two sender cycles have completed. A v3.3 refresh of an existing protected unit with no StateDirectory installs a small systemd drop-in for certificate storage. It leaves local overrides in place. If you have configured a different StateDirectory, inspect the unit before adapting it. Verify the newest journal line ends in `sample delivered https`.
+
 ## Proxmox host measurements
 
 The host sender reads active thin-pool counters with `dmsetup status --target thin-pool`. Device-mapper names can differ from LVM names. It lists local container IDs from filenames in `/etc/pve/local/lxc` and queries the Proxmox snapshot API for each guest. Keep `ProtectSystem=strict` enabled.
