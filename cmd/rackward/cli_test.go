@@ -98,7 +98,7 @@ func TestCatalogInfo(t *testing.T) {
 func TestCheckConfig(t *testing.T) {
 	dir := t.TempDir()
 	cfg := filepath.Join(dir, "config.yaml")
-	if err := os.WriteFile(cfg, []byte("server: { listen: \"127.0.0.1:9000\" }\nstorage: { path: /var/lib/rackward/rackward.db }\n"), 0o600); err != nil {
+	if err := os.WriteFile(cfg, []byte("server: { listen: \"127.0.0.1:9000\" }\nstorage: { path: /var/lib/socward/socward.db }\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("RACKWARD_SERVER_ADMIN_PASSWORD_HASH", "")
@@ -146,10 +146,10 @@ func TestChecksOffCLI(t *testing.T) {
 	errb.Reset()
 	if code := run(context.Background(), []string{"checks", "-config", cfg}, &out, &errb); code != 1 ||
 		!strings.Contains(errb.String(), "service checks are off in the config") {
-		t.Errorf("rackward checks with checks off: exit %d, %s", code, errb.String())
+		t.Errorf("socward checks with checks off: exit %d, %s", code, errb.String())
 	}
 	if _, err := os.Stat(filepath.Join(dir, "r.db")); err == nil {
-		t.Error("rackward checks opened the database with checks off")
+		t.Error("socward checks opened the database with checks off")
 	}
 }
 
@@ -204,7 +204,7 @@ func (w *untilWriter) String() string {
 // database, without changing it, and what it would call.
 func TestCheckConfigInternetWidgets(t *testing.T) {
 	dir := t.TempDir()
-	db := filepath.Join(dir, "rackward.db")
+	db := filepath.Join(dir, "socward.db")
 	cfg := filepath.Join(dir, "config.yaml")
 	if err := os.WriteFile(cfg, []byte("server: { listen: \"127.0.0.1:9000\" }\nstorage: { path: "+db+" }\n"), 0o600); err != nil {
 		t.Fatal(err)

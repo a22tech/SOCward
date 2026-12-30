@@ -20,12 +20,13 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/Bestbow35/rackward/internal/config"
 	"github.com/Bestbow35/rackward/internal/store"
 )
 
-// defaultBinary is where install.sh puts Rackward (and keeps the previous
+// defaultBinary is where install.sh puts SOCward (and keeps the previous
 // one as .prev).
-const defaultBinary = "/usr/local/bin/rackward"
+const defaultBinary = "/usr/local/bin/socward"
 
 // rollback puts the previous binary back (install.sh keeps it as
 // <binary>.prev on every upgrade) and, when the upgrade migrated the
@@ -34,15 +35,15 @@ const defaultBinary = "/usr/local/bin/rackward"
 func rollback(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("rollback", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	binary := fs.String("binary", "", "the installed binary (default "+defaultBinary+", else this one)")
 	yes := fs.Bool("yes", false, "don't ask")
-	noService := fs.Bool("no-service", false, "don't stop and start the rackward service (install.sh does it)")
+	noService := fs.Bool("no-service", false, "don't stop and start the socward service (install.sh does it)")
 	fs.Usage = func() {
-		fmt.Fprint(stderr, `Usage: rackward rollback [flags]
+		fmt.Fprint(stderr, `Usage: socward rollback [flags]
 
-Puts back the Rackward version that ran before the last upgrade, and the database
-as it was before that upgrade migrated it. Run it as root on the Rackward host.
+Puts back the SOCward version that ran before the last upgrade, and the database
+as it was before that upgrade migrated it. Run it as root on the SOCward host.
 
 Flags:
 `)
@@ -53,7 +54,7 @@ Flags:
 	}
 	db, err := rollbackDB(*configPath)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward rollback: %v\n", err)
+		fmt.Fprintf(stderr, "socward rollback: %v\n", err)
 		return 1
 	}
 	bin := *binary
@@ -67,12 +68,12 @@ Flags:
 	}
 	prev := bin + ".prev"
 	if _, err := os.Stat(prev); err != nil {
-		fmt.Fprintf(stderr, "rackward rollback: no previous version kept at %s (install.sh keeps one on every upgrade)\n", prev)
+		fmt.Fprintf(stderr, "socward rollback: no previous version kept at %s (install.sh keeps one on every upgrade)\n", prev)
 		return 1
 	}
 	info, err := onDatabase(ctx, db, false)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward rollback: %v\n", err)
+		fmt.Fprintf(stderr, "socward rollback: %v\n", err)
 		return 1
 	}
 	knows, known := schemaKnownBy(ctx, prev)
@@ -94,27 +95,27 @@ Flags:
 	service := !*noService && haveUnit()
 	if service {
 		if err := systemctl(ctx, "stop"); err != nil {
-			fmt.Fprintf(stderr, "rackward rollback: %v\n", err)
+			fmt.Fprintf(stderr, "socward rollback: %v\n", err)
 			return 1
 		}
 	}
 	if restoreDB {
 		if _, err := onDatabase(ctx, db, true); err != nil {
-			fmt.Fprintf(stderr, "rackward rollback: %v\n", err)
+			fmt.Fprintf(stderr, "socward rollback: %v\n", err)
 			return 1
 		}
 	}
 	if err := swap(bin, prev); err != nil {
-		fmt.Fprintf(stderr, "rackward rollback: %v\n", err)
+		fmt.Fprintf(stderr, "socward rollback: %v\n", err)
 		return 1
 	}
 	fmt.Fprintf(stdout, "Rolled back. The version that didn't work is kept as %s.\n", bin+".failed")
 	if service {
 		if err := systemctl(ctx, "start"); err != nil {
-			fmt.Fprintf(stderr, "rackward rollback: %v\n", err)
+			fmt.Fprintf(stderr, "socward rollback: %v\n", err)
 			return 1
 		}
-		fmt.Fprintln(stdout, "Started rackward.")
+		fmt.Fprintln(stdout, "Started socward.")
 	}
 	return 0
 }
@@ -149,7 +150,7 @@ func needsCopy(in dbInfo, knows int64, known bool) bool {
 
 var reSchema = regexp.MustCompile(`database schema (\d+)`)
 
-// schemaKnownBy asks a Rackward binary for the newest schema it knows.
+// schemaKnownBy asks a SOCward binary for the newest schema it knows.
 func schemaKnownBy(ctx context.Context, bin string) (int64, bool) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -218,7 +219,7 @@ const rollbackDBCommand = "rollback-database"
 func rollbackDatabase(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	restore := len(args) > 0 && slices.Equal(args[1:], []string{"restore"})
 	if len(args) != 1 && !restore {
-		fmt.Fprintln(stderr, "rackward "+rollbackDBCommand+" is a part of rackward rollback")
+		fmt.Fprintln(stderr, "socward "+rollbackDBCommand+" is a part of socward rollback")
 		return 2
 	}
 	in, err := databaseStep(ctx, args[0], restore)
@@ -250,8 +251,8 @@ func databaseStep(ctx context.Context, db string, restore bool) (dbInfo, error) 
 
 // Where install.sh puts the config, and the folder the service runs in.
 var (
-	installedConfig = "/etc/rackward/config.yaml"
-	installedData   = "/var/lib/rackward"
+	installedConfig = "/etc/socward/config.yaml"
+	installedData   = "/var/lib/socward"
 )
 
 // rollbackDB reads where the database is from the config, and nothing else:
@@ -282,7 +283,7 @@ func rollbackDB(path string) (string, error) {
 	}
 	db := os.ExpandEnv(c.Storage.Path)
 	if db == "" {
-		db = "./data/rackward.db"
+		db = config.LocalDatabase()
 	}
 	if installed && !filepath.IsAbs(db) {
 		db = filepath.Join(installedData, db)
@@ -312,20 +313,20 @@ func confirm(in io.Reader, out io.Writer, q string) bool {
 	return strings.EqualFold(strings.TrimSpace(line), "y") || strings.EqualFold(strings.TrimSpace(line), "yes")
 }
 
-// haveUnit reports whether the rackward systemd unit is installed.
+// haveUnit reports whether the socward systemd unit is installed.
 func haveUnit() bool {
 	if _, err := exec.LookPath("systemctl"); err != nil {
 		return false
 	}
-	_, err := os.Stat("/etc/systemd/system/rackward.service")
+	_, err := os.Stat("/etc/systemd/system/socward.service")
 	return err == nil
 }
 
 func systemctl(ctx context.Context, verb string) error {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	if out, err := exec.CommandContext(ctx, "systemctl", verb, "rackward.service").CombinedOutput(); err != nil { //nolint:gosec // fixed arguments
-		return fmt.Errorf("systemctl %s rackward: %w: %s", verb, err, strings.TrimSpace(string(out)))
+	if out, err := exec.CommandContext(ctx, "systemctl", verb, "socward.service").CombinedOutput(); err != nil { //nolint:gosec // fixed arguments
+		return fmt.Errorf("systemctl %s socward: %w: %s", verb, err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }

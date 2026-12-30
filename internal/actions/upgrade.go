@@ -25,9 +25,9 @@ type UpgradeFiles struct {
 
 // DefaultUpgradeFiles are where install.sh's helper looks.
 var DefaultUpgradeFiles = UpgradeFiles{
-	Unit:    "/etc/systemd/system/rackward-upgrade.path",
-	Request: "/var/lib/rackward/upgrade.request",
-	Result:  "/var/lib/rackward/upgrade.result",
+	Unit:    "/etc/systemd/system/socward-upgrade.path",
+	Request: "/var/lib/socward/upgrade.request",
+	Result:  "/var/lib/socward/upgrade.result",
 }
 
 // releaseTag is what may be asked for; the helper checks the same.

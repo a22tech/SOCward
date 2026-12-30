@@ -57,7 +57,7 @@ actions:
       allow: [service_restart]
       address: 10.0.0.6
       user: rackward
-      key_file: /etc/rackward/ssh/actions
+      key_file: /etc/socward/ssh/actions
       host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
       units: [nginx.service, "wg-quick@wg0"]
   upgrade: true

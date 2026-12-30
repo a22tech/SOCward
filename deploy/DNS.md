@@ -104,11 +104,11 @@ pin=input("Verified SHA256 fingerprint: ").replace(":","").strip().lower()
 pw=getpass.getpass("DNS-only password: ")
 if not re.fullmatch("[a-f0-9]{64}",pin) or not pw:
     raise SystemExit("Check fingerprint and password")
-fd=os.open("/etc/rackward/dns-action.json",os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+fd=os.open("/etc/socward/dns-action.json",os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
 with os.fdopen(fd,"w") as f:
     json.dump(dict(Router=router,User="socward-dns",Password=pw,Pin=pin),f)
     f.flush()
-    os.fchown(fd,0,grp.getgrnam("rackward").gr_gid)
+    os.fchown(fd,0,grp.getgrnam("socward").gr_gid)
     os.fchmod(fd,0o640)
 PY
 ~~~

@@ -57,25 +57,25 @@ func hashPassword(args []string, stdin *os.File, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if *cost < bcrypt.DefaultCost || *cost > 14 {
-		fmt.Fprintln(stderr, "rackward hash-password: -cost must be 10–14")
+		fmt.Fprintln(stderr, "socward hash-password: -cost must be 10–14")
 		return 2
 	}
 	pw, err := readPassword(stdin, stderr)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward hash-password: %v\n", err)
+		fmt.Fprintf(stderr, "socward hash-password: %v\n", err)
 		return 1
 	}
 	if len(pw) < minPasswordLen {
-		fmt.Fprintf(stderr, "rackward hash-password: use at least %d characters\n", minPasswordLen)
+		fmt.Fprintf(stderr, "socward hash-password: use at least %d characters\n", minPasswordLen)
 		return 1
 	}
 	if len(pw) > 72 {
-		fmt.Fprintln(stderr, "rackward hash-password: at most 72 bytes (a bcrypt limit)")
+		fmt.Fprintln(stderr, "socward hash-password: at most 72 bytes (a bcrypt limit)")
 		return 1
 	}
 	h, err := bcrypt.GenerateFromPassword(pw, *cost)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward hash-password: %v\n", err)
+		fmt.Fprintf(stderr, "socward hash-password: %v\n", err)
 		return 1
 	}
 	fmt.Fprintln(stdout, string(h))
@@ -117,7 +117,7 @@ func readPassword(stdin *os.File, stderr io.Writer) ([]byte, error) {
 func resetLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("reset-login", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -127,26 +127,26 @@ func resetLogin(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	}
 	st, err := store.Open(ctx, cfg.Storage.Path, log)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward reset-login: %v\n", err)
+		fmt.Fprintf(stderr, "socward reset-login: %v\n", err)
 		return 1
 	}
 	defer func() { _ = st.Close() }()
 	fromConfig := cfg.Server.AdminPasswordHash != ""
 	switch err := st.DeleteAccount(ctx); {
 	case errors.Is(err, store.ErrNotFound) && fromConfig:
-		fmt.Fprintln(stderr, "rackward reset-login: the password is set in the config (server.admin_password_hash /"+
-			" RACKWARD_SERVER_ADMIN_PASSWORD_HASH): change it there (rackward hash-password makes a new one)")
+		fmt.Fprintln(stderr, "socward reset-login: the password is set in the config (server.admin_password_hash /"+
+			" RACKWARD_SERVER_ADMIN_PASSWORD_HASH): change it there (socward hash-password makes a new one)")
 		return 1
 	case errors.Is(err, store.ErrNotFound):
 		fmt.Fprintln(stdout, "No admin account to reset: the next visit to the web page creates one.")
 	case err != nil:
-		fmt.Fprintf(stderr, "rackward reset-login: %v\n", err)
+		fmt.Fprintf(stderr, "socward reset-login: %v\n", err)
 		return 1
 	case fromConfig:
-		fmt.Fprintln(stdout, "The password set in the app was removed. Restart Rackward (systemctl restart rackward): "+
+		fmt.Fprintln(stdout, "The password set in the app was removed. Restart SOCward (systemctl restart rackward): "+
 			"the password in the config applies again.")
 	default:
-		fmt.Fprintln(stdout, "Admin account removed. Restart Rackward (systemctl restart rackward), then open the web page to create a new one.")
+		fmt.Fprintln(stdout, "Admin account removed. Restart SOCward (systemctl restart rackward), then open the web page to create a new one.")
 	}
 	return 0
 }

@@ -8,25 +8,25 @@
 
 server:
   listen: ":8080"
-  base_url: "http://rackward.lab.example:8080"   # used in alert links and label QR codes (M24)
+  base_url: "http://socward.lab.example:8080"   # used in alert links and label QR codes (M24)
   # Login (decisions 0001 D3, 0009). The map shows your whole network, so a login is on by default.
   #   password — built-in login with one admin password (default). `serve` refuses to start without a hash.
   #   proxy    — a reverse proxy (Authelia, authentik, oauth2-proxy…) logs you in and sends proxy_header;
   #              SOCward trusts that header only on requests from trusted_proxies.
   #   none     — no login (logged as a warning). Only behind something else that protects it.
   auth: password
-  # bcrypt hash, made with:  rackward hash-password   (or set RACKWARD_SERVER_ADMIN_PASSWORD_HASH;
+  # bcrypt hash, made with:  socward hash-password   (or set RACKWARD_SERVER_ADMIN_PASSWORD_HASH;
   # in a shell env file, single-quote it — the hash contains '$')
   admin_password_hash: ${RACKWARD_ADMIN_PASSWORD_HASH}
   session_ttl: 168h        # a login lasts this long, across restarts and updates
   # proxy_header: Remote-User            # auth: proxy only
   # trusted_proxies: ["127.0.0.1", "::1"] # your reverse proxy (IPs/CIDRs): proxy_header and the client's address
   #                                        # (X-Forwarded-For, for the log and the sign-in limit) count only from it
-  # allowed_hosts: [rackward.example.com]  # more names SOCward is opened under. Only needed with auth: none, or to create
+  # allowed_hosts: [socward.example.com]  # more names SOCward is opened under. Only needed with auth: none, or to create
   #                                        # the account under such a name; IPs, local names and base_url's always work
 
 storage:
-  path: "./data/rackward.db"
+  path: "./data/socward.db"
 
 log:
   level: info          # debug | info | warn | error
@@ -77,7 +77,7 @@ collectors:
       url: "https://10.0.0.1"
       flavor: unifi-os        # unifi-os (/proxy/network prefix) | controller (:8443)
       site: default
-      username: rackward
+      username: socward
       password: ${RACKWARD_UNIFI_PASSWORD}
       # api_key: ${RACKWARD_UNIFI_API_KEY}   # alternative, see dependencies.md
       insecure: true          # self-signed cert; logged as a warning
@@ -86,10 +86,10 @@ collectors:
     - name: sw-core-01
       enabled: true
       url: "https://10.0.0.2"
-      username: rackward
+      username: socward
       password: ${RACKWARD_MIKROTIK_PASSWORD}
       insecure: true
-      # ca_file: /etc/rackward/mikrotik-ca.pem   # preferred over insecure
+      # ca_file: /etc/socward/mikrotik-ca.pem   # preferred over insecure
 
   # MikroTik switch running SwitchOS (instead of RouterOS). No API and no HTTPS:
   # SOCward reads the web UI's data files over HTTP with digest auth. No LLDP, so
@@ -106,7 +106,7 @@ collectors:
     - name: pve-cluster
       enabled: true
       url: "https://10.0.0.10:8006"
-      token_id: "rackward@pve!rackward"
+      token_id: "socward@pve!socward"
       token_secret: ${RACKWARD_PROXMOX_TOKEN_SECRET}
       insecure: true
 
@@ -125,7 +125,7 @@ collectors:
     - name: openwrt
       enabled: false
       url: "http://10.0.0.1"          # https:// with luci-ssl (+ insecure: true)
-      username: rackward
+      username: socward
       password: ${RACKWARD_OPENWRT_PASSWORD}
 
   # OPNsense 24.1+: the key + secret of a user with only the pages SOCward reads (setup guide §5b). GET only.
@@ -156,7 +156,7 @@ collectors:
     - name: adguard
       enabled: false
       url: "http://10.0.0.6:3000"
-      username: rackward
+      username: socward
       password: ${RACKWARD_ADGUARD_PASSWORD}
   technitium:
     - name: technitium
@@ -167,7 +167,7 @@ collectors:
     - name: kea
       enabled: false
       url: "http://10.0.0.8:8000"             # the Control Agent; config-get + lease4-get-all only
-      # username: rackward                    # only if the agent has basic auth on
+      # username: socward                    # only if the agent has basic auth on
       # password: ${RACKWARD_KEA_PASSWORD}
 
   # Unraid 7.2+ (or the Unraid Connect plugin): an API key with the Viewer role (setup guide §6a).
@@ -183,7 +183,7 @@ collectors:
     - name: nas-02
       enabled: false
       url: "https://10.0.0.22:5001"
-      username: rackward
+      username: socward
       password: ${RACKWARD_SYNOLOGY_PASSWORD}
       insecure: true
 
@@ -192,7 +192,7 @@ collectors:
     - name: nas-03
       enabled: false
       url: "https://10.0.0.23"
-      username: rackward
+      username: socward
       password: ${RACKWARD_UNIFI_DRIVE_PASSWORD}
       insecure: true
 
@@ -221,7 +221,7 @@ collectors:
       version: v3             # v1 | v2c | v3   (SwitchOS: v1 / v2c)
       # community: ${RACKWARD_SNMP_COMMUNITY}         # v1 / v2c
       # vlan_contexts: "10,20,30"  # optional Cisco SNMPv3 vlan-N contexts
-      username: rackward
+      username: socward
       auth_protocol: SHA256
       auth_password: ${RACKWARD_SNMP_AUTH}            # v3 passwords: at least 8 characters
       priv_protocol: AES
@@ -233,7 +233,7 @@ collectors:
     - name: pbs-01
       enabled: false
       url: "https://10.0.0.12:8007"
-      token_id: "rackward@pbs!rackward"     # Audit role on /, for the user and the token
+      token_id: "socward@pbs!socward"     # Audit role on /, for the user and the token
       token_secret: ${RACKWARD_PBS_TOKEN_SECRET}
       insecure: true                        # PBS's default self-signed certificate
   backup_status:
@@ -260,7 +260,7 @@ collectors:
     - name: idrac-nas
       enabled: false
       url: "https://10.0.0.21"       # iDRAC, iLO, XClarity, Supermicro, ASRock Rack…
-      username: rackward             # a Read Only (iDRAC) / Login-only (iLO) account
+      username: socward             # a Read Only (iDRAC) / Login-only (iLO) account
       password: ${RACKWARD_REDFISH_PASSWORD}
       insecure: true                 # the controller's self-signed certificate
 
@@ -270,14 +270,14 @@ collectors:
     - name: caddy-01
       enabled: false
       url: "http://10.0.0.30:2020"   # the read-only window (GET /config only), not the admin API itself
-      username: rackward
+      username: socward
       password: ${RACKWARD_CADDY_PASSWORD}
       # tls_port: 443
   npm:
     - name: npm-01
       enabled: false
       url: "http://10.0.0.31:81"     # the admin port
-      email: rackward@example.com    # a user with Proxy Hosts + Certificates: View Only
+      email: socward@example.com    # a user with Proxy Hosts + Certificates: View Only
       password: ${RACKWARD_NPM_PASSWORD}
   traefik:
     - name: traefik-01
@@ -295,7 +295,7 @@ faceplates:
   online: false            # true = fetch models missing from the embedded catalog from GitHub,
                            # and unknown UniFi codes from ui.com (only vendor/model names are
                            # sent; results cached a day). Off by default (decision 0003/0010).
-  # catalog_ref: master    # git ref used for online fetches / `rackward catalog update`
+  # catalog_ref: master    # git ref used for online fetches / `socward catalog update`
   # dir: ./data/faceplates # local hint files (<vendor>/<model>.yaml) that override the built-in
                            # ones; default: <data dir>/faceplates if it exists. Restart to reload.
 
@@ -309,7 +309,7 @@ updates:
                            # and known CVEs (NVD). Sends product / image names and image tags,
                            # never the versions you run.
   # cves: true             # with online: the NVD lookups too
-  # rackward_releases: false # Legacy upstream checks. Use Settings for SOCward builds.
+  # socward_releases: false # Legacy upstream checks. Use Settings for SOCward builds.
   # interval: 24h          # between two lookups of one thing (at least 6h)
   # github_token: ${RACKWARD_UPDATES_GITHUB_TOKEN}  # optional: GitHub allows 60 lookups/hour without
   # nvd_api_key: ${RACKWARD_UPDATES_NVD_API_KEY}    # optional: faster CVE lookups (free at nvd.nist.gov)
@@ -392,20 +392,20 @@ media:
 #     broadcast: []          # more IPv4 broadcast addresses to send to
 #   proxmox:
 #     pve: { allow: [guest_power], url: "https://10.0.0.10:8006",
-#            token_id: "rackward-actions@pve!power", token_secret: "${RACKWARD_ACTION_PVE_TOKEN_SECRET}" }
+#            token_id: "socward-actions@pve!power", token_secret: "${RACKWARD_ACTION_PVE_TOKEN_SECRET}" }
 #   docker:                  # a second socket proxy that allows restarts
 #     docker-01: { allow: [container_restart], url: "tcp://10.0.0.30:2376" }
 #   portainer:
 #     portainer: { allow: [container_restart], url: "https://10.0.0.31:9443", api_key: "${RACKWARD_ACTION_PORTAINER_KEY}" }
 #   unifi:
 #     unifi: { allow: [ap_reboot, port_cycle], url: "https://10.0.0.1", insecure: true,
-#              username: rackward-actions, password: "${RACKWARD_ACTION_UNIFI_PASSWORD}" }
+#              username: socward-actions, password: "${RACKWARD_ACTION_UNIFI_PASSWORD}" }
 #   qbittorrent:             # named after the media app
 #     qbittorrent: { allow: [download_pause], url: "http://10.0.0.40:8080",
 #                    username: admin, password: "${RACKWARD_ACTION_QBIT_PASSWORD}" }
 #   ssh:                     # systemd units that may be restarted
-#     web: { allow: [service_restart], address: "10.0.0.50", user: rackward-actions,
-#            key_file: /etc/rackward/ssh/actions, host_key: "ssh-ed25519 AAAA…", units: [nginx.service] }
+#     web: { allow: [service_restart], address: "10.0.0.50", user: socward-actions,
+#            key_file: /etc/socward/ssh/actions, host_key: "ssh-ed25519 AAAA…", units: [nginx.service] }
 #   upgrade: false           # needs install.sh --allow-upgrades
 
 # --- Alerting (M6) — see docs/decisions/0013, 0015 ------------------------------
@@ -415,7 +415,7 @@ media:
 alerts:
   # name → shoutrrr URL (https://shoutrrr.nickfedor.com — ntfy, Telegram, Discord, Slack, Gotify,
   # email, a generic webhook…). URLs carry tokens: keep them in env vars. The UI only ever shows
-  # the name and the service. Test one with:  rackward alerts test ntfy   (or the Alerts page)
+  # the name and the service. Test one with:  socward alerts test ntfy   (or the Alerts page)
   targets:
     ntfy: ${RACKWARD_NOTIFY_NTFY}          # e.g. ntfy://ntfy.sh/your-topic
     # telegram: ${RACKWARD_NOTIFY_TELEGRAM} # telegram://<token>@telegram?chats=<chat id>

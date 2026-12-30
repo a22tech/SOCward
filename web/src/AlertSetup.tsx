@@ -43,12 +43,12 @@ export const TARGET_SERVICES: TargetService[] = [
     blurb: "Free push notifications to your phone. The easiest start.",
     steps: [
       "Install the ntfy app (Android, iOS) or open ntfy.sh in a browser.",
-      "Subscribe to a topic: pick a long name nobody would guess, e.g. rackward-7f3k9q2m. On ntfy.sh anyone who knows the name can read it.",
+      "Subscribe to a topic: pick a long name nobody would guess, e.g. socward-7f3k9q2m. On ntfy.sh anyone who knows the name can read it.",
       "Type the same topic here. Self-hosting ntfy? Put your server's address instead of ntfy.sh.",
     ],
     fields: [
       { name: "server", label: "Server", default: "ntfy.sh", help: "ntfy.sh, or your own: https://ntfy.example.com (http:// works too)" },
-      { name: "topic", label: "Topic", placeholder: "rackward-7f3k9q2m" },
+      { name: "topic", label: "Topic", placeholder: "socward-7f3k9q2m" },
       { name: "token", label: "Access token", secret: true, optional: true, help: "Only for a protected topic on your own server (tk_…)." },
     ],
     url: (v) => {

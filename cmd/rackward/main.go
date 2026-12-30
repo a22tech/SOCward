@@ -1,4 +1,4 @@
-// Command rackward discovers a homelab and charts its physical topology.
+// Command socward discovers a homelab and charts its physical topology.
 package main
 
 import (
@@ -45,7 +45,7 @@ var (
 	date    = "unknown"
 )
 
-const usage = `Usage: rackward <command> [flags]
+const usage = `Usage: socward <command> [flags]
 
 Commands:
   serve     Run the server (web UI + API); 'serve --demo' runs a built-in fake lab
@@ -66,7 +66,7 @@ Commands:
   version   Print version information
   licenses  Print SOCward's license and those of the software built into it
 
-Run 'rackward <command> -h' for command flags.
+Run 'socward <command> -h' for command flags.
 `
 
 func main() {
@@ -127,7 +127,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stdout, usage)
 		return 0
 	default:
-		fmt.Fprintf(stderr, "rackward: unknown command %q\n\n%s", args[0], usage)
+		fmt.Fprintf(stderr, "socward: unknown command %q\n\n%s", args[0], usage)
 		return 2
 	}
 }
@@ -135,7 +135,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 func serve(ctx context.Context, args []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "path to config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "path to config file (env SOCWARD_CONFIG)")
 	demoMode := fs.Bool("demo", false, "run a built-in fake lab: no config, no login, nothing on your network is contacted")
 	listen := fs.String("listen", "", "listen address (overrides server.listen; demo default 127.0.0.1:8080)")
 	dataDir := fs.String("data", "", "demo only: keep the demo database in this directory (default: a temporary one, removed on exit)")
@@ -146,13 +146,13 @@ func serve(ctx context.Context, args []string, stderr io.Writer) int {
 		return serveDemo(ctx, *listen, *dataDir, stderr)
 	}
 	if *dataDir != "" {
-		fmt.Fprintln(stderr, "rackward serve: -data is for -demo; set storage.path in the config")
+		fmt.Fprintln(stderr, "socward serve: -data is for -demo; set storage.path in the config")
 		return 2
 	}
 
 	res, err := config.Load(*configPath)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward: %s: %v\n", *configPath, err)
+		fmt.Fprintf(stderr, "socward: %s: %v\n", *configPath, err)
 		return 1
 	}
 	cfg := res.Config
@@ -178,18 +178,18 @@ func serveDemo(ctx context.Context, listen, dataDir string, stderr io.Writer) in
 	if dir == "" {
 		tmp, err := os.MkdirTemp("", "rackward-demo-")
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward demo: %v\n", err)
+			fmt.Fprintf(stderr, "socward demo: %v\n", err)
 			return 1
 		}
 		defer func() { _ = os.RemoveAll(tmp) }()
 		dir = tmp
 	} else if err := os.MkdirAll(dir, 0o750); err != nil {
-		fmt.Fprintf(stderr, "rackward demo: %v\n", err)
+		fmt.Fprintf(stderr, "socward demo: %v\n", err)
 		return 1
 	}
 	cfg, err := demo.Config(dir)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward demo: %v\n", err)
+		fmt.Fprintf(stderr, "socward demo: %v\n", err)
 		return 1
 	}
 	if listen != "" {
@@ -209,7 +209,7 @@ func serveDemo(ctx context.Context, listen, dataDir string, stderr io.Writer) in
 // collectors, service checks and discovery come from the fake lab instead of
 // the network, and sources can't be added in the UI.
 func runServer(ctx context.Context, cfg *config.Config, lab *demo.Lab, log *slog.Logger) error {
-	log.Info("starting rackward", "version", version, "commit", commit, "demo", lab != nil)
+	log.Info("starting socward", "version", version, "commit", commit, "demo", lab != nil)
 
 	// The port first: when another program has it, nothing has been started or
 	// migrated yet (decision 0131). Requests wait until the server is ready.
@@ -440,7 +440,7 @@ func runServer(ctx context.Context, cfg *config.Config, lab *demo.Lab, log *slog
 		feedLoop := &feeds.Loop{Store: st, Settings: upSettings, CVEs: cfg.Updates.CVEsOn(), Every: cfg.Updates.Interval, Log: log,
 			Fetch: &feeds.Fetcher{GitHubToken: cfg.Updates.GitHubToken, NVDKey: cfg.Updates.NVDAPIKey}, Changed: func() { broker.PublishUpdates(); news.Look(ctx) }}
 		upSet.Loop = feedLoop
-		// A newer Rackward also goes to the alert targets (decision 0047).
+		// A newer SOCward also goes to the alert targets (decision 0047).
 		feedLoop.Version = version
 		feedLoop.Announce = func(ctx context.Context, r updates.Release) (int, int) {
 			title, body := alert.ReleaseMessage(version, r.Version, r.URL, cfg.Server.BaseURL)

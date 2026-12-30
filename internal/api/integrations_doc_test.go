@@ -108,7 +108,7 @@ func TestHomeAssistantSnippet(t *testing.T) {
 	if m == nil {
 		t.Fatal("homeAssistantSnippet not found in web/src/ApiTokens.tsx")
 	}
-	page := strings.ReplaceAll(m[1], "${origin}", "http://rackward:8080")
+	page := strings.ReplaceAll(m[1], "${origin}", "http://socward:8080")
 	if strings.TrimSpace(page) != strings.TrimSpace(block) {
 		t.Errorf("the page's Home Assistant snippet and docs/integrations.md differ:\n--- page\n%s\n--- docs\n%s", page, block)
 	}
@@ -173,9 +173,9 @@ func TestDocsNameTheSeriesThatExist(t *testing.T) {
 	name := regexp.MustCompile(`rackward_[a-z_]+`)
 	docs := readFile(t, "../../docs/integrations.md")
 	grafana := readFile(t, "../../docs/grafana-rackward.json")
-	// Names in the Home Assistant block (rackward_devices_down…) and its secret (rackward_bearer) are Home Assistant's, not series.
+	// Names in the Home Assistant block (rackward_devices_down…) and its secret (socward_bearer) are Home Assistant's, not series.
 	ha := blockWith(t, docs, "rest:")
-	prose := strings.ReplaceAll(strings.Replace(docs, ha, "", 1), "rackward_bearer", "")
+	prose := strings.ReplaceAll(strings.Replace(docs, ha, "", 1), "socward_bearer", "")
 	for src, text := range map[string]string{"docs/integrations.md": prose, "docs/grafana-rackward.json": grafana} {
 		for _, n := range name.FindAllString(text, -1) {
 			if !slices.Contains(have, n) {
@@ -215,7 +215,7 @@ func TestMCPSnippets(t *testing.T) {
 	if m == nil {
 		t.Fatal("mcpClaudeCodeSnippet not found")
 	}
-	cmd := strings.NewReplacer("${origin}", "http://rackward:8080", "${token}", "rwt_…").Replace(m[1])
+	cmd := strings.NewReplacer("${origin}", "http://socward:8080", "${token}", "rwt_…").Replace(m[1])
 	if !strings.Contains(docs, cmd) {
 		t.Errorf("docs/integrations.md lacks the page's Claude Code command:\n%s", cmd)
 	}
@@ -233,7 +233,7 @@ func TestMCPSnippets(t *testing.T) {
 	if err := json.Unmarshal([]byte(block), &cfg); err != nil {
 		t.Fatalf("the bridge block isn't JSON: %v", err)
 	}
-	args := cfg.MCPServers["rackward"].Args
+	args := cfg.MCPServers["socward"].Args
 	if len(args) != 5 || args[0] != "mcp" || args[1] != "-url" || args[3] != "-token-file" {
 		t.Errorf("bridge args = %v", args)
 	}
@@ -242,7 +242,7 @@ func TestMCPSnippets(t *testing.T) {
 			t.Errorf("rackward mcp has no flag %s", f)
 		}
 	}
-	for _, k := range []string{`"/usr/local/bin/rackward"`, `"/path/to/rackward-mcp.token"`, `"-token-file"`} {
+	for _, k := range []string{`"/usr/local/bin/socward"`, `"/path/to/socward-mcp.token"`, `"-token-file"`} {
 		if !strings.Contains(tsx, k) {
 			t.Errorf("the page's bridge snippet lacks %s", k)
 		}

@@ -95,7 +95,7 @@ type socMemory struct {
 
 // Normalize lab.4 messages from existing sensors and persisted queues.
 var socEnglish = strings.NewReplacer(
-	"Kör sudo rackward-metrics setup på Wazuh", "Run sudo rackward-metrics setup on Wazuh",
+	"Kör sudo socward-metrics setup på Wazuh", "Run sudo socward-metrics setup on Wazuh",
 	"Ingen aktuell kernel_drops i stats.log", "No recent kernel_drops sample in stats.log",
 	"Fynd: ", "Findings: ", "Larm: ", "Alerts: ",
 	"Leverans misslyckades · ", "Delivery failed · ",
@@ -269,7 +269,7 @@ func socSave(path string, v any) error {
 	if e != nil {
 		return e
 	}
-	tmp, e := os.CreateTemp("/var/lib/rackward", "soc-")
+	tmp, e := os.CreateTemp("/var/lib/socward", "soc-")
 	if e != nil {
 		return e
 	}
@@ -290,7 +290,7 @@ func socSave(path string, v any) error {
 func socNum(n any) string { return fmt.Sprint(n) }
 func socNow() int64       { return time.Now().Unix() }
 
-func socSensorFile(key string) string { return "/var/lib/rackward/soc-" + key + ".json" }
+func socSensorFile(key string) string { return "/var/lib/socward/soc-" + key + ".json" }
 func socRead(path string, v any) bool {
 	b, e := os.ReadFile(path)
 	return e == nil && !bytes.Equal(bytes.TrimSpace(b), []byte("null")) && json.Unmarshal(b, v) == nil

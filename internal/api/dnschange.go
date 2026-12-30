@@ -20,8 +20,8 @@ import (
 	"golang.org/x/net/publicsuffix"
 )
 
-const dnsFile = "/etc/rackward/dns-action.json"
-const auditFile = "/var/lib/rackward/dns-changes.json"
+const dnsFile = "/etc/socward/dns-action.json"
+const auditFile = "/var/lib/socward/dns-changes.json"
 
 type dnsConfig struct{ Router, Pin, User, Password string }
 type dnsRequest struct{ Domain, Operation, Confirm string }
@@ -61,7 +61,7 @@ func dnsStatus(out map[string]any) {
 	}
 	var total int64
 	for _, ext := range []string{"", "-wal", "-shm"} {
-		if st, e := os.Stat("/var/lib/rackward/rackward.db" + ext); e == nil {
+		if st, e := os.Stat("/var/lib/socward/socward.db" + ext); e == nil {
 			total += st.Size()
 		}
 	}

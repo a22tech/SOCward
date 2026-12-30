@@ -461,7 +461,7 @@ func (s *server) buildPortMap(ctx context.Context, only string) (*portmap.Map, e
 				seen = append(seen, fmt.Sprintf("%d unknown", x.Unknown))
 			}
 			k := pmKey{dev: x.DeviceID, port: x.Port}
-			notes[k] = append(notes[k], "possible unmanaged switch here: "+strings.Join(seen, ", "))
+			notes[k] = append(notes[k], "possible switch or access point here: "+strings.Join(seen, ", "))
 		}
 	}
 	jacks := s.jacksAt(ctx)

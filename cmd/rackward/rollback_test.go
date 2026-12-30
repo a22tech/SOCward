@@ -22,7 +22,7 @@ import (
 func TestRollback(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
-	db := filepath.Join(dir, "rackward.db")
+	db := filepath.Join(dir, "socward.db")
 	cfg := filepath.Join(dir, "config.yaml")
 	if err := os.WriteFile(cfg, []byte("storage: { path: "+db+" }\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -42,7 +42,7 @@ func TestRollback(t *testing.T) {
 	if err := os.WriteFile(store.BackupMeta(db), []byte(meta), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	bin := filepath.Join(dir, "rackward")
+	bin := filepath.Join(dir, "socward")
 	_ = os.WriteFile(bin, []byte("new"), 0o700)
 	_ = os.WriteFile(bin+".prev", []byte("old"), 0o700)
 
@@ -79,7 +79,7 @@ func TestRollbackKeepsTheDatabaseOfAnUpgradeWithoutMigration(t *testing.T) {
 	ctx := context.Background()
 	setup := func(t *testing.T, by, prev string) (db, bin string, args []string) {
 		dir := t.TempDir()
-		db = filepath.Join(dir, "rackward.db")
+		db = filepath.Join(dir, "socward.db")
 		st, err := store.Open(ctx, db, quietLog())
 		if err != nil {
 			t.Fatal(err)
@@ -94,7 +94,7 @@ func TestRollbackKeepsTheDatabaseOfAnUpgradeWithoutMigration(t *testing.T) {
 		_ = st.Close()
 		meta := `{"from_schema":` + itoa(schema-1) + `,"to_schema":` + itoa(schema) + `,"by":"` + by + `"}`
 		cfg := filepath.Join(dir, "config.yaml")
-		bin = filepath.Join(dir, "rackward")
+		bin = filepath.Join(dir, "socward")
 		for f, text := range map[string]string{store.BackupMeta(db): meta, cfg: "storage: { path: " + db + " }\n", bin: "new",
 			bin + ".prev": strings.ReplaceAll(prev, "SCHEMA", itoa(schema))} {
 			if err := os.WriteFile(f, []byte(text), 0o700); err != nil { //nolint:gosec // G306: a script to run
@@ -116,8 +116,8 @@ func TestRollbackKeepsTheDatabaseOfAnUpgradeWithoutMigration(t *testing.T) {
 		name, by, prev string
 		kept           bool
 	}{
-		{"the previous version knows the schema", version, "#!/bin/sh\necho 'rackward v1 (built x, database schema SCHEMA)'\n", true},
-		{"the previous version is older than the schema", "v0.9.0", "#!/bin/sh\necho 'rackward v1 (built x, database schema 3)'\n", false},
+		{"the previous version knows the schema", version, "#!/bin/sh\necho 'socward v1 (built x, database schema SCHEMA)'\n", true},
+		{"the previous version is older than the schema", "v0.9.0", "#!/bin/sh\necho 'socward v1 (built x, database schema 3)'\n", false},
 		{"it doesn't say, an earlier upgrade made the copy", "v0.9.0", "not a program", true},
 		{"it doesn't say, this version made the copy", version, "not a program", false},
 	} {
@@ -164,7 +164,7 @@ func TestRollbackDatabaseOwner(t *testing.T) {
 // As root, for real: the database's part runs as the data folder's owner,
 // who can't be led out of the folder by a link. CI runs it (ci.yml):
 //
-//	go test -c -o rollback.test ./cmd/rackward && sudo RACKWARD_TEST_BINARY=$PWD/rackward ./rollback.test -test.run AsRoot -test.v
+//	go test -c -o rollback.test ./cmd/socward && sudo RACKWARD_TEST_BINARY=$PWD/socward ./rollback.test -test.run AsRoot -test.v
 func TestRollbackAsRoot(t *testing.T) {
 	bin := os.Getenv("RACKWARD_TEST_BINARY")
 	if os.Geteuid() != 0 || bin == "" {
@@ -177,8 +177,8 @@ func TestRollbackAsRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	exe, data := filepath.Join(dir, "rackward"), filepath.Join(dir, "data")
-	db := filepath.Join(data, "rackward.db")
+	exe, data := filepath.Join(dir, "socward"), filepath.Join(dir, "data")
+	db := filepath.Join(data, "socward.db")
 	if err := errors.Join(os.Chmod(dir, 0o755), os.Mkdir(data, 0o700), copyTo(bin, exe), os.Chmod(exe, 0o755)); err != nil { //nolint:gosec // G302: others run it
 		t.Fatal(err)
 	}
@@ -228,7 +228,7 @@ func TestRollbackAsRoot(t *testing.T) {
 	}
 }
 
-// "rackward rollback" on an installed host, as the docs say it: no config in
+// "socward rollback" on an installed host, as the docs say it: no config in
 // the current folder, secrets the shell doesn't have.
 func TestRollbackFindsTheInstalledDatabase(t *testing.T) {
 	dir := t.TempDir()
@@ -247,7 +247,7 @@ func TestRollbackFindsTheInstalledDatabase(t *testing.T) {
 		t.Errorf("installed: %q %v", db, err)
 	}
 	_ = os.WriteFile(installedConfig, []byte("server: {}\n"), 0o600)
-	if db, err := rollbackDB(installedConfig); err != nil || db != filepath.Join(installedData, "data/rackward.db") {
+	if db, err := rollbackDB(installedConfig); err != nil || db != filepath.Join(installedData, "data/socward.db") {
 		t.Errorf("installed, no path: %q %v", db, err)
 	}
 	// A config in the current folder, or one named, wins.

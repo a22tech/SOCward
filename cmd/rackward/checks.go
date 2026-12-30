@@ -86,11 +86,11 @@ func manualPort(m config.ManualService) int {
 }
 
 // checksCmd: discovery on every guest (ignoring rescan), one round of every
-// check, then the table. For checking M5 by hand, like `rackward cycle`.
+// check, then the table. For checking M5 by hand, like `socward cycle`.
 func checksCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("checks", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	noDiscover := fs.Bool("no-discover", false, "skip discovery; only run the stored checks")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -100,12 +100,12 @@ func checksCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 		return 1
 	}
 	if !cfg.Services.ChecksOn() {
-		fmt.Fprintln(stderr, "rackward checks: service checks are off in the config (services.checks: false); nothing was probed")
+		fmt.Fprintln(stderr, "socward checks: service checks are off in the config (services.checks: false); nothing was probed")
 		return 1
 	}
 	st, err := store.Open(ctx, cfg.Storage.Path, log)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward checks: %v\n", err)
+		fmt.Fprintf(stderr, "socward checks: %v\n", err)
 		return 1
 	}
 	defer func() { _ = st.Close() }()
@@ -115,17 +115,17 @@ func checksCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	}
 	added, err := l.Discover(ctx)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward checks: discovery: %v\n", err)
+		fmt.Fprintf(stderr, "socward checks: discovery: %v\n", err)
 		return 1
 	}
 	r, err := l.RunRound(ctx)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward checks: %v\n", err)
+		fmt.Fprintf(stderr, "socward checks: %v\n", err)
 		return 1
 	}
 	svcs, err := st.Services(ctx)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward checks: %v\n", err)
+		fmt.Fprintf(stderr, "socward checks: %v\n", err)
 		return 1
 	}
 	tw := tabwriter.NewWriter(stdout, 2, 4, 2, ' ', 0)

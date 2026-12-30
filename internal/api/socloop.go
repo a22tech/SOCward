@@ -20,7 +20,7 @@ import (
 	"github.com/Bestbow35/rackward/internal/store"
 )
 
-const socPath = "/var/lib/rackward/soc-history.json"
+const socPath = "/var/lib/socward/soc-history.json"
 
 var socSensorLock sync.Mutex
 
@@ -38,7 +38,7 @@ func (s *server) socSensor(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(404)
 		return
 	}
-	key, e := os.ReadFile("/etc/rackward/soc-" + name + ".key")
+	key, e := os.ReadFile("/etc/socward/soc-" + name + ".key")
 	if e != nil {
 		w.WriteHeader(404)
 		return
@@ -266,7 +266,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 			Error  string
 			Agents []struct{ ID, Name, Status string }
 		}
-		wRead := socRead("/run/rackward-lab/wazuh.json", &w) && w.At > 0
+		wRead := socRead("/run/socward-lab/wazuh.json", &w) && w.At > 0
 		if wRead && now-w.At <= 180 && w.At <= now+30 && w.Error == "" {
 			m.state(now, "wazuh-api", "OK", "Wazuh API", true)
 			for _, a := range w.Agents {

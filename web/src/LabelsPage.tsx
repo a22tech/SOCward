@@ -165,7 +165,7 @@ export function LabelsPage({ device, kind, onLoggedOut }: { device?: string; kin
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `rackward-labels-${new Date().toISOString().slice(0, 10)}.pdf`;
+      a.download = `socward-labels-${new Date().toISOString().slice(0, 10)}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -430,7 +430,7 @@ export function LabelsPage({ device, kind, onLoggedOut }: { device?: string; kin
                     {opt.base ? (
                       <span className="mono small">{opt.base}</span>
                     ) : (
-                      <input value={base} onChange={(e) => setBase(e.target.value)} placeholder="https://rackward.lan" />
+                      <input value={base} onChange={(e) => setBase(e.target.value)} placeholder="https://socward.lan" />
                     )}
                     <span className="small muted">
                       {opt.base ? "From server.base_url." : "The address your phone reaches SOCward at. Set server.base_url to fix it."}

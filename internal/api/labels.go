@@ -481,7 +481,7 @@ func (s *server) labelPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/pdf")
-	w.Header().Set("Content-Disposition", `attachment; filename="rackward-labels-`+now.Format("2006-01-02")+`.pdf"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="socward-labels-`+now.Format("2006-01-02")+`.pdf"`)
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(b)
 }

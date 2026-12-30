@@ -24,14 +24,14 @@ jobs:
       - name: Verify executable and package with notices and source
         run: |
           set -eu
-          git archive --prefix=socward/ -o lab-out/source.tar.gz HEAD
+          git archive --prefix=source/ -o lab-out/source.tar.gz HEAD
           cp LICENSE THIRD_PARTY_NOTICES.txt LAB.md lab-out/
           printf '%s\n' "$GITHUB_SHA" > lab-out/COMMIT
           cd lab-out
           sha256sum --check SHA256SUMS
-          ./rackward version
-          sha256sum rackward source.tar.gz LICENSE THIRD_PARTY_NOTICES.txt LAB.md COMMIT > SHA256SUMS
-          tar -czf ../socward-linux-amd64.tar.gz rackward SHA256SUMS source.tar.gz LICENSE THIRD_PARTY_NOTICES.txt LAB.md COMMIT
+          ./socward version
+          sha256sum socward source.tar.gz LICENSE THIRD_PARTY_NOTICES.txt LAB.md COMMIT > SHA256SUMS
+          tar -czf ../socward-linux-amd64.tar.gz socward SHA256SUMS source.tar.gz LICENSE THIRD_PARTY_NOTICES.txt LAB.md COMMIT
       - uses: actions/upload-artifact@v7
         if: github.event_name != 'pull_request'
         with:

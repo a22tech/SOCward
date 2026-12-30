@@ -22,7 +22,7 @@ func mustParse(t *testing.T, yml string, e map[string]string) *Result {
 
 func TestEmptyFileGivesDefaults(t *testing.T) {
 	c := mustParse(t, "", nil).Config
-	if c.Server.Listen != ":8080" || c.Storage.Path != "./data/rackward.db" {
+	if c.Server.Listen != ":8080" || c.Storage.Path != "./data/socward.db" {
 		t.Errorf("server/storage defaults: %+v %+v", c.Server, c.Storage)
 	}
 	if c.Schedule.Collectors != 5*time.Minute || c.Schedule.Checks != time.Minute ||
@@ -400,6 +400,32 @@ func TestMetricsPublic(t *testing.T) {
 		}
 		if w := strings.Join(r.Warnings, "\n"); !strings.Contains(w, "metrics.public: true: /metrics answers anyone") {
 			t.Errorf("%s: no warning in %q", name, w)
+		}
+	}
+}
+
+func TestSOCwardEnvOverridesLegacy(t *testing.T) {
+	cfg := mustParse(t, "", map[string]string{
+		"RACKWARD_SERVER_LISTEN": "127.0.0.1:8081",
+		"SOCWARD_SERVER_LISTEN":  "127.0.0.1:8082",
+	}).Config
+	if cfg.Server.Listen != "127.0.0.1:8082" {
+		t.Fatal(cfg.Server.Listen)
+	}
+}
+
+func TestStandaloneLegacyDatabase(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("data", 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"rackward", "socward"} {
+		path := "./data/" + name + ".db"
+		if err := os.WriteFile(path, nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if got := LocalDatabase(); got != path {
+			t.Fatalf("got %q, want %q", got, path)
 		}
 	}
 }

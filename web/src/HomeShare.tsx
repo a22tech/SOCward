@@ -9,10 +9,10 @@ import { CopyButton } from "./CopyButton";
 import { Drawer, errText } from "./HomeDrawer";
 import { Icon } from "./Icons";
 
-/** The file's name: rackward-layout[-<layout>].yaml. */
+/** The file's name: socward-layout[-<layout>].yaml. */
 export function shareFileName(layout: string): string {
   const slug = layout && layout !== "main" ? `-${layout.replace(/[^a-z0-9-]/g, "")}` : "";
-  return `rackward-layout${slug}.yaml`;
+  return `socward-layout${slug}.yaml`;
 }
 
 export function ShareDrawer({ layout, onClose }: { layout: string; onClose: () => void }) {

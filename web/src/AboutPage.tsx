@@ -176,7 +176,7 @@ export function AboutPage(_props: { onLoggedOut: () => void }) {
                     <dd>
                       {timeAgo(a.last_upgrade.at)}: schema {a.last_upgrade.from_schema} → {a.last_upgrade.to_schema}
                       {a.last_upgrade.by && <span className="muted"> (by {versionLabel(a.last_upgrade.by)})</span>}. A copy of the
-                      database from before it is kept for <code>rackward rollback</code>.
+                      database from before it is kept for <code>socward rollback</code>.
                     </dd>
                   </>
                 )}
@@ -222,7 +222,7 @@ export function AboutPage(_props: { onLoggedOut: () => void }) {
                   dashboard-icons
                 </a>{" "}
                 (Apache-2.0); the logos belong to their owners. Port layouts come from the NetBox devicetype-library (CC0).
-                Every license is in THIRD_PARTY_NOTICES.txt, or run <code>rackward licenses</code>.
+                Every license is in THIRD_PARTY_NOTICES.txt, or run <code>socward licenses</code>.
               </p>
             </section>
 

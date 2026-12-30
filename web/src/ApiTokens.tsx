@@ -47,12 +47,12 @@ export function homepageSnippet(origin: string, token: string): string {
 export function prometheusSnippet(origin: string): string {
   const u = new URL(origin);
   return `scrape_configs:
-  - job_name: rackward
+  - job_name: socward
     metrics_path: /metrics
     scrape_interval: 30s${u.protocol === "https:" ? "\n    scheme: https" : ""}
     authorization:
       type: Bearer
-      credentials_file: /etc/prometheus/rackward.token   # holds only the token: rwt_…
+      credentials_file: /etc/prometheus/socward.token   # holds only the token: rwt_…
     static_configs:
       - targets: ["${u.host}"]`;
 }
@@ -64,35 +64,35 @@ rest:
   - resource: ${origin}/api/summary
     scan_interval: 60
     headers:
-      Authorization: !secret rackward_bearer   # secrets.yaml: rackward_bearer: "Bearer rwt_…"
+      Authorization: !secret socward_bearer   # secrets.yaml: socward_bearer: "Bearer rwt_…"
     sensor:
       - name: SOCward devices down
-        unique_id: rackward_devices_down
+        unique_id: socward_devices_down
         value_template: "{{ value_json.devices.down }}"
         state_class: measurement
       - name: SOCward services down
-        unique_id: rackward_services_down
+        unique_id: socward_services_down
         value_template: "{{ value_json.services.down }}"
         state_class: measurement
       - name: SOCward alerts open
-        unique_id: rackward_alerts_open
+        unique_id: socward_alerts_open
         value_template: "{{ value_json.alerts.open }}"
         state_class: measurement
     binary_sensor:
       - name: SOCward lab healthy
-        unique_id: rackward_lab_healthy
+        unique_id: socward_lab_healthy
         value_template: >-
           {{ value_json.devices.down == 0 and value_json.services.down == 0
              and value_json.alerts.open == 0 and value_json.scan.failed == 0 }}
       - name: SOCward UPS on battery
-        unique_id: rackward_ups_on_battery
+        unique_id: socward_ups_on_battery
         device_class: problem
         value_template: "{{ value_json.power.on_battery > 0 }}"`;
 }
 
 /** Claude Code: the HTTP transport straight to /mcp (M31). */
 export function mcpClaudeCodeSnippet(origin: string, token: string): string {
-  return `claude mcp add --transport http rackward ${origin}/mcp --header "Authorization: Bearer ${token}"`;
+  return `claude mcp add --transport http socward ${origin}/mcp --header "Authorization: Bearer ${token}"`;
 }
 
 /** Claude Desktop and other clients that only start local commands: the
@@ -101,9 +101,9 @@ export function mcpBridgeSnippet(origin: string): string {
   return JSON.stringify(
     {
       mcpServers: {
-        rackward: {
-          command: "/usr/local/bin/rackward",
-          args: ["mcp", "-url", origin, "-token-file", "/path/to/rackward-mcp.token"],
+        socward: {
+          command: "/usr/local/bin/socward",
+          args: ["mcp", "-url", origin, "-token-file", "/path/to/socward-mcp.token"],
         },
       },
     },
@@ -352,7 +352,7 @@ export function ApiTokens() {
       <details className="tk-more">
         <summary>Prometheus: scrape /metrics</summary>
         <p className="muted small">
-          Make a token that can read <b>Metrics</b>, put only the token in a file (<code>rackward.token</code>) and add this job. The
+          Make a token that can read <b>Metrics</b>, put only the token in a file (<code>socward.token</code>) and add this job. The
           series are the lab as it is now: whether each device, service and link is up, UPS and power readings, disk and pool health,
           backup age, certificate expiry and how SOCward itself is running. History is Prometheus&apos;s job.
         </p>
@@ -363,7 +363,7 @@ export function ApiTokens() {
         <summary>Home Assistant: the summary as sensors</summary>
         <p className="muted small">
           Uses one call to <code>/api/summary</code> every minute with a token that can read <b>Read</b>. Put{" "}
-          <code>rackward_bearer: &quot;Bearer rwt_…&quot;</code> in <code>secrets.yaml</code>.
+          <code>socward_bearer: &quot;Bearer rwt_…&quot;</code> in <code>secrets.yaml</code>.
         </p>
         <CodeBlock code={homeAssistantSnippet(origin)} />
         <CopyButton text={homeAssistantSnippet(origin)} label="Copy the Home Assistant configuration" title="Copy the Home Assistant configuration" />
@@ -388,7 +388,7 @@ export function ApiTokens() {
         <CodeBlock code={mcpClaudeCodeSnippet(origin, "rwt_…")} />
         <h4 className="small">Claude Desktop, or any client that starts a local command</h4>
         <p className="muted small">
-          It runs the <code>rackward</code> binary as a bridge on that computer. Put only the token in a file there, readable by you
+          It runs the <code>socward</code> binary as a bridge on that computer. Put only the token in a file there, readable by you
           alone (<code>chmod 600</code>).
         </p>
         <CodeBlock code={mcpBridgeSnippet(origin)} />

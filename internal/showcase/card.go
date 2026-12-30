@@ -184,7 +184,7 @@ func CardSVG(st Stats, o Options) []byte {
 		line += fmt.Sprintf(" · %d at 10G or faster", st.FastLinks)
 	}
 	s.text(32, 206, line, 12.5, s.p.text, "", "", 0)
-	s.text(w-32, 206, "Made with Rackward", 12, s.p.muted, "", "end", 0)
+	s.text(w-32, 206, "Made with SOCward", 12, s.p.muted, "", "end", 0)
 	return s.close()
 }
 

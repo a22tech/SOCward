@@ -32,7 +32,7 @@ func newScheduler(cfg *config.Config, st *store.Store, cs []collector.Collector,
 func cycle(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("cycle", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -42,24 +42,24 @@ func cycle(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	st, err := store.Open(ctx, cfg.Storage.Path, log)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward cycle: %v\n", err)
+		fmt.Fprintf(stderr, "socward cycle: %v\n", err)
 		return 1
 	}
 	defer func() { _ = st.Close() }()
 	srcs, err := newSources(cfg, st, log)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward cycle: %v\n", err)
+		fmt.Fprintf(stderr, "socward cycle: %v\n", err)
 		return 1
 	}
 	if err := useMaskKey(cfg); err != nil {
-		fmt.Fprintf(stderr, "rackward cycle: %v\n", err)
+		fmt.Fprintf(stderr, "socward cycle: %v\n", err)
 		return 1
 	}
 	sched := newScheduler(cfg, st, nil, log)
 	sched.Sources = srcs.Collectors // config.yaml + sources added in the app
 	c, err := sched.RunCycle(ctx)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward cycle: %v\n", err)
+		fmt.Fprintf(stderr, "socward cycle: %v\n", err)
 		return 1
 	}
 	failed := 0
@@ -81,7 +81,7 @@ func cycle(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 func events(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("events", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	n := fs.Int("n", 50, "how many (newest first)")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -92,13 +92,13 @@ func events(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	st, err := store.Open(ctx, cfg.Storage.Path, log)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward events: %v\n", err)
+		fmt.Fprintf(stderr, "socward events: %v\n", err)
 		return 1
 	}
 	defer func() { _ = st.Close() }()
 	evs, err := st.Events(ctx, store.EventQuery{Limit: *n})
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward events: %v\n", err)
+		fmt.Fprintf(stderr, "socward events: %v\n", err)
 		return 1
 	}
 	printEvents(stdout, evs)

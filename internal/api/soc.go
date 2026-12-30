@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const labSignal = "/var/lib/rackward/.lab-request"
+const labSignal = "/var/lib/socward/.lab-request"
 
 func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -29,7 +29,7 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 		serveLabPlan(w, r)
 		return
 	}
-	_, err := os.Stat("/run/rackward-lab/socward-enabled")
+	_, err := os.Stat("/run/socward-lab/socward-enabled")
 	if r.Method == "POST" {
 		if err != nil || r.Header.Get("X-Lab-Action") != "update" || r.Header.Get("Origin") == "" || r.Header.Get("Origin") != "https://"+r.Host && r.Header.Get("Origin") != "http://"+r.Host {
 			writeError(w, 403, "Update unavailable")
@@ -50,7 +50,7 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 	}
 	answer := map[string]any{"version": s.build.Version, "guests": proxmox.SOCGuests(), "enabled": err == nil}
 	for _, key := range []string{"wazuh", "update"} {
-		if buf, e := os.ReadFile("/run/rackward-lab/" + key + ".json"); e == nil && json.Valid(buf) {
+		if buf, e := os.ReadFile("/run/socward-lab/" + key + ".json"); e == nil && json.Valid(buf) {
 			answer[key] = json.RawMessage(buf)
 		}
 	}

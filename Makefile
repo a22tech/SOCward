@@ -1,7 +1,7 @@
-# Rackward — build with the local Go toolchain and local Node.
+# SOCward — build with the local Go toolchain and local Node.
 
 GO      ?= go
-BINARY  ?= rackward
+BINARY  ?= socward
 CONFIG  ?= config.yaml
 
 # The version a build carries is the VERSION file's (the release workflow passes the tag instead);
@@ -22,9 +22,9 @@ CATALOG_REF ?= 87aa47037687e5d9efa192f6fec44759c13788d2
 # homarr-labs/dashboard-icons commit the bundled app icons come from (decision 0065, Apache-2.0).
 # Bump deliberately, then run `make icons` and commit internal/icons/bundled.
 ICONS_REF ?= a3b1928ca23eb004d33577c7473474aeb0d58bef
-ICONS_TMP ?= $(or $(TMPDIR),/tmp)/rackward-icons
+ICONS_TMP ?= $(or $(TMPDIR),/tmp)/socward-icons
 
-## build: build the web UI and a single static binary (./rackward)
+## build: build the web UI and a single static binary (./socward)
 build: web
 	CGO_ENABLED=0 $(GO) build -trimpath -ldflags '$(LDFLAGS)' -o $(BINARY) ./cmd/rackward
 
@@ -40,10 +40,10 @@ dist: web
 	rm -rf dist && mkdir -p dist
 	for a in $(DIST_ARCHES); do \
 		CGO_ENABLED=0 GOOS=linux GOARCH=$$a $(GO) build -trimpath -ldflags '$(LDFLAGS)' \
-			-o dist/rackward-linux-$$a ./cmd/rackward || exit 1; \
+			-o dist/socward-linux-$$a ./cmd/rackward || exit 1; \
 	done
-	cp deploy/install.sh deploy/proxmox-lxc.sh deploy/rackward.service CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.txt dist/
-	cd dist && sha256sum rackward-linux-* install.sh proxmox-lxc.sh rackward.service CHANGELOG.md \
+	cp deploy/install.sh deploy/proxmox-lxc.sh deploy/socward.service CHANGELOG.md LICENSE THIRD_PARTY_NOTICES.txt dist/
+	cd dist && sha256sum socward-linux-* install.sh proxmox-lxc.sh socward.service CHANGELOG.md \
 		LICENSE THIRD_PARTY_NOTICES.txt > SHA256SUMS
 
 ## notices: rewrite THIRD_PARTY_NOTICES.txt, the licenses of the software built into the binary
@@ -129,13 +129,13 @@ gate-snmp: build
 		./$(BINARY) links -snapshots lab/snapshots-snmp -json > lab/links-snmp.json
 	RACKWARD_GATE_LINKS=../../lab/links-snmp.json $(GO) test ./internal/gate -run 'TestLabGate' -count=1 -v
 
-## map-check: grade the map a running `rackward serve` shows (M3) against lab/expected-topology.yaml.
+## map-check: grade the map a running `socward serve` shows (M3) against lab/expected-topology.yaml.
 ##            RACKWARD_MAP_URL (default http://127.0.0.1:8080), RACKWARD_MAP_PASSWORD for auth: password
 map-check:
 	RACKWARD_MAP_URL=$${RACKWARD_MAP_URL:-http://127.0.0.1:8080} \
 		$(GO) test ./internal/gate -run 'TestLabMap' -count=1 -v
 
-## ports-check: check the faceplates and port pages a running `rackward serve` shows (M4) against
+## ports-check: check the faceplates and port pages a running `socward serve` shows (M4) against
 ##              lab/expected-topology.yaml. Same env vars as map-check.
 ports-check:
 	RACKWARD_MAP_URL=$${RACKWARD_MAP_URL:-http://127.0.0.1:8080} \
@@ -182,7 +182,7 @@ upgrade-fixture: build
 		echo "running the demo lab for 100 s ..." && \
 		{ timeout -s INT 100 ./$(BINARY) serve --demo -listen 127.0.0.1:0 -data "$$tmp/data" >"$$tmp/log" 2>&1; \
 		  [ $$? -eq 124 ] || { cat "$$tmp/log"; exit 1; }; } && \
-		sqlite3 "$$tmp/data/rackward.db" "VACUUM INTO '$$tmp/fixture.db'" && \
+		sqlite3 "$$tmp/data/socward.db" "VACUUM INTO '$$tmp/fixture.db'" && \
 		gzip -9 -n -c "$$tmp/fixture.db" > $(UPGRADE_FIXTURE) && \
 		echo "wrote $(UPGRADE_FIXTURE)"
 

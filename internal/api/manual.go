@@ -285,13 +285,18 @@ func (s *server) acceptSuggestion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
+		Kind model.DeviceKind `json:"kind"`
 		Name string `json:"name"`
 		Gear string `json:"gear"`
 	}
 	if r.ContentLength != 0 && !decodeStrict(w, r, &in) {
 		return
 	}
-	d := store.ManualDevice{Name: in.Name, Gear: in.Gear}
+	d := store.ManualDevice{Name: in.Name, Gear: in.Gear, Kind: in.Kind}
+	if d.Kind != "" && d.Kind != model.KindAP && d.Kind != model.KindUnmanaged {
+		writeError(w, http.StatusBadRequest, "Choose an access point or unmanaged switch")
+		return
+	}
 	if !s.manualGear(w, &d) {
 		return
 	}

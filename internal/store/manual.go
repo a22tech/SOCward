@@ -374,10 +374,10 @@ func (s *Store) DeleteManualLink(ctx context.Context, id string) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM link WHERE id = ?`, id); err != nil {
 			return fmt.Errorf("store: delete link: %w", err)
 		}
-		// Devices put behind a manual unmanaged switch by this cable's MAC table
+		// Devices put behind a manual switch or AP by this cable's MAC table
 		// go with it (rebuilt next cycle from any cable it still has).
 		if _, err := tx.ExecContext(ctx, `DELETE FROM link WHERE source = 'fdb' AND (a_device_id IN (?, ?) OR b_device_id IN (?, ?))
-			AND EXISTS (SELECT 1 FROM device WHERE source = 'manual' AND kind = 'unmanaged'
+			AND EXISTS (SELECT 1 FROM device WHERE source = 'manual' AND kind IN ('unmanaged', 'ap')
 			            AND id IN (link.a_device_id, link.b_device_id))`, a, b, a, b); err != nil {
 			return fmt.Errorf("store: delete link: %w", err)
 		}
@@ -547,7 +547,7 @@ func (s *Store) DismissSuggestion(ctx context.Context, id string, restore bool) 
 	})
 }
 
-// AcceptSuggestion turns a suggestion into a manual unmanaged switch cabled
+// AcceptSuggestion turns a suggestion into a manual switch or AP cabled
 // to the suggested port (name "" = a default), in one transaction. It
 // returns the new device's ID.
 // in is what the user said it is: a name and a model, both optional.
@@ -567,7 +567,11 @@ func (s *Store) AcceptSuggestion(ctx context.Context, id string, in ManualDevice
 			return err
 		}
 		if in.Name = strings.TrimSpace(in.Name); in.Name == "" {
-			in.Name = "Unmanaged switch (" + sw + " " + x.Port + ")"
+			label := "Unmanaged switch"
+			if in.Kind == model.KindAP {
+				label = "Access point"
+			}
+			in.Name = label + " (" + sw + " " + x.Port + ")"
 		}
 		if err := in.clean(); err != nil {
 			return err

@@ -26,6 +26,9 @@ func splitTarget(args []string) (target string, rest []string) {
 }
 
 func defaultConfigPath() string {
+	if v := os.Getenv("SOCWARD_CONFIG"); v != "" {
+		return v
+	}
 	if v := os.Getenv("RACKWARD_CONFIG"); v != "" {
 		return v
 	}
@@ -35,7 +38,7 @@ func defaultConfigPath() string {
 func loadConfig(path string, stderr io.Writer) (*config.Config, *slog.Logger, bool) {
 	res, err := config.Load(path)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward: %s: %v\n", path, err)
+		fmt.Fprintf(stderr, "socward: %s: %v\n", path, err)
 		return nil, nil, false
 	}
 	log := newLogger(res.Config.Log, stderr)
@@ -45,7 +48,7 @@ func loadConfig(path string, stderr io.Writer) (*config.Config, *slog.Logger, bo
 	return res.Config, log, true
 }
 
-const probeUsage = `Usage: rackward probe <collector> [flags]
+const probeUsage = `Usage: socward probe <collector> [flags]
 
 <collector> is a configured instance name or a kind (` + "unifi, mikrotik, swos, proxmox" + `).
 Prints the normalized snapshot as JSON.
@@ -58,7 +61,7 @@ func probe(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("probe", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() { fmt.Fprint(stderr, probeUsage); fs.PrintDefaults() }
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	record := fs.String("record", "", "also save the raw responses under this directory (unscrubbed: keep it out of git)")
 	replay := fs.String("replay", "", "parse raw responses from this directory instead of contacting the source; <collector> must be a kind")
 	timeout := fs.Duration("timeout", 0, "overall timeout (default: schedule.collector_timeout)")
@@ -77,17 +80,17 @@ func probe(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if *replay != "" {
 		parse, ok := collector.ParserFor(target)
 		if !ok {
-			fmt.Fprintf(stderr, "rackward probe: -replay needs a collector kind (%s), got %q\n", strings.Join(collector.Kinds(), ", "), target)
+			fmt.Fprintf(stderr, "socward probe: -replay needs a collector kind (%s), got %q\n", strings.Join(collector.Kinds(), ", "), target)
 			return 2
 		}
 		raw, err := collector.ReadRaw(*replay)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward probe: %v\n", err)
+			fmt.Fprintf(stderr, "socward probe: %v\n", err)
 			return 1
 		}
 		snap, err := parse(target, raw)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward probe: %v\n", err)
+			fmt.Fprintf(stderr, "socward probe: %v\n", err)
 			return 1
 		}
 		return printJSON(stdout, stderr, snap)
@@ -99,7 +102,7 @@ func probe(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	all, err := collector.Build(only(cfg, target), log)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward probe: %v\n", err)
+		fmt.Fprintf(stderr, "socward probe: %v\n", err)
 		return 1
 	}
 	var picked []collector.Collector
@@ -114,10 +117,10 @@ func probe(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		for _, c := range all {
 			names = append(names, c.Name()+" ("+c.Kind()+")")
 		}
-		fmt.Fprintf(stderr, "rackward probe: no enabled collector named or of kind %q; enabled: %s\n", target, strings.Join(names, ", "))
+		fmt.Fprintf(stderr, "socward probe: no enabled collector named or of kind %q; enabled: %s\n", target, strings.Join(names, ", "))
 		return 2
 	case len(picked) > 1:
-		fmt.Fprintf(stderr, "rackward probe: %d enabled %s collectors; name one\n", len(picked), target)
+		fmt.Fprintf(stderr, "socward probe: %d enabled %s collectors; name one\n", len(picked), target)
 		return 2
 	}
 	c := picked[0]
@@ -136,23 +139,23 @@ func probe(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if f, ok := c.(collector.Fetcher); ok && *record != "" {
 		raw, err := f.Fetch(cctx)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward probe %s: %v\n", c.Name(), err)
+			fmt.Fprintf(stderr, "socward probe %s: %v\n", c.Name(), err)
 			return 1
 		}
 		if err := collector.WriteRaw(*record, raw); err != nil {
-			fmt.Fprintf(stderr, "rackward probe: record: %v\n", err)
+			fmt.Fprintf(stderr, "socward probe: record: %v\n", err)
 			return 1
 		}
 		log.Info("recorded raw responses", "dir", *record, "files", len(raw))
 		snap, err = f.Parse(raw)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward probe %s: %v\n", c.Name(), err)
+			fmt.Fprintf(stderr, "socward probe %s: %v\n", c.Name(), err)
 			return 1
 		}
 	} else {
 		snap, err = c.Collect(cctx)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward probe %s: %v\n", c.Name(), err)
+			fmt.Fprintf(stderr, "socward probe %s: %v\n", c.Name(), err)
 			return 1
 		}
 	}
@@ -213,7 +216,7 @@ func printJSON(stdout, stderr io.Writer, v any) int {
 	enc := json.NewEncoder(stdout)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(v); err != nil {
-		fmt.Fprintf(stderr, "rackward: %v\n", err)
+		fmt.Fprintf(stderr, "socward: %v\n", err)
 		return 1
 	}
 	return 0

@@ -51,7 +51,7 @@ func newSources(cfg *config.Config, st *store.Store, log *slog.Logger) (*sources
 func mediaCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("media", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	record := fs.String("record", "", "also save the responses under this directory (unscrubbed: keep it out of git)")
 	replay := fs.String("replay", "", "parse a recording instead of contacting the apps")
 	pipeline := fs.Bool("pipeline", false, "print the pipeline (stages, edges, requests) instead of what was read")
@@ -62,7 +62,7 @@ func mediaCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 	var err error
 	if *replay != "" {
 		if raw, err = collector.ReadRaw(*replay); err != nil {
-			fmt.Fprintf(stderr, "rackward media: %v\n", err)
+			fmt.Fprintf(stderr, "socward media: %v\n", err)
 			return 1
 		}
 	} else {
@@ -72,41 +72,41 @@ func mediaCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 		}
 		st, err := store.Open(ctx, cfg.Storage.Path, log)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward media: %v\n", err)
+			fmt.Fprintf(stderr, "socward media: %v\n", err)
 			return 1
 		}
 		defer func() { _ = st.Close() }()
 		cat, err := newCatalog(cfg, st, log)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward media: %v\n", err)
+			fmt.Fprintf(stderr, "socward media: %v\n", err)
 			return 1
 		}
 		srcs, err := cat.Sources(ctx)
 		if err != nil || len(srcs) == 0 {
-			fmt.Fprintf(stderr, "rackward media: no media apps (config media.apps or the Media page) %v\n", errOrEmpty(err))
+			fmt.Fprintf(stderr, "socward media: no media apps (config media.apps or the Media page) %v\n", errOrEmpty(err))
 			return 1
 		}
 		f, err := media.NewFetcher(srcs, cfg.Media.Timeout, cfg.Media.Requests, log)
 		if err != nil {
-			fmt.Fprintf(stderr, "rackward media: %v\n", err)
+			fmt.Fprintf(stderr, "socward media: %v\n", err)
 			return 1
 		}
 		start := time.Now()
 		if raw, err = f.Fetch(ctx); err != nil {
-			fmt.Fprintf(stderr, "rackward media: %v\n", err)
+			fmt.Fprintf(stderr, "socward media: %v\n", err)
 			return 1
 		}
 		log.Info("read media apps", "files", len(raw), "took", time.Since(start).Round(time.Millisecond))
 		if *record != "" {
 			if err := collector.WriteRaw(*record, raw); err != nil {
-				fmt.Fprintf(stderr, "rackward media: record: %v\n", err)
+				fmt.Fprintf(stderr, "socward media: record: %v\n", err)
 				return 1
 			}
 		}
 	}
 	snap, err := media.Parse(raw)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward media: %v\n", err)
+		fmt.Fprintf(stderr, "socward media: %v\n", err)
 		return 1
 	}
 	if *pipeline {
@@ -149,6 +149,6 @@ func useMaskKey(cfg *config.Config) error {
 	if err != nil {
 		return err
 	}
-	configs.SetMaskKey(box.Derive("rackward config mask v1"))
+	configs.SetMaskKey(box.Derive("socward config mask v1"))
 	return nil
 }

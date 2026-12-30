@@ -61,7 +61,7 @@ export function RecoveryPage({ onLoggedOut }: { onLoggedOut: () => void }) {
           <div>
             <p>
               SOCward may run on the lab it documents. <strong>Export this plan and keep a copy elsewhere</strong>: printed, on a laptop, in your
-              password manager. Without the web UI, <code>rackward dr -pdf -o plan.pdf</code> writes it from the database.
+              password manager. Without the web UI, <code>socward dr -pdf -o plan.pdf</code> writes it from the database.
             </p>
             <p className="small muted">It never holds a password: credentials are listed by where they're kept.</p>
           </div>

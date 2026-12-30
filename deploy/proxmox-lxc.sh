@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SOCward on Proxmox VE. Review LAB.md and verify the Actions package first.
 # Run on the host as root, keeping the matching install.sh beside this file.
-#   bash deploy/proxmox-lxc.sh --binary /absolute/path/to/rackward
+#   bash deploy/proxmox-lxc.sh --binary /absolute/path/to/socward
 #   bash deploy/proxmox-lxc.sh --help
 #
 # The container: unprivileged, nesting on (for the service's sandboxing), 1 core, 512 MB,
@@ -46,7 +46,7 @@ Container:
 SOCward (passed to install.sh inside the container):
   --binary PATH         required, verified SOCward Linux amd64 executable from LAB.md
   --config FILE         config.yaml to use (default: a new one; add sources in the app)
-  --env FILE            RACKWARD_* secrets file for the config
+  --env FILE            SOCWARD_* secrets file for the config
   --password PW         preset the admin password (user "admin"); default: the first
                         visit to the web page creates the admin account
 
@@ -165,18 +165,18 @@ done
 [ "$ok" -eq 1 ] || die "container $CTID got no IPv4 default route in 60 s (check --bridge / --vlan / DHCP)"
 
 # --- 4. install SOCward inside it ----------------------------------------------------
-pct exec "$CTID" -- install -d -m 0700 /root/rackward-install
-pct push "$CTID" "$WORK/install.sh" /root/rackward-install/install.sh --perms 0700
-pct push "$CTID" "$BINARY" /root/rackward-install/rackward --perms 0755
-INSTALL_ARGS+=(--binary /root/rackward-install/rackward)
-[ -z "$CONFIG" ] || { pct push "$CTID" "$CONFIG" /root/rackward-install/config.yaml --perms 0600; INSTALL_ARGS+=(--config /root/rackward-install/config.yaml); }
-[ -z "$ENVFILE" ] || { pct push "$CTID" "$ENVFILE" /root/rackward-install/rackward.env --perms 0600; INSTALL_ARGS+=(--env /root/rackward-install/rackward.env); }
+pct exec "$CTID" -- install -d -m 0700 /root/socward-install
+pct push "$CTID" "$WORK/install.sh" /root/socward-install/install.sh --perms 0700
+pct push "$CTID" "$BINARY" /root/socward-install/socward --perms 0755
+INSTALL_ARGS+=(--binary /root/socward-install/socward)
+[ -z "$CONFIG" ] || { pct push "$CTID" "$CONFIG" /root/socward-install/config.yaml --perms 0600; INSTALL_ARGS+=(--config /root/socward-install/config.yaml); }
+[ -z "$ENVFILE" ] || { pct push "$CTID" "$ENVFILE" /root/socward-install/socward.env --perms 0600; INSTALL_ARGS+=(--env /root/socward-install/socward.env); }
 [ -z "$PASSWORD" ] || INSTALL_ARGS+=(--password "$PASSWORD")
 
 say "Installing SOCward in container $CTID"
 status=0
-pct exec "$CTID" -- env RACKWARD_REPO="$REPO" bash /root/rackward-install/install.sh "${INSTALL_ARGS[@]}" || status=$?
-pct exec "$CTID" -- rm -rf /root/rackward-install # it may hold secrets
+pct exec "$CTID" -- env SOCWARD_REPO="$REPO" bash /root/socward-install/install.sh "${INSTALL_ARGS[@]}" || status=$?
+pct exec "$CTID" -- rm -rf /root/socward-install # it may hold secrets
 [ "$status" -eq 0 ] || die "install.sh failed in container $CTID (status $status); the container is kept for a look: pct enter $CTID"
 
 echo

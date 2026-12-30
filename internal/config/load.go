@@ -15,8 +15,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// EnvPrefix is the prefix for env-var overrides, e.g. RACKWARD_SERVER_LISTEN.
-const EnvPrefix = "RACKWARD_"
+// EnvPrefix is the prefix for env-var overrides, e.g. SOCWARD_SERVER_LISTEN.
+const EnvPrefix = "SOCWARD_"
 
 // Result is a loaded config plus non-fatal warnings to log at startup.
 type Result struct {
@@ -30,11 +30,27 @@ func Load(path string) (*Result, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read config: %w", err)
 	}
-	return Parse(data, os.LookupEnv)
+	return parse(data, os.LookupEnv, true)
 }
 
 // Parse is Load without file I/O; lookup supplies environment variables.
 func Parse(data []byte, lookup func(string) (string, bool)) (*Result, error) {
+	return parse(data, lookup, false)
+}
+
+// LocalDatabase keeps standalone installs on their existing SQLite file.
+func LocalDatabase() string {
+	const old = "./data/rackward.db"
+	const current = "./data/socward.db"
+	if _, err := os.Stat(current); errors.Is(err, os.ErrNotExist) {
+		if _, err := os.Stat(old); !errors.Is(err, os.ErrNotExist) {
+			return old
+		}
+	}
+	return current
+}
+
+func parse(data []byte, lookup func(string) (string, bool), local bool) (*Result, error) {
 	var root yaml.Node
 	if err := yaml.Unmarshal(data, &root); err != nil {
 		return nil, fmt.Errorf("parse config: %w", err)
@@ -56,6 +72,9 @@ func Parse(data []byte, lookup func(string) (string, bool)) (*Result, error) {
 		}
 	}
 
+	if local && cfg.Storage.Path == "" {
+		cfg.Storage.Path = LocalDatabase()
+	}
 	cfg.applyDefaults()
 	if err := overlayEnv(cfg, lookup); err != nil {
 		return nil, err
@@ -131,7 +150,7 @@ func expandNode(n *yaml.Node, lookup func(string) (string, bool), missing map[st
 	}
 }
 
-// overlayEnv applies RACKWARD_<SECTION>_<KEY> to scalar fields of the flat sections.
+// overlayEnv applies SOCWARD_<SECTION>_<KEY> to scalar fields of the flat sections.
 func overlayEnv(cfg *Config, lookup func(string) (string, bool)) error {
 	sections := []struct {
 		name string
@@ -155,6 +174,10 @@ func overlayEnv(cfg *Config, lookup func(string) (string, bool)) error {
 			key := strings.Split(t.Field(i).Tag.Get("yaml"), ",")[0]
 			env := EnvPrefix + strings.ToUpper(s.name+"_"+key)
 			raw, ok := lookup(env)
+			if !ok {
+				env = "RACKWARD_" + strings.TrimPrefix(env, EnvPrefix)
+				raw, ok = lookup(env)
+			}
 			if !ok {
 				continue
 			}

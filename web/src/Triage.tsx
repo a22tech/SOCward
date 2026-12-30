@@ -43,7 +43,7 @@ export function Triage({s,devices,compact,open,priorityOnly=false,eventsOnly=fal
 
 export function Integrations({s}:{s:Snapshot}){
  const items:[string,number|undefined,string|undefined,string][]=[
- ["Wazuh manager",s.wazuh?.at,s.wazuh?.error,"Agent status · rackward-lab setup"],
+ ["Wazuh manager",s.wazuh?.at,s.wazuh?.error,"Agent status · socward-lab setup"],
  ["Wazuh indexer",s.index?.At,s.index?.Error,s.index?.Events?"Recent finding summaries and totals":"Totals only or awaiting the new sensor"],
  ["Suricata",s.ids?.At,s.ids?.Error|| (s.ids?.Running===false?"Service stopped":""),"EVE alert metadata and capture counters"],
  ["Proxmox host",s.pve?.At,s.pve?.Error,"Optional thin pool and snapshot sensor"],

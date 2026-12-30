@@ -1,11 +1,11 @@
 # SOCward — systemd unit (M9). Installed by deploy/install.sh as
-# /etc/systemd/system/rackward.service. Runs the native binary (decision 0002).
+# /etc/systemd/system/socward.service. Runs the native binary (decision 0002).
 #
-#   config   /etc/rackward/config.yaml   (root:rackward 0640)
-#   secrets  /etc/rackward/rackward.env  (root:rackward 0640, RACKWARD_* variables)
-#   data     /var/lib/rackward           (database, secret.key, faceplates/, catalog/)
+#   config   /etc/socward/config.yaml   (root:socward 0640)
+#   secrets  /etc/socward/socward.env  (root:socward 0640, SOCWARD_* variables)
+#   data     /var/lib/socward           (database, secret.key, faceplates/, catalog/)
 #
-# Local changes go in a drop-in (systemctl edit rackward), not in this file:
+# Local changes go in a drop-in (systemctl edit socward), not in this file:
 # install.sh overwrites it on upgrade.
 [Unit]
 Description=SOCward homelab discovery, topology and alerts
@@ -15,12 +15,12 @@ After=network-online.target
 
 [Service]
 Type=simple
-User=rackward
-Group=rackward
-EnvironmentFile=-/etc/rackward/rackward.env
-ExecStart=/usr/local/bin/rackward serve -config /etc/rackward/config.yaml
-WorkingDirectory=/var/lib/rackward
-StateDirectory=rackward
+User=socward
+Group=socward
+EnvironmentFile=-/etc/socward/socward.env
+ExecStart=/usr/local/bin/socward serve -config /etc/socward/config.yaml
+WorkingDirectory=/var/lib/socward
+StateDirectory=socward
 StateDirectoryMode=0750
 UMask=0027
 Restart=on-failure
@@ -36,7 +36,7 @@ NoNewPrivileges=true
 # "nesting" (the LXC helper does). install.sh adds a drop-in that relaxes them
 # if the service can't start because of them (status 226/NAMESPACE).
 ProtectSystem=strict
-ReadWritePaths=/var/lib/rackward
+ReadWritePaths=/var/lib/socward
 ProtectHome=true
 PrivateTmp=true
 PrivateDevices=true

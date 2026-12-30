@@ -18,7 +18,7 @@ import (
 func dr(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("dr", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	configPath := fs.String("config", defaultConfigPath(), "config file (env RACKWARD_CONFIG)")
+	configPath := fs.String("config", defaultConfigPath(), "config file (env SOCWARD_CONFIG)")
 	asPDF := fs.Bool("pdf", false, "write a PDF instead of Markdown")
 	out := fs.String("o", "", "write to this file (default: standard output)")
 	if err := fs.Parse(args); err != nil {
@@ -30,20 +30,20 @@ func dr(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	st, err := store.Open(ctx, cfg.Storage.Path, log)
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward dr: %v\n", err)
+		fmt.Fprintf(stderr, "socward dr: %v\n", err)
 		return 1
 	}
 	defer func() { _ = st.Close() }()
 	in, err := drdoc.Load(ctx, st, drdoc.Options{Now: time.Now(), Version: version, BackupMaxAge: cfg.Health.BackupMaxAge})
 	if err != nil {
-		fmt.Fprintf(stderr, "rackward dr: %v\n", err)
+		fmt.Fprintf(stderr, "socward dr: %v\n", err)
 		return 1
 	}
 	doc := drdoc.Build(in)
 	data := []byte(doc.Markdown)
 	if *asPDF {
 		if data, err = drdoc.PDF(doc.Markdown, doc.Title, doc.GeneratedAt); err != nil {
-			fmt.Fprintf(stderr, "rackward dr: %v\n", err)
+			fmt.Fprintf(stderr, "socward dr: %v\n", err)
 			return 1
 		}
 	}
@@ -54,7 +54,7 @@ func dr(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if err := os.WriteFile(*out, data, 0o600); err != nil {
-		fmt.Fprintf(stderr, "rackward dr: %v\n", err)
+		fmt.Fprintf(stderr, "socward dr: %v\n", err)
 		return 1
 	}
 	fmt.Fprintf(stderr, "wrote %s (%d bytes, %d gaps listed under What's missing)\n", *out, len(data), len(doc.Gaps))

@@ -133,7 +133,7 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
                 <span className="brand-name">SOCward</span>
               </a>
               {session.demo && (
-                <span className="badge badge-demo side-label" title="The built-in fake lab (rackward serve --demo). Nothing on your network is read.">
+                <span className="badge badge-demo side-label" title="The built-in fake lab (socward serve --demo). Nothing on your network is read.">
                   demo
                 </span>
               )}

@@ -317,7 +317,7 @@ export function ShowcasePage({ what, onLoggedOut }: { what?: string; onLoggedOut
   }, [item, look.dark, cardTitle, again, fail]);
   useEffect(() => setPerr(""), [item]);
 
-  const fileBase = `rackward-${item.replace(":", "-")}-${new Date().toISOString().slice(0, 10)}`;
+  const fileBase = `socward-${item.replace(":", "-")}-${new Date().toISOString().slice(0, 10)}`;
   /** The picture as shown now, looked at once more before anybody gets it. */
   const picture = async (): Promise<Blob> => {
     if (item === "card") {
