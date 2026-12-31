@@ -32,11 +32,13 @@ After approval, install with --binary, verify the version, service and
 and rollback steps. If you have no host access, give me commands instead.
 ```
 
-## What's new in v3.3.0
+## What's new in v3.6.0
 
-- **Settings** shows [local HTTPS](LAB.md#local-https) below the SOCward version. Try port 443 for five minutes and confirm from the new address. Once all senders use HTTPS, you can limit HTTP to the server itself.
-- **Integrations → Your sources** shows Proxmox host measurements, Suricata, Wazuh indexer and Wazuh manager alongside inventory sources. Check the latest delivery and open **Update sender** from the same page.
-- Upgrading an existing lab? [Refresh each sender](LAB.md#update-or-reconnect-a-sender) to keep its key and repair older systemd units. [See the changelog](CHANGELOG.md).
+- **Security → Detections** reads one [Pi-hole sample](PIHOLE.md), shows its coverage and separates each account’s rules. Revisit your thresholds and exclusions after updating.
+- **SOC health** shows how many checks reported. A missing Suricata reading or stale listed disk pauses the score. [Refresh your Suricata sender](LAB.md#update-or-reconnect-a-sender) to receive malformed-record warnings.
+- **Home import** requires a fresh preview after edits and attempts to restore the previous version on a failed write. [See the changelog](CHANGELOG.md).
+
+See the [v3.6 audit checklist](docs/audit-v3.6.md) for verification steps and remaining limits.
 
 ## Live demo
 
@@ -44,7 +46,7 @@ and rollback steps. If you have no host access, give me commands instead.
 
 ## Offline demo
 
-Prefer to run it locally? [Download SOCward-demo.html](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/showcase/SOCward-demo.html) and open the file in your browser. The website and download use the same standalone file. Changes are simulated. The browser may remember your layout and read markers. The installed app uses real integrations and its own editor.
+Prefer to run it locally? [Download SOCward-demo.html](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/showcase/SOCward-demo.html) and open the file in your browser. The website and download use the same standalone file. Changes are simulated. The browser may remember your layout and read markers. The installed app uses real integrations and its own editor. The downloadable demo includes illustrative DNS detections. Cold source builds need the npm and Go registries and container images, or corresponding local caches. Installed local monitoring needs access to its configured sources. Public feeds, external lookups and software updates can require Internet access.
 
 ## Showcases
 

@@ -38,7 +38,7 @@ func (w *fakeWeb) serve(rw http.ResponseWriter, r *http.Request) {
 	w.mu.Unlock()
 	p := r.URL.Path
 	switch {
-	case p == "/repos/Bestbow35/rackward/releases/latest":
+	case p == "/repos/a22tech/SOCward/releases/latest":
 		fmt.Fprint(rw, `{"tag_name":"v1.1.0","html_url":"https://example.invalid/r/v1.1.0","published_at":"2026-12-01T10:00:00Z","draft":false}`)
 	case p == "/repos/Radarr/Radarr/releases/latest":
 		fmt.Fprint(rw, `{"tag_name":"v6.0.4.10291","html_url":"https://example.invalid/radarr"}`)
@@ -253,7 +253,7 @@ func TestLoopRound(t *testing.T) {
 		t.Errorf("rackward release = %+v %v", st.cache[RackwardKey], err)
 	}
 	for _, r := range w.requests()[n:] {
-		if !strings.Contains(r, "/repos/Bestbow35/rackward/") {
+		if !strings.Contains(r, "/repos/a22tech/SOCward/") {
 			t.Errorf("with only Rackward's check on, fetched %q", r)
 		}
 	}

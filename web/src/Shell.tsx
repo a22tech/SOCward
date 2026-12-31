@@ -210,7 +210,7 @@ export function Shell({ route, page, session, onLoggedOut, children }: {
                   >
                     <Icon name="info" size={18} className="side-version-icon" />
                     <span className="side-label">SOCward {versionLabel(about.version)}</span>
-                    
+
                   </a>
                 )}
               </div>

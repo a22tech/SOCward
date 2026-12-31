@@ -1,7 +1,7 @@
 FROM node:22-bookworm AS web
 WORKDIR /src/web
 COPY web/ ./
-RUN npm ci --no-audit --no-fund && npm test && npm run build
+RUN npm ci --no-audit --no-fund && npm run format:check && npm test && npm run build
 
 FROM golang:1.27.5-bookworm AS build
 WORKDIR /src
@@ -10,6 +10,7 @@ RUN go mod download && go mod verify
 COPY . .
 COPY --from=web /src/web/dist ./web/dist
 ENV CGO_ENABLED=0
+RUN go test ./internal/homeimport ./internal/feeds && go test ./internal/api -run 'TestHomeImportAPI|TestHomeVersions'
 RUN go test ./internal/localtls && sh deploy/dns-test.sh && go test ./deploy -run ^TestUnitMatchesInstaller$
 RUN go test internal/api/dnschange.go internal/api/dnschange_test.go internal/api/socdata.go && go test internal/api/planmodel.go internal/api/labplan_test.go && go test internal/api/socdata.go internal/api/operations.go internal/api/socdata_test.go internal/api/issue_test.go && go test ./internal/about ./internal/lab ./internal/correlate ./internal/collector/proxmox ./internal/collector/snmp ./internal/collector/router ./internal/config ./internal/sources ./internal/scrub
 RUN go test -timeout 120s ./internal/store

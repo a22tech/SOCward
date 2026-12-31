@@ -1,6 +1,6 @@
 # Install and update SOCward
 
-SOCward v3.3.0 runs on **Linux amd64 with systemd**, including a Debian container on Proxmox VE. GitHub Actions publishes one package with the executable, matching source, checksums and notices. The installer migrates standard legacy installations on the first update.
+SOCward v3.6.0 runs on **Linux amd64 with systemd**, including a Debian container on Proxmox VE. GitHub Actions publishes one package with the executable, matching source, checksums and notices. The installer migrates standard legacy installations on the first update.
 
 [Deploy with AI](#deploy-with-ai) · [Get the package](#get-the-package) · [Linux](#fresh-installation) · [Proxmox](#new-proxmox-container) · [First login](#first-login) · [Helpers and sensors](#helpers-and-sensors) · [Updating](#updating) · [Recovery](#recovery) · [Source build](#build-from-source) · [Lab.6 migration](#moving-from-rackward-lab6)
 
@@ -51,7 +51,7 @@ Already running SOCward? [Update in place](#updating) and follow [Local HTTPS](#
 | Rackward lab.6 | Use the [migration steps](#moving-from-rackward-lab6) inside the current guest. |
 | Developer checkout | [Build the executable](#build-from-source) with Docker Buildx. |
 
-This project distributes **GitHub Actions artifacts**. There is no official SOCward v3.3.0 GHCR runtime image, Compose stack, arm64 package or GitHub Releases installer in this workflow. The upstream Rackward commands install a different product. Avoid the old lab bootstrap scripts, which assume a specific lab.
+This project distributes **GitHub Actions artifacts**. There is no official SOCward v3.6.0 GHCR runtime image, Compose stack, arm64 package or GitHub Releases installer in this workflow. The upstream Rackward commands install a different product. Avoid the old lab bootstrap scripts, which assume a specific lab.
 
 ## Get the package
 
@@ -131,7 +131,11 @@ Stay in the same shell and working directory. The outer ZIP digest and the check
 )
 ```
 
-**Stop unless you see the verified build line**, all six files report OK and the version is the one you selected. For v3.3.0 expect `SOCward v3.3.0` and database schema 64. Read the matching scripts before running them as root. The remaining package examples assume you are in the directory containing `socward` and `source/`.
+**Stop unless you see the verified build line**, all six files report OK and the version is the one you selected. For v3.6.0 expect `SOCward v3.6.0` and database schema 64. Read the matching scripts before running them as root. The remaining package examples assume you are in the directory containing `socward` and `source/`.
+
+## Upgrading from 3.5
+
+The database stays on schema 64. Use the existing updater for the server. Refresh the Suricata sender to validate alert timestamps before sampling. The other senders and OpenWrt helper remain compatible. Review DNS rule preferences after upgrading. Version 3.6 stores them separately per user and starts with defaults to avoid copying another account’s exclusions.
 
 ## Fresh installation
 
@@ -379,10 +383,10 @@ pct exec "$CT" -- /usr/local/bin/socward version &&
     curl -fsS "$URL/healthz"
   fi
 ) &&
-echo "d23e9c882340a95ce2aeba4c0972541bcd67acc720b83250fcd77ad8ddfb3ffd  soc-sensor.py" | sha256sum -c -
+echo "757a534afae53004553a23b7ed1e2e9f917feea93d0cc7df7045bd1750ece6dc  soc-sensor.py" | sha256sum -c -
 ```
 
-Expect v3.3.0, a healthy database and `soc-sensor.py: OK`. Stop on any failure. Earlier builds can have the same version but a different script. Use the guide and package from the same commit. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
+Expect v3.6.0, a healthy database and `soc-sensor.py: OK`. Stop on any failure. Earlier builds can have the same version but a different script. Use the guide and package from the same commit. The supplied automation uses local `pct` and `qm` commands and requires a SOCward CT on this node. A standalone server can use the server helper but cannot use these Proxmox commands directly.
 
 **Optional host sender** — Skip these commands if you only want VM sensors. “No sample” means SOCward has no host measurement. Proxmox API inventory works independently. Alternatively use **Integrations → Your sources → Proxmox host** for a generated command. The sender reads local infrastructure data as root. Add the Proxmox inventory source under Integrations too, with a matching node name.
 
@@ -429,12 +433,12 @@ Expect `active`, no Python error and two `ok` values. Stop if a command fails. A
 
 ### Download the sensor installer
 
-**Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/8679ff2d9d0f0acf3d8074e1cea8ce285003f25c/deploy/soc-sensor.py) before running as root.
+**Manual path** — In the host Bash session with `CT` and `URL` set above, download this guide's exact installer into a unique file. This works from any directory. Review the [pinned code](https://github.com/a22tech/SOCward/blob/9e764908a95ccc148538ae6be3120b0a6f11edbd/deploy/soc-sensor.py) before running as root.
 
 ```bash
 file=$(mktemp /root/soc-sensor.XXXXXXXX.py) &&
-curl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/8679ff2d9d0f0acf3d8074e1cea8ce285003f25c/deploy/soc-sensor.py -o "$file" &&
-echo "d23e9c882340a95ce2aeba4c0972541bcd67acc720b83250fcd77ad8ddfb3ffd  $file" | sha256sum -c - &&
+curl -fsSL --proto '=https' https://raw.githubusercontent.com/a22tech/SOCward/9e764908a95ccc148538ae6be3120b0a6f11edbd/deploy/soc-sensor.py -o "$file" &&
+echo "757a534afae53004553a23b7ed1e2e9f917feea93d0cc7df7045bd1750ece6dc  $file" | sha256sum -c - &&
 python3 "$file" --help
 ```
 
@@ -442,13 +446,13 @@ Look for `OK` and help listing both `install-ids` and `install-index`. Stop if e
 
 ```bash
 read -r -p "Suricata VM ID: " IDS
-echo "d23e9c882340a95ce2aeba4c0972541bcd67acc720b83250fcd77ad8ddfb3ffd  $file" | sha256sum -c - &&
+echo "757a534afae53004553a23b7ed1e2e9f917feea93d0cc7df7045bd1750ece6dc  $file" | sha256sum -c - &&
 qm agent "$IDS" ping && python3 "$file" install-ids "$CT" "$URL" "$IDS"
 ```
 
 ```bash
 read -r -p "Wazuh indexer VM ID: " INDEX
-echo "d23e9c882340a95ce2aeba4c0972541bcd67acc720b83250fcd77ad8ddfb3ffd  $file" | sha256sum -c - &&
+echo "757a534afae53004553a23b7ed1e2e9f917feea93d0cc7df7045bd1750ece6dc  $file" | sha256sum -c - &&
 qm agent "$INDEX" ping && python3 "$file" install-index "$CT" "$URL" "$INDEX"
 ```
 
@@ -521,7 +525,7 @@ Never paste a key, token, password, signed artifact URL or the contents of crede
 
 ### OpenWrt DNS helper
 
-This optional feature can change DNS for all clients using the router. Skip it for read-only discovery. Keep a separate restricted account, management access and router backup. Pause other edits. The helper shipped in v3.3.0 is unchanged from v3.1.1.
+This optional feature can change DNS for all clients using the router. Skip it for read-only discovery. Keep a separate restricted account, management access and router backup. Pause other edits. The helper shipped in v3.6.0 is unchanged from v3.1.1.
 
 **Already installed?** On OpenWrt run `sha256sum /usr/libexec/rpcd/socward.dns` and `ubus -v list socward.dns`. If the digest is `3a9c98d5f377664063f143386b381d760704ae01b7af7355fb609d4b6946734d` and both methods appear, skip router installation. Keep your existing account and pin. For an older file, use the update block below.
 
@@ -646,11 +650,11 @@ Use an unimportant test hostname that you control. Compare the configured resolv
 
 **OpenWrt DNS controls** · After the server update, [check the router helper separately](#openwrt-dns-helper) before blocking or unblocking domains. Keep the existing account and certificate.
 
-On Proxmox, find the existing ID with `pct list`, then use `pct enter <ID>` to work **inside that container**. No second guest is needed. From v2.10 through v3.3.0 the database stays on schema 64. A compatible sensor continues to send samples. Temperature history begins when the new app sees a fresh reading for a uniquely matched node.
+On Proxmox, find the existing ID with `pct list`, then use `pct enter <ID>` to work **inside that container**. No second guest is needed. From v2.10 through v3.6.0 the database stays on schema 64. A compatible sensor continues to send samples. Temperature history begins when the new app sees a fresh reading for a uniquely matched node.
 
 ### First upgrade from the rackward service
 
-Take a guest snapshot and allow space for two additional copies of the data. Use the [verified v3.3.0 package](#get-the-package) inside the existing guest. The previous binary-only updater cannot migrate service names. From the extracted directory run
+Take a guest snapshot and allow space for two additional copies of the data. Use the [verified v3.6.0 package](#get-the-package) inside the existing guest. The previous binary-only updater cannot migrate service names. From the extracted directory run
 
 ```bash
 sudo bash source/deploy/install.sh --binary "$PWD/socward"

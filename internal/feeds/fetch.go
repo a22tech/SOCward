@@ -1,7 +1,7 @@
 // Package feeds looks versions up online (M19, decision 0034): a product's
 // newest release (GitHub releases, MikroTik's and OpenWrt's version files),
 // a container image's newer tags and current digest (its registry), known
-// CVEs per product (NVD), and Rackward's own newest release. Every lookup is
+// CVEs per product (NVD), and SOCward's own newest release. Every lookup is
 // opt-in (updates.online / updates.rackward_releases, or the switches in the
 // app), a plain GET with a timeout and a size cap, and sends nothing but the
 // request itself: no version, no ID, a generic User-Agent.
@@ -21,8 +21,8 @@ import (
 	"github.com/Bestbow35/rackward/internal/updates"
 )
 
-// Repo is Rackward's own GitHub repository (its releases).
-const Repo = "Bestbow35/rackward"
+// Repo is SOCward's own GitHub repository (its releases).
+const Repo = "a22tech/SOCward"
 
 // UserAgent is sent with every request: the program's name, nothing else.
 const UserAgent = "rackward"
@@ -155,8 +155,8 @@ func (f *Fetcher) github(ctx context.Context, repo string) (updates.Release, err
 	return updates.Release{Version: tagVersion(r.Tag), URL: r.URL, Published: r.Published}, nil
 }
 
-// tagVersion is a release tag as a version: "v1.2.3" → "1.2.3",
-// "release-5.0.1" → "5.0.1".
+// tagVersion is a release tag as a version: "v1.2.3"  "1.2.3",
+// "release-5.0.1"  "5.0.1".
 func tagVersion(tag string) string {
 	tag = strings.TrimSpace(tag)
 	for i, r := range tag {
@@ -217,7 +217,7 @@ func releaseLine(v string) string {
 	return p[0] + "." + p[1]
 }
 
-// Rackward reads Rackward's own newest release.
+// Rackward reads SOCward's own newest release.
 func (f *Fetcher) Rackward(ctx context.Context) (updates.Release, error) {
 	return f.github(ctx, Repo)
 }
