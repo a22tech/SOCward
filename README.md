@@ -42,43 +42,49 @@ See the [v3.6 audit checklist](docs/audit-v3.6.md) for verification steps and re
 
 ## Live demo
 
-[Open SOCward in your browser](https://a22te.ch/socward) and explore **Orion Lab**, a fictional network with sample devices and events. Try **Health → Temp → 24h → Peak**, then open **Map** and select **Gi1/0/7** to follow the access point uplink. No sign-in required.
+[Open SOCward v3.6.0](https://a22te.ch/socward) and start in **Command center**. Why is the health score 94/100? All 17 checks reported, but only four of the five guests are running. Open **Health → Guests** to find the stopped VM, or jump straight to [Pi-hole detections](https://a22te.ch/socward#/security?tab=Detections).
 
 ## Offline demo
 
-Prefer to run it locally? [Download SOCward-demo.html](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/showcase/SOCward-demo.html) and open the file in your browser. The website and download use the same standalone file. Changes are simulated. The browser may remember your layout and read markers. The installed app uses real integrations and its own editor. The downloadable demo includes illustrative DNS detections. Cold source builds need the npm and Go registries and container images, or corresponding local caches. Installed local monitoring needs access to its configured sources. Public feeds, external lookups and software updates can require Internet access.
+[Download SOCward-demo.html](https://github.com/a22tech/SOCward/raw/refs/heads/main/docs/showcase/SOCward-demo.html) and open it in a current browser. The website and download use the same standalone HTML. No account or network connection is required. You can explore the data, filter detections and simulate capacity changes. The demo cannot change lab systems. Your browser may remember preferences, detection rules and read markers.
 
 ## Showcases
 
-These screenshots come from the installed **SOCward v3.1.1** Linux build in Chrome. The lab devices, alerts and DNS actions are fictional. [See how the screenshots are captured](tools/showcase.cjs).
+These screenshots show the **v3.6.0** demo. It preserves the layout, device relationships and selected measurements of a home lab. Addresses, switch and access point models, firewall rules, event history and DNS queries use example data.
 
-![Dashboard with daily briefing, priority signals, recent activity and Proxmox history](docs/showcase/dashboard.png)
+![Dashboard showing four running guests, 99 priority signals and two active Wazuh agents](docs/showcase/dashboard.png)
 
-### Why did a guest phone trigger an alert?
+### What did Pi-hole and Suricata see?
 
-![Suricata investigation linking a guest phone to a DNS query, TLS connection and Wazuh finding](docs/showcase/alert.png)
+Open **Security → Detections** and select `training.example.org`. Two Pi-hole queries from `main-pc` match five Suricata alerts by client IP and DNS name or TLS SNI within five minutes. The seven configurable rules check the last hour using up to 1,000 queries from a 24-hour sample. Here, only 1,000 of 26,287 queries were read, so SOCward pauses the newly observed domain check. A match is a lead to investigate. The rules never block traffic automatically. [Connect Pi-hole v6 and review the sampling limits](PIHOLE.md).
 
-Open **Security → Investigate** and choose **Investigate** on the suspicious certificate alert. The phone queried `training.example.org` and used the same name in a TLS connection. Check the six observations and the related Wazuh finding before deciding whether the device needs further investigation.
+![Pi-hole detections showing two high-severity Suricata correlations, four traffic bursts and a partial sample warning](docs/showcase/detections.png)
+
+### Which connection triggered the alert?
+
+Open **Security → Investigate** and choose **Investigate** on *Suspicious certificate pattern*. Compare the client, DNS request and TLS server name, then review the five connections to the same hostname.
+
+![Suricata investigation with TLS evidence, the preceding DNS query and five connections from main-pc](docs/showcase/alert.png)
 
 ### Did the DNS block take effect?
 
-![Notifications showing a saved DNS rule and a responsive router, a disk warning and a router configuration change](docs/showcase/notifications.png)
-
 Select the DNS notification to return to **Security → DNS controls**. Marking it as read leaves the rule in place.
 
-On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a restricted account. “Router DNS responding” means the router answered a local query after applying the rule. Verify the target domain separately on a client using that resolver. If the result is uncertain, check the router before retrying.
+![Notifications for a DNS rule, a configuration change and a storage check recovery](docs/showcase/notifications.png)
 
-### What would go offline if the switch went down?
+On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a restricted account. “Router DNS responding” means the router answered a local query after applying the rule. Verify the target domain separately on a client using that resolver.
 
-![Network map connecting an OpenWrt router to a Cisco switch, an access point, a Proxmox host and a desktop](docs/showcase/map.png)
+### What depends on the switch?
 
-Open **Map** and trace links from **CORE-01**. The access point, Studio PC and Proxmox host share that switch. The host also runs the lab’s monitoring tools. Use **Network → Topology** to include planned devices and export a diagram as SVG or PNG.
+Open **Map** and follow the links from **SW-HOME.home.arpa** to OpenWrt, the access point, `main-pc` and the Proxmox host. Expand the group below the access point to see nine clients. **Network → Wi-Fi** distinguishes inferred links from confirmed associations.
 
-### Can the Wazuh VM use another 2 GiB?
+![Network map showing the switch, router, access point, nine grouped clients, main-pc and the Proxmox host](docs/showcase/map.png)
 
-![Capacity advisor showing a proposed increase from 8 to 10 GiB that exceeds the host budget by 1 GiB](docs/showcase/planner.png)
+### Can the Wazuh VM use 12 GiB?
 
-Open **Health → Capacity advisor**, select **Wazuh** and change RAM from 8 to 10 GiB. The dashboard shows 4 GiB available right now, but existing allocations and the host reserve leave just 1 GiB to assign. The simulation flags the shortfall without changing Proxmox.
+Open **Health → Capacity advisor** and select **wazuh**. Increasing its allocation from 9.78 to 12 GiB requires 2.22 GiB. With 1.62 GiB left after the host reserve, the plan falls short by 0.60 GiB. The simulation leaves Proxmox unchanged.
+
+![Capacity advisor showing a 0.6 GiB shortfall after increasing the Wazuh allocation to 12 GiB](docs/showcase/planner.png)
 
 ## Set up your own lab
 
