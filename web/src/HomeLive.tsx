@@ -40,7 +40,7 @@ export function TileFacts({ t }: { t: HomeTile }) {
   if (!fs.length) return null;
   const main = fs.filter((f) => f.main).slice(0, 4);
   // What is worse comes first; three fit.
-  const rank = (f: HomeFact) => (f.level === "danger" ? 0 : f.level === "warn" ? 1 : 2);
+  const rank = (f: HomeFact) => (f.key === "blocking" ? -1 : f.level === "danger" ? 0 : f.level === "warn" ? 1 : 2);
   const rest = fs
     .filter((f) => !f.main)
     .map((f, i) => ({ f, i }))
@@ -62,7 +62,7 @@ export function TileFacts({ t }: { t: HomeTile }) {
         <p className="tile-facts">
           {rest.map(({ f }) => (
             <span key={f.key} className={`tile-fact ${f.level ? `tile-fact-${f.level}` : ""}`}>
-              {f.label} <b>{factText(f)}</b>
+              {f.key==="blocking" && <span aria-hidden="true" style={{color:f.value==="on"?"#37ba92":"#ec655a"}}>● </span>}{f.label} <b>{factText(f)}</b>
             </span>
           ))}
         </p>

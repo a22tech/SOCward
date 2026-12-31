@@ -1,3 +1,4 @@
+import {PiSecurity} from "./PiSecurity";
 import {DNSHistory} from "./DNSHistory";
 import {capacityStats,freshAt} from "./evidence";
 import {sectionReturn} from "./route";
@@ -108,7 +109,7 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  {tab==="Investigation lab"&&<SecurityTools/>}
  {tab==="Investigate"&&<div className="sw-tools"><a href="#/security?tab=Investigation%20lab">Indicator lookup &amp; investigation lab →</a></div>}
  {tab==="DNS controls"&&<section className="card">
- <div hidden={dnsHistory}><h2>DNS controls</h2><DNSControl s={snap} initial="" /></div>
+ <div hidden={dnsHistory}><h2>DNS controls</h2>{!dnsHistory&&<PiSecurity key={location.hash} incidents={snap.ids?.Incidents??[]}/>}<DNSControl s={snap} initial="" /></div>
  <DNSHistory s={snap} focused={dnsHistory}/>
  </section>}
  {tab==="Activity"&&<Activity s={snap}/>}

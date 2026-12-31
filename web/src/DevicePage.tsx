@@ -473,6 +473,10 @@ export function DevicePage({ id, port, onLoggedOut }: { id: string; port?: strin
             {sel && <PortCard p={sel} onClose={() => select(null)} />}
             <WirelessCard id={d.id} links={d.wireless} />
             <RouterCard deviceId={d.id} refresh={d.last_seen} />
+            {d.addresses.length > 0 && <details className="card"><summary>DNS activity · Pi-hole</summary>
+              <p>Search by current IP. DHCP addresses can change over time.</p>
+              {d.addresses.map((a,i) => <p key={i}><a href={"#/security?tab=DNS%20controls&client="+encodeURIComponent(a.ip)}>{a.ip} → DNS history</a></p>)}
+            </details>}
             <DNSCard deviceId={d.id} refresh={d.last_seen} />
 
             {p.ports.some((x) => x.physical || x.kind === "bond") && (
