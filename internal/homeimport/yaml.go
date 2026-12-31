@@ -2,6 +2,7 @@ package homeimport
 
 import (
 	"fmt"
+	"io"
 	"regexp"
 	"strconv"
 	"strings"
@@ -24,7 +25,17 @@ func parse(name, text string) (*yaml.Node, error) {
 		return nil, nil
 	}
 	var doc yaml.Node
-	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
+	dec := yaml.NewDecoder(strings.NewReader(text))
+	if err := dec.Decode(&doc); err != nil {
+		if err == io.EOF {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	if err := dec.Decode(new(yaml.Node)); err != io.EOF {
+		return nil, fmt.Errorf("%s: expected one YAML document per file", name)
+	}
+	if err := uniqueKeys(&doc); err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
 	if doc.Kind != yaml.DocumentNode || len(doc.Content) == 0 {
@@ -42,7 +53,7 @@ func deref(n *yaml.Node) *yaml.Node {
 }
 
 // substitute replaces placeholders inside every scalar of n with vals, and
-// records each placeholder it meets in seen (name → file). Values go into
+// records each placeholder it meets in seen (name  file). Values go into
 // scalars after parsing, so a value can't change the YAML's structure.
 func substitute(n *yaml.Node, vals map[string]string, seen map[string]bool) {
 	if n == nil {
@@ -184,4 +195,28 @@ func plain(n *yaml.Node) any {
 		return nil
 	}
 	return v
+}
+
+// Check direct mapping entries before expanding aliases. Values may be
+// private, so report coordinates only.
+func uniqueKeys(n *yaml.Node) error {
+	if n == nil {
+		return nil
+	}
+	if n.Kind == yaml.MappingNode {
+		seen := map[string]int{}
+		for i := 0; i < len(n.Content); i += 2 {
+			k := n.Content[i]
+			if first, ok := seen[k.Value]; ok {
+				return fmt.Errorf("duplicate key at line %d, column %d (first on line %d)", k.Line, k.Column, first)
+			}
+			seen[k.Value] = k.Line
+		}
+	}
+	for _, c := range n.Content {
+		if err := uniqueKeys(c); err != nil {
+			return err
+		}
+	}
+	return nil
 }

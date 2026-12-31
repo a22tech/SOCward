@@ -22,12 +22,12 @@ var aliases = map[string]map[string]string{
 	"proxmoxbackupserver": {"username": "token_id", "password": "token_secret"},
 }
 
-// leftOut are Homepage widgets Rackward doesn't have, and why.
+// leftOut are Homepage widgets SOCward doesn't have, and why.
 var leftOut = map[string]string{
-	"kubernetes": "needs cluster access, and Rackward has no Kubernetes source (Later, with k3s)",
-	"longhorn":   "needs cluster access, and Rackward has no Kubernetes source (Later, with k3s)",
-	"docker":     "Rackward reads Docker hosts as sources: the container's status shows on its card",
-	"ping":       "Rackward checks every app it finds itself",
+	"kubernetes": "needs cluster access, and SOCward has no Kubernetes source (Later, with k3s)",
+	"longhorn":   "needs cluster access, and SOCward has no Kubernetes source (Later, with k3s)",
+	"docker":     "SOCward reads Docker hosts as sources: the container's status shows on its card",
+	"ping":       "SOCward checks every app it finds itself",
 }
 
 // optionValue is an option's value as a widget setting.
@@ -48,7 +48,7 @@ func newWidget(typ string, ex Existing) (Widget, *widgets.Def) {
 	}
 	d, ok := widgets.Get(typ)
 	if !ok {
-		w.Problem = fmt.Sprintf("Rackward has no %q widget", typ)
+		w.Problem = fmt.Sprintf("SOCward has no %q widget", typ)
 		return w, nil
 	}
 	w.Slug, w.Name = d.Slug, d.Name
@@ -142,7 +142,7 @@ func (w *Widget) finish(d *widgets.Def, ex Existing) {
 		}
 	}
 	if d.Internet && !ex.Internet && w.cfg.Borrow == nil {
-		w.Problem = "it calls an internet service: turn on Settings → Home → Widgets that call internet services first"
+		w.Problem = "it calls an internet service: turn on Settings  Home  Widgets that call internet services first"
 	}
 	if w.Problem == "" && !d.NoURL && !d.Local && w.cfg.URL == "" && w.cfg.Borrow == nil {
 		w.Problem = "no url"
@@ -293,7 +293,7 @@ func (p *Plan) info(typ string, opts *yaml.Node, ex Existing, providers map[stri
 				if ic, ok := bundledIcon(text(e.v)); ok {
 					in.Settings["icon"] = ic
 				} else {
-					p.unknown("%s: icon %q isn't a bundled icon (Rackward's logo is shown)", where, text(e.v))
+					p.unknown("%s: icon %q isn't a bundled icon (SOCward's logo is shown)", where, text(e.v))
 				}
 				continue
 			}
@@ -343,7 +343,7 @@ func (p *Plan) info(typ string, opts *yaml.Node, ex Existing, providers map[stri
 		return in
 	}
 	if !d.Info {
-		in.Problem = fmt.Sprintf("Rackward's %s widget sits on a card, not in the info strip", d.Name)
+		in.Problem = fmt.Sprintf("SOCward's %s widget sits on a card, not in the info strip", d.Name)
 		w.Problem = in.Problem
 		return in
 	}
@@ -392,7 +392,7 @@ func (p *Plan) info(typ string, opts *yaml.Node, ex Existing, providers map[stri
 		case typ == "glances" && slices.Contains([]string{"cpu", "mem", "cputemp", "uptime"}, e.k):
 			key := map[string]string{"cpu": "cpu", "mem": "mem", "cputemp": "temp"}[e.k]
 			if key == "" {
-				p.unknown("%s: uptime (Rackward's Glances widget has no uptime)", where)
+				p.unknown("%s: uptime (SOCward's Glances widget has no uptime)", where)
 				continue
 			}
 			flag(e, key)
@@ -417,11 +417,11 @@ func (p *Plan) info(typ string, opts *yaml.Node, ex Existing, providers map[stri
 				w.setInput(d, "header", hs[0].k)
 				w.setInput(d, "key", text(hs[0].v))
 			} else if len(hs) > 1 {
-				p.unknown("%s: headers (Rackward sends one key header)", where)
+				p.unknown("%s: headers (SOCward sends one key header)", where)
 			}
 		case typ == "customapi" && (e.k == "method" || e.k == "requestBody"):
 			if e.k == "requestBody" || !strings.EqualFold(text(e.v), "GET") {
-				w.Problem = "Rackward's Any JSON API widget only sends GET"
+				w.Problem = "SOCward's Any JSON API widget only sends GET"
 			}
 		case e.k == "units" || e.k == "unit":
 			w.setInput(d, "units", text(e.v))
@@ -480,7 +480,7 @@ func boolDefault(opts *yaml.Node, key string) bool {
 	return !ok || b
 }
 
-// formats maps Homepage's customapi formats to Rackward's.
+// formats maps Homepage's customapi formats to SOCward's.
 var formats = map[string]widgets.Format{"text": widgets.FText, "number": widgets.FNumber, "float": widgets.FNumber,
 	"percent": widgets.FPercent, "bytes": widgets.FBytes, "bitrate": widgets.FBitRate, "date": widgets.FDate,
 	"relativeDate": widgets.FDate, "duration": widgets.FDuration, "size": widgets.FNumber}
@@ -569,7 +569,7 @@ func (p *Plan) conflicts(ex Existing) {
 				}
 				for _, cfg := range ex.Widgets {
 					if cfg.Slug == w.Slug && (cfg.Tile == c.Match || slices.Contains(t.Members, cfg.Tile)) {
-						add(widgetConflict(c.Match, w.Slug), "The "+w.Name+" widget on "+t.Name, "set up in Rackward",
+						add(widgetConflict(c.Match, w.Slug), "The "+w.Name+" widget on "+t.Name, "set up in SOCward",
 							"the imported one")
 						break
 					}
@@ -594,7 +594,7 @@ func (p *Plan) conflicts(ex Existing) {
 		cur, _ := json.Marshal(ex.Look)
 		next, _ := json.Marshal(p.look)
 		if string(cur) != string(next) {
-			add("look", "Home's layout and appearance", "set in Rackward", strings.Join(p.Changes, ", "))
+			add("look", "Home's layout and appearance", "set in SOCward", strings.Join(p.Changes, ", "))
 		}
 	}
 	hasOrder := false
@@ -605,7 +605,7 @@ func (p *Plan) conflicts(ex Existing) {
 		hasOrder = hasOrder || (t.Stored != nil && t.Stored.Position > 0)
 	}
 	if hasOrder && len(p.Groups) > 0 {
-		add("order", "The order of groups and cards", "set in Rackward", "Homepage's order")
+		add("order", "The order of groups and cards", "set in SOCward", "Homepage's order")
 	}
 }
 

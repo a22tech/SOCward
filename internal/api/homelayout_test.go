@@ -245,6 +245,16 @@ func TestHomeImportAPI(t *testing.T) {
 		t.Errorf("Home after the import: %s", body)
 	}
 
+	// Reject an ambiguous file even when another file can be imported.
+	resp, _ = do(t, l.c, "POST", l.url+"/api/home/import", `{"files":{"settings":"title: changed","services":"a: 1\na: 2"}}`)
+	if resp.StatusCode != 400 {
+		t.Fatalf("invalid import: %d", resp.StatusCode)
+	}
+	_, body = do(t, l.c, "GET", l.url+"/api/home", "")
+	if !strings.Contains(body, `"title":"Lab home"`) {
+		t.Fatal("failed import changed Home")
+	}
+
 	// The export: four files in a zip, no keys.
 	resp, body = do(t, l.c, "GET", l.url+"/api/home/export", "")
 	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "application/zip" {

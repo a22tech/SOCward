@@ -386,3 +386,21 @@ func TestExportRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestAmbiguousFiles(t *testing.T) {
+	for _, raw := range []string{"a: {href: one, href: two}", "a: one\n---\nb: two"} {
+		if _, err := parse("services", raw); err == nil {
+			t.Errorf("accepted %q", raw)
+		}
+	}
+}
+func TestIncompleteStripIsPreserved(t *testing.T) {
+	ex := existing()
+	ex.Info = []store.HomeInfo{{ID: 1}}
+	p := &Plan{Info: []Info{{Problem: "unsupported"}}, Conflicts: []Conflict{{ID: "info"}}}
+	f := &target{}
+	res := Apply(context.Background(), p, ex, Options{Overwrite: []string{"info"}}, f)
+	if len(res.Problems) == 0 || res.Info != 0 {
+		t.Fatal(res)
+	}
+}

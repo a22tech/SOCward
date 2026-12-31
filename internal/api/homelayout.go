@@ -170,7 +170,7 @@ func pending(s *homeimport.Suggestion, c HomeTileDTO) *homeimport.Suggestion {
 	return s
 }
 
-// PUT /api/home/look {…}: Home's layout and appearance, all of it.
+// PUT /api/home/look {.}: Home's layout and appearance, all of it.
 func (s *server) putHomeLook(w http.ResponseWriter, r *http.Request) {
 	hd, ok := s.homeData(w)
 	if !ok {
@@ -694,14 +694,39 @@ func (s *server) applyHomeImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := homeimport.Make(b.Files, b.Vars, ex)
-	if len(p.Problems) > 0 && p.Counts == (homeimport.Counts{}) {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "nothing could be read", "problems": p.Problems})
+	if len(p.Problems) > 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "resolve preview problems before importing", "problems": p.Problems})
 		return
 	}
-	if !s.versionFirst(ctx, w, "import") {
+	vd, ok := s.versionData(w)
+	if !ok {
+		return
+	}
+	version, _, err := vd.SaveHomeVersion(ctx, "import")
+	if err != nil || version <= 0 {
+		writeError(w, http.StatusInternalServerError, "Could not save Home before import. Nothing changed.")
 		return
 	}
 	res := homeimport.Apply(ctx, p, ex, b.Options, importTarget{HomeData: hd, HomeLayoutData: ld, m: s.widgets.Manager})
+	if len(res.Problems) > 0 || ctx.Err() != nil {
+		// Store and widget manager writes are independent. Restore on a
+		// separate deadline, retaining the selected layout after disconnect.
+		recovery, stop := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer stop()
+		err := vd.RestoreHomeVersion(recovery, version)
+		if m := s.widgets.Manager; m != nil {
+			m.Reset()
+		}
+		s.triggerHome()
+		s.broker.PublishHome()
+		if err != nil {
+			s.log.Error("api: import recovery failed", "version", version, "err", err)
+			writeError(w, 500, "Import and automatic restore failed. Restore Home version "+strconv.FormatInt(version, 10)+" before retrying.")
+			return
+		}
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "Import failed. Previous Home restored. Check the preview and required keys.", "rolled_back": true, "problems": res.Problems})
+		return
+	}
 	s.log.Info("api: home imported from Homepage", "cards", res.Cards, "links", res.Links, "widgets", res.Widgets,
 		"bookmarks", res.Bookmarks, "info", res.Info, "kept", res.Kept, "problems", len(res.Problems))
 	s.broker.PublishHome()
