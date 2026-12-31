@@ -15,7 +15,7 @@ it("checks all seven rules, coverage, exclusions and recovery boundaries",()=>{
  assert.deepEqual(list(rows,[event]),["alert","beacon"]);
  assert.deepEqual(list(rows,[{...event,Src:"192.0.2.3"}]),["beacon"]);
  assert.deepEqual(list(rows,[{...event,Time:new Date((now-1000)*1000).toISOString()}]),["beacon"]);
- assert.deepEqual(list([...rows,row(5,{Client:{IP:"192.0.2.2"}})],[event]),["alert","beacon","shared"]);
+ assert.deepEqual(list([...rows,row(5,{Client:{IP:"192.0.2.2",Name:"Tablet"}})],[event]),["alert","beacon","shared"]);
  assert.deepEqual(list(rows.flatMap(r=>[r,{...r,Type:"AAAA"}])),["beacon"]);
  assert.deepEqual(list(rows.slice(0,5).flatMap(r=>[r,{...r,Type:"AAAA"}])),[]);
  assert.deepEqual(list(rows,[],[block]),["beacon","retry"]);
