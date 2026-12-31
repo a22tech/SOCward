@@ -10,6 +10,12 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.5.0 - 2026-12-31
+
+- Open Security → Detections with a Pi-hole source to review periodic DNS queries, retries after a confirmed block, Suricata matches, shared flagged domains, newly observed domains, volume spikes and excessive NXDOMAIN replies.
+- Select a finding for its timeline, client addresses and matching queries. Open DNS history carries the source, domain, client and one-hour window into DNS controls.
+- Rules lets you tune thresholds, disable checks and exclude exact domains or client IPs in this browser. Checks run on demand over a bounded sample. See PIHOLE.md for coverage limits.
+
 ## v3.4.3 - 2026-12-31
 
 - Monitoring notifications now open a specific incident in Security → Activity. Inspect the first observed problem, latest diagnostic, recovery time and observed duration. New events use the existing 100-entry history. Older generic notices cannot recover missing details.

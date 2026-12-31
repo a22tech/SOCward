@@ -51,8 +51,8 @@ function Response({report,domain,refresh}:{report:Report;domain:string;refresh:(
 export function PiSecurity({incidents}:{incidents:Incident[]}){
  const names=usePiSources();
  const params=new URLSearchParams(location.hash.split("?")[1]);
- const [source,pick]=useState(""),[domain,setDomain]=useState(params.get("domain")??""),[client,setClient]=useState(params.get("client")??"");
- const [hours,windowSize]=useState("24"),[filter,setFilter]=useState({domain,client,hours,offset:0});
+ const [source,pick]=useState(params.get("source")??""),[domain,setDomain]=useState(params.get("domain")??""),[client,setClient]=useState(params.get("client")??"");
+ const [hours,windowSize]=useState(params.get("hours")==="1"?"1":"24"),[filter,setFilter]=useState({domain,client,hours,offset:0});
  const table=useRef<HTMLDivElement>(null);
  const [report,set]=useState<(Report & {offset:number})>();
  const offset=report?.offset??0;
@@ -61,7 +61,7 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
   if(table.current) table.current.scrollTop=0;
  },[offset]);
  const [error,fail]=useState(false),[reload,retry]=useState(0),[busy,wait]=useState(false);
- const active=source||names?.[0]||"";
+ const active=names?.includes(source)?source:names?.[0]||"";
  useEffect(()=>{
   if(!active)return;
   const a=new AbortController();

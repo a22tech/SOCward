@@ -1,3 +1,4 @@
+import {Detections} from "./Detections";
 import {PiSecurity} from "./PiSecurity";
 import {DNSHistory} from "./DNSHistory";
 import {capacityStats,freshAt} from "./evidence";
@@ -51,7 +52,7 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  const needsHealth=["Overview","Security","Infrastructure"].includes(tab);
  const main=useRef<HTMLElement>(null);
  useEffect(()=>{main.current?.closest(".content")?.scrollTo(0,0)},[tab,dnsHistory]);
- const omitSeries=["Activity","DNS controls","Investigate","Alerts & findings","Incident notebook","Policy matrix","Dependencies","Topology","Documentation"].includes(tab);
+ const omitSeries=["Detections","Activity","DNS controls","Investigate","Alerts & findings","Incident notebook","Policy matrix","Dependencies","Topology","Documentation"].includes(tab);
  const load=useCallback(async()=>{
  current.current?.abort();
  const request=new AbortController();
@@ -112,11 +113,12 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  <div hidden={dnsHistory}><h2>DNS controls</h2>{!dnsHistory&&<PiSecurity key={location.hash} incidents={snap.ids?.Incidents??[]}/>}<DNSControl s={snap} initial="" /></div>
  <DNSHistory s={snap} focused={dnsHistory}/>
  </section>}
+ {tab==="Detections"&&<Detections incidents={snap.ids?.Incidents??[]}/>}
  {tab==="Activity"&&<Activity s={snap}/>}
  {tab==="Incident notebook"&&<section className="card"><h2>Incident notebook</h2>
  <p>Incident records use your existing Notes history and exports. Keep “Incident” in the title to find them here.</p>
  <div className="lab27-tools"><a href="#/notes/new?title=Incident%20-%20">New incident</a><a href="#/notes?q=Incident">Browse incidents</a></div></section>}
- {!["Incident notebook","DNS controls","Activity","Investigation lab"].includes(tab)&&<Operations agentList={tab==="Agents"&&<>
+ {!["Detections","Incident notebook","DNS controls","Activity","Investigation lab"].includes(tab)&&<Operations agentList={tab==="Agents"&&<>
   {status||(!agents.length?"No enrolled agents":null)}
    {[...agents].sort((a,b)=>Number(a.status==="active")-Number(b.status==="active")).map(a=><div key={a.id} className="soc-agent"><span>{a.id} · {a.name}</span><small>{a.lastKeepAlive?local(a.lastKeepAlive):'-'}</small><strong style={{color:a.status==="active"?"#38bfaf":"#efbd59"}}>{a.status}</strong></div>)}
    </>} s={snap} tab={tab} health={health} open={switchTab}
