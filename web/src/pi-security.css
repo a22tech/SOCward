@@ -2,6 +2,13 @@
 .pi-sec .pi-tools{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:.9rem 0}
 .pi-sec .pi-tools h3{margin:0 auto 0 0}
 .pi-sec :is(input,select,button){max-width:100%;min-width:0}
+.pi-sec .pi-tools > :is(input,select,button){
+  box-sizing:border-box;
+  height:2.25rem;
+  min-height:2.25rem;
+  margin:0;
+  align-self:center;
+}
 .pi-sec input{flex:1 1 11rem}
 .pi-sec .pi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:.6rem;margin:.75rem 0}
 .pi-grid>div{border:1px solid #8794ab40;background:#869ac30b;padding:.8rem;border-radius:.65rem;overflow:hidden}
@@ -11,6 +18,7 @@
 .pi-bars{height:68px;display:flex;align-items:end;gap:4px;margin:1rem 0}
 .pi-bars span{flex:1;background:#37baac;border-radius:3px 3px 0 0}
 .pi-table{max-height:28rem;overflow:auto;margin-top:1rem}
+.pi-table[data-paged="true"]{height:28rem}
 .pi-table table{min-width:800px;width:100%;font-size:.87rem}
 .pi-table :is(td,th){text-align:left;padding:.45rem;max-width:20rem;border-bottom:1px solid #8794ab33}
 .pi-warn{color:#d98135}
