@@ -1,12 +1,13 @@
 import {useEffect,useState} from "react";
 import type {Incident} from "./Operations";
 import {blocked,matches,top,type Question} from "./piEvidence";
+import {PiSummary,type ResolverSummary} from "./PiSummary";
 import "./pi-security.css";
 
 type Audit={At:string;Operation:string;Domain:string;User:string;Result:string};
 type Report={probe:string;source:string;elapsed:number;write:boolean;audit:Audit[]|null;auditError:boolean;
  data:{Queries:Question[];RecordsFiltered:number;Partial:boolean;Blocking:string;
- Summary:{Queries:{Total:number;Blocked:number;Percent:number};Clients:{Active:number};Gravity:{Last:number;Domains:number}}}};
+ Summary?:ResolverSummary}};
 const endpoint="/api/soc/pihole";
 const date=(t:number)=>new Date(t*1000).toLocaleString();
 
@@ -86,11 +87,10 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  <select aria-label="Time range" value={hours} onChange={e=>windowSize(e.target.value)}>{[1,6,24,168,720].map(h=><option key={h} value={h}>{h>24?h/24+" days":h+" hours"}</option>)}</select>
  <button type="submit">Search</button><button type="button" onClick={()=>search("","")}>Clear filters</button></form>
  {busy&&<p role="status">Reading Pi-hole…</p>}{error&&<p role="alert">Query log unavailable. Check your filters and source permissions, then refresh.</p>}
- {report&&data&&summary&&<>
+ {report&&data&&<>
  <h4>Resolver overview · {data.Blocking||"blocking status unavailable"} · {report.elapsed} ms API fetch</h4>
  <p>{report.probe}</p>
- {!data.Partial?<><div className="pi-grid">{[["Queries",summary.Queries.Total],["Blocked",summary.Queries.Blocked],["Blocked %",summary.Queries.Percent.toFixed(1)],["Active clients",summary.Clients.Active],["Gravity",summary.Gravity.Domains]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v?.toLocaleString()}</strong></div>)}</div>
- <small>Pi-hole summary across all clients · Gravity updated {summary.Gravity.Last?date(summary.Gravity.Last):"unknown"}</small></>:<p>Summary unavailable</p>}
+ <PiSummary summary={data.Partial?undefined:summary}/>
  <h4>Query log · {data.RecordsFiltered} matches · last {filter.hours} hours</h4>
  <small>Charts, rankings and evidence cover this page only ({rows.length} queries). Times are local. IP assignments can change.</small>
  {!!rows.length&&<>
