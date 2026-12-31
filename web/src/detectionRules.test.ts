@@ -1,0 +1,35 @@
+import {assert, it} from "vitest";
+import type {Incident} from "./Operations";
+import type {Question} from "./piEvidence";
+import {defaults,evaluateDNS,type Policy,type AuditRow} from "./detectionRules";
+
+it("checks all seven rules, coverage, exclusions and recovery boundaries",()=>{
+ const now=1800000000;
+ const row=(age:number,extra:Partial<Question>={})=>({Time:now-age,Domain:"a.example",Client:{IP:"192.0.2.1",Name:"Phone"},Type:"A",Reply:{Type:"IP"},Status:"FORWARDED",...extra});
+ const rows=Array.from({length:10},(_,i)=>row(10+i*60));
+ const config=defaults();
+ const event:Incident={Severity:2,Signature:"Sample",Category:"TLS",Dst:"192.0.2.53",Time:new Date(now*1000).toISOString(),Src:"192.0.2.1",SNI:"A.EXAMPLE."};
+ const block={At:new Date((now-140)*1000).toISOString(),Operation:"block",Domain:"a.example",Result:"Exact deny rule confirmed. Check subsequent client queries."};
+ const list=(qs:Question[],events:Incident[]=[],audit:AuditRow[]=[],p:Policy=config,complete=true)=>evaluateDNS(qs,events,audit,now,p,complete).map(f=>f.key).sort();
+ assert.deepEqual(list(rows),["beacon"]);
+ assert.deepEqual(list(rows,[event]),["alert","beacon"]);
+ assert.deepEqual(list(rows,[{...event,Src:"192.0.2.3"}]),["beacon"]);
+ assert.deepEqual(list(rows,[{...event,Time:new Date((now-1000)*1000).toISOString()}]),["beacon"]);
+ assert.deepEqual(list([...rows,row(5,{Client:{IP:"192.0.2.2"}})],[event]),["alert","beacon","shared"]);
+ assert.deepEqual(list(rows.flatMap(r=>[r,{...r,Type:"AAAA"}])),["beacon"]);
+ assert.deepEqual(list(rows.slice(0,5).flatMap(r=>[r,{...r,Type:"AAAA"}])),[]);
+ assert.deepEqual(list(rows,[],[block]),["beacon","retry"]);
+ assert.deepEqual(list(rows,[],[block,{...block,At:new Date((now-40)*1000).toISOString(),Operation:"unblock",Result:"Exact rule removed. Other filters may still block this domain."}]),["beacon"]);
+ assert.deepEqual(list(rows,[],[{...block,Result:"Requested. Verify outcome."}]),["beacon"]);
+ const baseline=[row(4000,{Domain:"other.example"}),...rows];
+ assert.deepEqual(list(baseline),["beacon","first"]);
+ assert.deepEqual(list(baseline,[],[],config,false),["beacon"]);
+ assert.deepEqual(list(baseline,[],[],{...config,excluded:["A.Example."]}),[]);
+ assert.deepEqual(list(rows,[],[],{...config,limits:{...config.limits,beacon:11}}),[]);
+ assert.deepEqual(list(rows,[],[],{...config,disabled:["beacon"]}),[]);
+ const nx=Array.from({length:40},(_,i)=>row(i,{Reply:{Type:"NXDOMAIN"}}));
+ assert.deepEqual(list(nx),["burst","nx"]);
+ assert.deepEqual(list(nx.map(q=>({...q,Status:"GRAVITY"}))),["burst"]);
+ assert.deepEqual(list(nx.map(q=>({...q,Status:"SPECIAL_DOMAIN"}))),["burst"]);
+ assert.deepEqual(list(nx.map(q=>({...q,Time:q.Time-4000}))),[]);
+});

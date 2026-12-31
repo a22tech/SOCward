@@ -5,7 +5,7 @@ export const networkTabs = [
   ["domains","Domains"], ["floors","Floor plans"], ["Topology","Topology"],
 ] as const;
 export const securityTabs = [
-  ["Security","Overview"], ["Alerts & findings","Alerts & findings"], ["Investigate","Investigate"],
+  ["Security","Overview"], ["Detections","Detections"], ["Alerts & findings","Alerts & findings"], ["Investigate","Investigate"],
   ["Investigation lab","Investigation lab"], ["Agents","Agents & sensors"],
   ["Activity","Activity"], ["Changes","Config changes"], ["Posture","Security posture"],
   ["exposure","Attack surface"], ["Policy matrix","Policy matrix"], ["Incident notebook","Incident notebook"],
