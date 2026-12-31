@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {Incident} from "./Operations";
 import {blocked,matches,top,type Question} from "./piEvidence";
 import {PiSummary,type ResolverSummary} from "./PiSummary";
@@ -53,7 +53,14 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  const params=new URLSearchParams(location.hash.split("?")[1]);
  const [source,pick]=useState(""),[domain,setDomain]=useState(params.get("domain")??""),[client,setClient]=useState(params.get("client")??"");
  const [hours,windowSize]=useState("24"),[filter,setFilter]=useState({domain,client,hours,offset:0});
- const [report,set]=useState<Report>(),[error,fail]=useState(false),[reload,retry]=useState(0),[busy,wait]=useState(false);
+ const table=useRef<HTMLDivElement>(null);
+ const [report,set]=useState<(Report & {offset:number})>();
+ const offset=report?.offset??0;
+ // Only reset the inner query log after the requested page has arrived.
+ useLayoutEffect(()=>{
+  if(table.current) table.current.scrollTop=0;
+ },[offset]);
+ const [error,fail]=useState(false),[reload,retry]=useState(0),[busy,wait]=useState(false);
  const active=source||names?.[0]||"";
  useEffect(()=>{
   if(!active)return;
@@ -61,7 +68,8 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
   const q=new URLSearchParams({...filter,offset:String(filter.offset),source:active});
   fail(false);wait(true);
   fetch(endpoint+"?"+q,{signal:a.signal,cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()})
-   .then(x=>{if(!a.signal.aborted)set(x)}).catch(()=>{if(!a.signal.aborted){fail(true);set(undefined)}})
+   .then(x=>{if(!a.signal.aborted)set({...x,offset:filter.offset})})
+   .catch(()=>{if(!a.signal.aborted)fail(true)})
    .finally(()=>{if(!a.signal.aborted)wait(false)});
   return ()=>a.abort();
  },[active,filter,reload]);
@@ -86,7 +94,7 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  <input aria-label="Client IP" placeholder="Client IP" value={client} onChange={e=>setClient(e.target.value)}/>
  <select aria-label="Time range" value={hours} onChange={e=>windowSize(e.target.value)}>{[1,6,24,168,720].map(h=><option key={h} value={h}>{h>24?h/24+" days":h+" hours"}</option>)}</select>
  <button type="submit">Search</button><button type="button" onClick={()=>search("","")}>Clear filters</button></form>
- {busy&&<p role="status">Reading Pi-hole…</p>}{error&&<p role="alert">Query log unavailable. Check your filters and source permissions, then refresh.</p>}
+ {!report&&busy&&<p role="status">Reading Pi-hole…</p>}{!report&&error&&<p role="alert">Query log unavailable. Check your filters and source permissions, then refresh.</p>}
  {report&&data&&<>
  <h4>Resolver overview · {data.Blocking||"blocking status unavailable"} · {report.elapsed} ms API fetch</h4>
  <p>{report.probe}</p>
@@ -102,13 +110,20 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  </>}
  {since&&<p>After {since.Operation} · {after.length} observed requests, {after.filter(q=>blocked(q.Status)).length} blocked by Pi-hole. {after.length===0?"Client outcome unverified.":"Other rules may contribute."}</p>}
  <small>Suricata matches require the same client IP and domain within five minutes. A query does not prove a connection.</small>
- <div className="pi-table"><table><thead><tr>{["Time","Client","Domain","Type","Decision","Reply","Suricata"].map(k=><th key={k}>{k}</th>)}</tr></thead>
+ <div ref={table} className="pi-table" aria-busy={busy} data-paged={offset>0||data.RecordsFiltered>100}><table><thead><tr>{["Time","Client","Domain","Type","Decision","Reply","Suricata"].map(k=><th key={k}>{k}</th>)}</tr></thead>
  <tbody>{rows.map((q,i)=><tr key={i}><td>{date(q.Time)}</td><td><button onClick={()=>search(filter.domain,q.Client.IP)}>{q.Client.Name||q.Client.IP}</button>{q.Client.Name&&<small>{q.Client.IP}</small>}</td>
  <td><button onClick={()=>search(q.Domain,"")}>{q.Domain}</button></td><td>{q.Type}</td><td className={blocked(q.Status)?"pi-warn":""}>{q.Status}</td><td>{q.Reply.Type}</td>
  <td>{matches(q,incidents).map((e,j)=><div key={j}>{e.Signature} · {e.Time}</div>)}</td></tr>)}</tbody></table></div>
  {!rows.length&&<p>No queries returned for these filters.</p>}
- <div className="pi-tools"><button disabled={filter.offset===0} onClick={()=>{set(undefined);setFilter({...filter,offset:filter.offset-100})}}>Previous</button>
- Page {filter.offset/100+1}<button disabled={filter.offset+100>=data.RecordsFiltered||filter.offset>=100000} onClick={()=>{set(undefined);setFilter({...filter,offset:filter.offset+100})}}>Next</button></div>
+ <div className="pi-tools" aria-label="Query pages" role="group">
+  <button type="button" disabled={busy||offset===0}
+    onClick={()=>setFilter({...filter,offset:offset-100})}>Previous</button>
+  <span aria-live="polite">Page {offset/100+1}</span>
+  <button type="button" disabled={busy||offset+100>=data.RecordsFiltered||offset>=100000}
+    onClick={()=>setFilter({...filter,offset:offset+100})}>Next</button>
+  {busy&&<span role="status">Reading Pi-hole…</span>}
+  {error&&<span role="alert">Could not load results. Showing the previous data. <button type="button" onClick={()=>retry(x=>x+1)}>Retry</button></span>}
+ </div>
  <Response key={active+filter.domain} report={report} domain={filter.domain} refresh={()=>retry(x=>x+1)}/>
  {report.auditError&&<p role="alert">Pi-hole history unavailable. Changes disabled.</p>}
  <details><summary>Pi-hole change history ({report.audit?.length??0})</summary>
