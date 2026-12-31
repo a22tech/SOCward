@@ -1,7 +1,7 @@
 import type {Incident} from "./Operations";
 
 export type Question = {
-  Time:number; Domain:string; Type:string; Status:string;
+  ID?:string; Time:number; Domain:string; Type:string; Status:string;
   Client:{IP:string;Name:string}; Reply:{Type:string};
 };
 

@@ -40,7 +40,7 @@ function readTab(security:boolean,network:boolean){
  if(network)return networkTabs.some(([key])=>key===value)&&!["ipam","domains","floors"].includes(value)?value:"Network";
  return tabs.includes(value)?value:params.has("device")?"Devices":"Overview";
 }
-export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:()=>void;security?:boolean;network?:boolean}){
+export function SOCPage({user="",onLoggedOut,security=false,network=false}:{user?:string;onLoggedOut:()=>void;security?:boolean;network?:boolean}){
  const [snap,setSnap]=useState<Snapshot>();
  const [health,setHealth]=useState<HealthDTO[]>([]);
  const [err,setErr]=useState("");
@@ -113,7 +113,7 @@ export function SOCPage({onLoggedOut,security=false,network=false}:{onLoggedOut:
  <div hidden={dnsHistory}><h2>DNS controls</h2>{!dnsHistory&&<PiSecurity key={location.hash} incidents={snap.ids?.Incidents??[]}/>}<DNSControl s={snap} initial="" /></div>
  <DNSHistory s={snap} focused={dnsHistory}/>
  </section>}
- {tab==="Detections"&&<Detections incidents={snap.ids?.Incidents??[]}/>}
+ {tab==="Detections"&&<Detections key={JSON.stringify([user,location.hash])} user={user} incidents={snap.ids?.Incidents??[]}/>}
  {tab==="Activity"&&<Activity s={snap}/>}
  {tab==="Incident notebook"&&<section className="card"><h2>Incident notebook</h2>
  <p>Incident records use your existing Notes history and exports. Keep “Incident” in the title to find them here.</p>

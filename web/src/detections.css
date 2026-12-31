@@ -12,9 +12,9 @@
 .det .det-item:hover{background:#9688ff12}
 .det .det-item>span:nth-child(2){color:var(--muted);font-size:.84rem}
 .det .det-tag{font-size:.74rem;line-height:1.5;padding:.1rem .5rem;border-radius:.45rem;font-weight:600}
-.det .High{color:#ff9097;background:#f8717120}
-.det .Medium{color:#efb561;background:#fbbf241a}
-.det .Low{color:#7ac4ff;background:#60a5fa21}
+.det .High{color:#ffe2e2;background:#752732}
+.det .Medium{color:#ffedc7;background:#664008}
+.det .Low{color:#dff4ff;background:#194970}
 .det .det-view h3{margin:1.1rem 0 .4rem;font-size:1.2rem}
 .det-view p,.det-settings p{line-height:1.5;margin:.65rem 0 1rem}
 .det-target{font:600 .94rem ui-monospace,monospace;color:var(--accent)}
@@ -33,3 +33,6 @@
 .det-rule label{display:flex;align-items:center;gap:.45rem}
 .det-settings textarea{display:block;width:100%;margin:.5rem 0 1rem}
 @media(max-width:1020px){.det .det-cols{grid-template-columns:minmax(0,1fr)}.det .det-list{max-height:22rem;overflow:auto}.det .det-facts{grid-template-columns:repeat(2,1fr)}.det-rule{grid-template-columns:1fr 5rem}.det-rule small{grid-column:1/-1}}
+
+.det :is(.det-target,.det-item,.det-view,.det-rows){overflow-wrap:anywhere;min-width:0}
+.det details table,.pi-sec details table{width:100%;text-align:left;font-variant-numeric:tabular-nums}

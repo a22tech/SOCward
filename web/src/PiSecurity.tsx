@@ -1,4 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
+import {chooseSource,checkedRows} from "./dnsSample";
 import type {Incident} from "./Operations";
 import {blocked,matches,top,type Question} from "./piEvidence";
 import {PiSummary,type ResolverSummary} from "./PiSummary";
@@ -6,20 +7,32 @@ import "./pi-security.css";
 
 type Audit={At:string;Operation:string;Domain:string;User:string;Result:string};
 type Report={probe:string;source:string;elapsed:number;write:boolean;audit:Audit[]|null;auditError:boolean;
- data:{Queries:Question[];RecordsFiltered:number;Partial:boolean;Blocking:string;
+ data:{Queries:Question[];RecordsFiltered:number;Rejected:number;Duplicates:number;WindowEnd:number;Partial:boolean;Blocking:string;
  Summary?:ResolverSummary}};
 const endpoint="/api/soc/pihole";
 const date=(t:number)=>new Date(t*1000).toLocaleString();
 
 export function usePiSources(enabled=true){
+ return useResolverList(enabled).names;
+}
+
+export function useResolverList(enabled=true){
+ const [failed,fail]=useState(false),[turn,reload]=useState(0);
  const [names,set]=useState<string[]>();
  useEffect(()=>{
   if(!enabled)return;
   const a=new AbortController();
-  fetch(endpoint,{signal:a.signal,cache:"no-store"}).then(r=>r.ok?r.json():[]).then(set).catch(()=>{if(!a.signal.aborted)set([])});
+  fail(false);set(undefined);
+  fetch(endpoint,{signal:a.signal,cache:"no-store"}).then(r=>{
+    if(!r.ok)throw Error();
+    return r.json();
+  }).then(x=>{
+    if(!Array.isArray(x)||!x.every(n=>typeof n==="string"&&n))throw Error();
+    if(!a.signal.aborted)set(x);
+  }).catch(()=>{if(!a.signal.aborted)fail(true)});
   return ()=>a.abort();
- },[enabled]);
- return names;
+ },[enabled,turn]);
+ return {names,failed,refresh:()=>reload(i=>i+1)};
 }
 
 function Response({report,domain,refresh}:{report:Report;domain:string;refresh:()=>void}){
@@ -49,7 +62,7 @@ function Response({report,domain,refresh}:{report:Report;domain:string;refresh:(
 }
 
 export function PiSecurity({incidents}:{incidents:Incident[]}){
- const names=usePiSources();
+ const {names,failed,refresh}=useResolverList();
  const params=new URLSearchParams(location.hash.split("?")[1]);
  const [source,pick]=useState(params.get("source")??""),[domain,setDomain]=useState(params.get("domain")??""),[client,setClient]=useState(params.get("client")??"");
  const [hours,windowSize]=useState(params.get("hours")==="1"?"1":"24"),[filter,setFilter]=useState({domain,client,hours,offset:0});
@@ -61,19 +74,24 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
   if(table.current) table.current.scrollTop=0;
  },[offset]);
  const [error,fail]=useState(false),[reload,retry]=useState(0),[busy,wait]=useState(false);
- const active=names?.includes(source)?source:names?.[0]||"";
+ const active=chooseSource(names,source);
  useEffect(()=>{
   if(!active)return;
   const a=new AbortController();
   const q=new URLSearchParams({...filter,offset:String(filter.offset),source:active});
   fail(false);wait(true);
   fetch(endpoint+"?"+q,{signal:a.signal,cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()})
-   .then(x=>{if(!a.signal.aborted)set({...x,offset:filter.offset})})
+   .then(x=>{if(x.source!==active||!Array.isArray(x.data?.Queries)||!Number.isFinite(x.data.WindowEnd))throw Error();
+    const clean=checkedRows(x.data.Queries);
+    if(!a.signal.aborted)set({...x,data:{...x.data,Queries:clean.rows,Rejected:x.data.Rejected+clean.rejected,Duplicates:x.data.Duplicates+clean.duplicates},offset:filter.offset})})
    .catch(()=>{if(!a.signal.aborted)fail(true)})
    .finally(()=>{if(!a.signal.aborted)wait(false)});
   return ()=>a.abort();
  },[active,filter,reload]);
- if(!names?.length)return names&&(domain||client)?<p>Enable a Pi-hole v6 source in Integrations to view DNS activity.</p>:null;
+ if(failed)return <p role="alert">Cannot list Pi-hole sources. <button onClick={refresh}>Retry</button></p>;
+ if(!names)return <p role="status">Loading Pi-hole sources…</p>;
+ if(!names.length)return <p>No enabled Pi-hole source. Check Integrations.</p>;
+ if(!active)return <p role="alert">Requested resolver unavailable. Choose a source {names.map(n=><button key={n} onClick={()=>{set(undefined);pick(n)}}>{n}</button>)}</p>;
  function search(d:string,c:string,offset=0){
   const normalized=d.trim().toLowerCase().replace(/\.$/,"");
   setDomain(normalized);setClient(c.trim());set(undefined);setFilter({domain:normalized,client:c.trim(),hours,offset});
@@ -83,8 +101,9 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  const times=rows.map(q=>q.Time).sort((a,b)=>a-b);
  const since=report?.audit?.find(x=>x.Domain===filter.domain&&x.Result.startsWith("Exact "));
  const after=since?rows.filter(q=>q.Time>Date.parse(since.At)/1000):[];
+ const end=data?.WindowEnd??0;
  const bins=Array<number>(24).fill(0);
- for(const q of rows){const pos=23-Math.floor((Date.now()/1000-q.Time)/(+filter.hours*150));if(pos>=0&&pos<24)bins[pos]=(bins[pos]??0)+1}
+ for(const q of rows){const pos=23-Math.max(0,Math.min(23,Math.floor((end-q.Time)/(+filter.hours*150))));if(pos>=0&&pos<24)bins[pos]=(bins[pos]??0)+1}
  return <section className="pi-sec">
  <div className="pi-tools"><h3>DNS investigation</h3>
  <select aria-label="Pi-hole source" value={active} onChange={e=>{set(undefined);pick(e.target.value);search(domain,client)}}>{names.map(n=><option key={n}>{n}</option>)}</select>
@@ -99,10 +118,12 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  <h4>Resolver overview · {data.Blocking||"blocking status unavailable"} · {report.elapsed} ms API fetch</h4>
  <p>{report.probe}</p>
  <PiSummary summary={data.Partial?undefined:summary}/>
+ {(data.Rejected>0||data.Duplicates>0)&&<p role="status">Incomplete page · {data.Rejected} invalid · {data.Duplicates} duplicates removed</p>}
  <h4>Query log · {data.RecordsFiltered} matches · last {filter.hours} hours</h4>
  <small>Charts, rankings and evidence cover this page only ({rows.length} queries). Times are local. IP assignments can change.</small>
  {!!rows.length&&<>
- <div className="pi-bars" aria-label="Queries per interval, oldest to newest">{bins.map((n,i)=><span key={i} title={n+" queries · "+date(Date.now()/1000-(24-i)*+filter.hours*150)} style={{height:Math.max(2,100*n/Math.max(...bins,1))+"%",opacity:n?1:0.2}}/>)}</div>
+ <div className="pi-bars" aria-label="Queries per interval, oldest to newest">{bins.map((n,i)=><span key={i} title={n+" queries · "+date(end-(24-i)*+filter.hours*150)} style={{height:Math.max(2,100*n/Math.max(...bins,1))+"%",opacity:n?1:0.2}}/>)}</div>
+ <details><summary>Interval counts</summary><table><thead><tr><th>Starting at</th><th>Queries</th></tr></thead><tbody>{bins.map((n,i)=><tr key={i}><td>{date(end-(24-i)*+filter.hours*150)}</td><td>{n}</td></tr>)}</tbody></table></details>
  <div className="pi-grid">{ranks.map((rank,i)=><div key={i}><b>{["Top domains","Top blocked","Top clients"][i]}</b>
  {rank.map(([name,n])=><button key={name} onClick={()=>i===2?search("",name):search(name,"")}>{name} · {n}</button>)}{!rank.length&&<p>None</p>}</div>)}</div>
  {filter.domain&&<p>{filter.domain} · {new Set(rows.map(q=>q.Client.IP)).size} clients · {date(times[0]!)} – {date(times[times.length-1]!)}
