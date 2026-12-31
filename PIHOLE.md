@@ -4,7 +4,7 @@ Add a Pi-hole source under Integrations with the server base URL, a trusted TLS 
 
 ## Investigate
 
-Open Security → DNS controls. Select a resolver and search by exact domain, client IP or both. The overview uses Pi-hole's summary window. Filters apply to the query log. Windows above 24 hours read Pi-hole's disk database and depend on its privacy and retention settings. Results are paged in batches of 100. New traffic can move page boundaries. Charts and client counts describe the current page. API fetch time is not DNS latency.
+Open Security → DNS controls. Select a resolver and search by exact domain, client IP or both. The overview uses Pi-hole's summary window. Filters apply to the query log. Windows above 24 hours read Pi-hole's disk database and depend on its privacy and retention settings. Results are paged in batches of 100. New traffic can move page boundaries. Charts and client counts describe the current page. A separate two-second check requests the local pi.hole A record on port 53 for sources with a private IP literal. A proxy or custom local name can make the check inconclusive. The displayed API fetch time measures the HTTP requests.
 
 Open a device address or a Suricata DNS/TLS alert to prefill a search. A match needs the same source IP, exact query name or SNI and a timestamp within five minutes. Check DHCP ownership and NAT before attribution. No match in the sampled alerts does not exclude other activity. Query logs are fetched on demand and are not copied into inventory. Treat the browser history, request URLs and any proxy logs as sensitive.
 

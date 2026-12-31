@@ -3,12 +3,14 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/Bestbow35/rackward/internal/collector"
@@ -89,6 +91,8 @@ func (s *server) piSecurity(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 502, "Check filters and Pi-hole permissions, or retry after inventory collection")
 		return
 	}
+	elapsed := time.Since(start).Milliseconds()
+	probe := piProbe(ctx, p.ResolverURL())
 	var history piLedger
 	ok := history.load()
 	var rows []dnsRecord
@@ -97,7 +101,7 @@ func (s *server) piSecurity(w http.ResponseWriter, r *http.Request) {
 			rows = append(rows, item.Record)
 		}
 	}
-	writeJSON(w, 200, map[string]any{"data": data, "source": p.Name(), "elapsed": time.Since(start).Milliseconds(), "write": allowed && ok, "audit": rows, "auditError": !ok})
+	writeJSON(w, 200, map[string]any{"data": data, "source": p.Name(), "elapsed": elapsed, "probe": probe, "write": allowed && ok, "audit": rows, "auditError": !ok})
 }
 
 type piEntry struct {
@@ -115,4 +119,31 @@ func (l *piLedger) load() bool {
 		return true
 	}
 	return socRead(piLog, l) && l.Owned != nil
+}
+
+// Check a fixed local name through the selected resolver only. An API proxy
+// or custom local domain can make this inconclusive even when DNS works.
+func piProbe(parent context.Context, base string) string {
+	u, e := url.Parse(base)
+	if e != nil {
+		return "DNS check unavailable"
+	}
+	ip, e := netip.ParseAddr(u.Hostname())
+	if e != nil || !ip.IsPrivate() || ip.Zone() != "" {
+		return "DNS check requires a direct private IP"
+	}
+	ctx, cancel := context.WithTimeout(parent, 2*time.Second)
+	defer cancel()
+	start := time.Now()
+	var dialed atomic.Bool
+	resolver := net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+		dialed.Store(true)
+		var dialer net.Dialer
+		return dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), "53"))
+	}}
+	ips, e := resolver.LookupIP(ctx, "ip4", "pi.hole.")
+	if e != nil || !dialed.Load() || len(ips) == 0 {
+		return "No confirmed pi.hole A reply"
+	}
+	return "pi.hole A reply in " + time.Since(start).Round(time.Microsecond).String()
 }

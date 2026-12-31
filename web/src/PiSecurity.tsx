@@ -4,19 +4,20 @@ import {blocked,matches,top,type Question} from "./piEvidence";
 import "./pi-security.css";
 
 type Audit={At:string;Operation:string;Domain:string;User:string;Result:string};
-type Report={source:string;elapsed:number;write:boolean;audit:Audit[]|null;auditError:boolean;
+type Report={probe:string;source:string;elapsed:number;write:boolean;audit:Audit[]|null;auditError:boolean;
  data:{Queries:Question[];RecordsFiltered:number;Partial:boolean;Blocking:string;
  Summary:{Queries:{Total:number;Blocked:number;Percent:number};Clients:{Active:number};Gravity:{Last:number;Domains:number}}}};
 const endpoint="/api/soc/pihole";
 const date=(t:number)=>new Date(t*1000).toLocaleString();
 
-export function usePiSources(){
+export function usePiSources(enabled=true){
  const [names,set]=useState<string[]>();
  useEffect(()=>{
+  if(!enabled)return;
   const a=new AbortController();
   fetch(endpoint,{signal:a.signal,cache:"no-store"}).then(r=>r.ok?r.json():[]).then(set).catch(()=>{if(!a.signal.aborted)set([])});
   return ()=>a.abort();
- },[]);
+ },[enabled]);
  return names;
 }
 
@@ -87,6 +88,7 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  {busy&&<p role="status">Reading Pi-hole…</p>}{error&&<p role="alert">Query log unavailable. Check your filters and source permissions, then refresh.</p>}
  {report&&data&&summary&&<>
  <h4>Resolver overview · {data.Blocking||"blocking status unavailable"} · {report.elapsed} ms API fetch</h4>
+ <p>{report.probe}</p>
  {!data.Partial?<><div className="pi-grid">{[["Queries",summary.Queries.Total],["Blocked",summary.Queries.Blocked],["Blocked %",summary.Queries.Percent.toFixed(1)],["Active clients",summary.Clients.Active],["Gravity",summary.Gravity.Domains]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v?.toLocaleString()}</strong></div>)}</div>
  <small>Pi-hole summary across all clients · Gravity updated {summary.Gravity.Last?date(summary.Gravity.Last):"unknown"}</small></>:<p>Summary unavailable</p>}
  <h4>Query log · {data.RecordsFiltered} matches · last {filter.hours} hours</h4>
@@ -105,8 +107,8 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  <td><button onClick={()=>search(q.Domain,"")}>{q.Domain}</button></td><td>{q.Type}</td><td className={blocked(q.Status)?"pi-warn":""}>{q.Status}</td><td>{q.Reply.Type}</td>
  <td>{matches(q,incidents).map((e,j)=><div key={j}>{e.Signature} · {e.Time}</div>)}</td></tr>)}</tbody></table></div>
  {!rows.length&&<p>No queries returned for these filters.</p>}
- <div className="pi-tools"><button disabled={filter.offset===0} onClick={()=>search(filter.domain,filter.client,filter.offset-100)}>Previous</button>
- Page {filter.offset/100+1}<button disabled={filter.offset+100>=data.RecordsFiltered||filter.offset>=100000} onClick={()=>search(filter.domain,filter.client,filter.offset+100)}>Next</button></div>
+ <div className="pi-tools"><button disabled={filter.offset===0} onClick={()=>{set(undefined);setFilter({...filter,offset:filter.offset-100})}}>Previous</button>
+ Page {filter.offset/100+1}<button disabled={filter.offset+100>=data.RecordsFiltered||filter.offset>=100000} onClick={()=>{set(undefined);setFilter({...filter,offset:filter.offset+100})}}>Next</button></div>
  <Response key={active+filter.domain} report={report} domain={filter.domain} refresh={()=>retry(x=>x+1)}/>
  {report.auditError&&<p role="alert">Pi-hole history unavailable. Changes disabled.</p>}
  <details><summary>Pi-hole change history ({report.audit?.length??0})</summary>
