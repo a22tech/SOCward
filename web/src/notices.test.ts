@@ -36,3 +36,10 @@ it("distinguishes a responsive router from a client-side domain test",()=>{
   expect(notices({dns:[row]})[0]!.title).toBe("DNS rule added · router DNS responding · test.example.org");
   expect(notices({dns:[{...row,Operation:"unblock",Result:"removed_ready"}]})[0]!.title).toContain("removed · router DNS responding");
 });
+
+it("links a failure and its recovery to the same activity detail", () => {
+  const feed = [1,2].map(At=>({At,ID:String(At),Text:"monitor",Issue:{ID:"1-1"}}));
+  const items = notices({feed});
+  expect(items).toHaveLength(2);
+  expect(items.every(n=>n.href==="#/security?tab=Activity&issue=1-1")).toBe(true);
+});

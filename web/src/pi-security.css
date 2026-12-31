@@ -23,3 +23,5 @@
 .pi-table :is(td,th){text-align:left;padding:.45rem;max-width:20rem;border-bottom:1px solid #8794ab33}
 .pi-warn{color:#d98135}
 .pi-sec details{padding:.75rem 0;border-top:1px solid #8794ab40}
+/* A short page must not anchor the outer scroll container to a result row. */
+.pi-sec{overflow-anchor:none}

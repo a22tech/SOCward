@@ -10,6 +10,12 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.4.3 - 2026-12-31
+
+- Monitoring notifications now open a specific incident in Security → Activity. Inspect the first observed problem, latest diagnostic, recovery time and observed duration. New events use the existing 100-entry history. Older generic notices cannot recover missing details.
+- Sensor diagnostics use a list of recognized messages. Collection failures are categorized locally without copying raw responses into notifications.
+- DNS controls keeps the outer scroll position stable when switching to a short final page.
+
 ## v3.4.2 - 2026-12-31
 
 - Security → DNS controls aligns the source and time menus with the adjacent buttons. Next and Previous keep the current results visible while loading and start the new page at its first row. If a request fails, the current page stays available for retry.

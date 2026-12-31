@@ -65,6 +65,7 @@ type socEntry struct {
 	ID, Kind string
 	At       int64
 	Text     string
+	Issue    *socIssue `json:",omitempty"`
 }
 type socPush struct {
 	Target, Text string
@@ -80,6 +81,7 @@ type trafficWindow struct {
 	Drops       *int64
 }
 type socMemory struct {
+	OpenIssues         map[string]socIssue `json:",omitempty"`
 	NextEvent, Dropped uint64
 	Traffic            *trafficWindow
 	Config             map[string]map[string]string
@@ -355,7 +357,14 @@ func (m *socMemory) sensorHealth(name string, at, now int64, problem ...string) 
 	} else if len(problem) > 0 && problem[0] != "" {
 		status = "sensor reported an error"
 	}
-	m.state(now, key, status, name, true)
+	reason := ""
+	if status == "sensor stale" {
+		reason = "No current sample within the monitoring window"
+	}
+	if status == "sensor reported an error" {
+		reason = sensorReason(socEnglish.Replace(problem[0]))
+	}
+	m.observeIssue(now, key, name, status, reason, true)
 }
 
 // A sensor identifies its node, but not the cluster. Never attribute a
@@ -366,4 +375,98 @@ func (m *socMemory) sampleTemperature(id, node string, matches int, sensor socSa
 		return
 	}
 	m.sample("hosttemp/"+id, sensor.At, *sensor.HostTemp)
+}
+
+// The UI receives only recognized diagnostics. Never forward raw response
+// bodies, stack traces or credentials to saved history or push channels.
+type socIssue struct {
+	ID, Source, Reason, Latest string
+	Start, End                 int64
+	Changes                    int
+}
+
+func sensorReason(raw string) string {
+	switch raw {
+	case "EVE alerts unavailable", "No recent kernel_drops sample in stats.log", "EVE alerts unavailable. No recent kernel_drops sample in stats.log", "Incomplete snapshot inventory", "Only the oldest 150 snapshots are shown", "Run sudo socward-metrics setup on Wazuh", "Finding summaries unavailable", "Finding timestamp unavailable", "Vulnerability list truncated", "Vulnerability index unavailable":
+		return raw
+	}
+	if strings.HasPrefix(raw, "Incomplete EVE sample (") {
+		var n int
+		if _, e := fmt.Sscanf(raw, "Incomplete EVE sample (%d unreadable records)", &n); e == nil && n > 0 {
+			clean := fmt.Sprintf("Incomplete EVE sample (%d unreadable records)", n)
+			if raw == clean || raw == clean+". No recent kernel_drops sample in stats.log" {
+				return raw
+			}
+		}
+	}
+	for _, prefix := range []string{"", "Findings: ", "Alerts: ", "Thin pool sample unavailable / dmsetup: "} {
+		for _, kind := range []string{"TimeoutError", "PermissionError", "HTTPError", "URLError", "ConnectionError", "OSError", "ValueError", "FileNotFoundError", "CalledProcessError", "JSONDecodeError", "TimeoutExpired"} {
+			if raw == prefix+kind {
+				return raw
+			}
+		}
+	}
+	return "Sensor returned an unrecognized error. Check its local journal."
+}
+func collectorReason(raw string) string {
+	text := strings.ToLower(raw)
+	for _, x := range [][2]string{{"401", "Authentication rejected (401)"}, {"403", "Access denied (403)"}, {"429", "Rate limit (429)"}, {"x509", "TLS certificate validation failed"}, {"connection refused", "Connection refused"}, {"timeout", "Request timed out"}, {"deadline exceeded", "Request timed out"}, {"no such host", "Name resolution failed"}} {
+		if strings.Contains(text, x[0]) {
+			return x[1]
+		}
+	}
+	return "Collection failed. Check this source in Integrations."
+}
+
+// Pair only transitions for the same source. Keep a separate copy of the
+// opening observation in case it ages out of the 100-row activity feed.
+func (m *socMemory) observeIssue(now int64, key, name, status, reason string, notify bool) {
+	if m.OpenIssues == nil {
+		m.OpenIssues = make(map[string]socIssue)
+	}
+	issue, open := m.OpenIssues[key]
+	if status == "OK" && !open {
+		if notify {
+			m.state(now, key, status, name, true)
+		}
+		return
+	}
+	if open && status != "OK" && issue.Latest == reason && m.States[key] == status {
+		return
+	}
+	if status == "OK" {
+		issue.End = now
+		delete(m.OpenIssues, key)
+	} else if open {
+		issue.Latest = reason
+		issue.Changes++
+	} else {
+		issue = socIssue{Source: name, Reason: reason, Latest: reason, Start: now}
+	}
+	label := status
+	if status == "OK" {
+		label = "recovered"
+	}
+	msg := name + " · " + label
+	m.record(now, "monitoring", msg)
+	if issue.ID == "" {
+		issue.ID = m.Feed[0].ID
+	}
+	if status != "OK" {
+		m.OpenIssues[key] = issue
+	}
+	m.States[key] = status
+	if !notify && status == "OK" {
+		delete(m.States, key)
+	}
+	for i := range m.Feed {
+		row := &m.Feed[i]
+		if i == 0 || row.Issue != nil && row.Issue.ID == issue.ID {
+			copy := issue
+			row.Issue = &copy
+		}
+	}
+	if notify && (!open || status == "OK") {
+		m.enqueue(now, msg)
+	}
 }

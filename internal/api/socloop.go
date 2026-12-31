@@ -289,7 +289,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 		}
 		wRead := socRead("/run/socward-lab/wazuh.json", &w) && w.At > 0
 		if wRead && now-w.At <= 180 && w.At <= now+30 && w.Error == "" {
-			m.state(now, "wazuh-api", "OK", "Wazuh API", true)
+			m.observeIssue(now, "wazuh-api", "Wazuh API", "OK", "", true)
 			for _, a := range w.Agents {
 				v := a.Status
 				if v == "active" {
@@ -303,7 +303,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 		if wRead && w.Error == "Manager not configured" {
 			delete(m.States, "wazuh-api")
 		} else if (!wRead && m.States["wazuh-api"] != "") || (wRead && (w.Error != "" || now-w.At > 180 || w.At > now+30)) {
-			m.state(now, "wazuh-api", "offline", "Wazuh API", true)
+			m.observeIssue(now, "wazuh-api", "Wazuh API", "offline", "Manager API unavailable or sample expired", true)
 		}
 		var ids socSample
 		if socRead(socSensorFile("ids"), &ids) && now-ids.At <= 180 && ids.At <= now+30 {
@@ -312,7 +312,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 				if !*ids.Running {
 					status = "stopped"
 				}
-				m.state(now, "ids", status, "Suricata", true)
+				m.observeIssue(now, "ids", "Suricata", status, "Suricata service is not running", true)
 			}
 			if ids.Drops != nil {
 				m.sample("drops", ids.At, float64(*ids.Drops))
@@ -321,6 +321,23 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 				m.sample("logs", ids.At, float64(*ids.LogBytes))
 			}
 		}
+		// Keep collection failures local, separate from external alert delivery.
+		runCtx, stopRuns := context.WithTimeout(ctx, 3*time.Second)
+		if runs, err := d.LastRuns(runCtx); err == nil {
+			for _, run := range runs {
+				at := run.Finished.Unix()
+				if at <= 0 || at > now+30 || now-at > 600 {
+					continue
+				}
+				status, reason := "OK", ""
+				if !run.OK {
+					status = "collection failed"
+					reason = collectorReason(run.Error)
+				}
+				m.observeIssue(at, "source/"+run.Collector, run.Collector, status, reason, false)
+			}
+		}
+		stopRuns()
 		m.operations(ctx, now)
 		m.Last = now
 

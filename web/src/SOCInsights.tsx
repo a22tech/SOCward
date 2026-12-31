@@ -1,3 +1,4 @@
+import {IssueFeed,type ActivityEvent} from "./IssueFeed";
 import {Icon} from "./Icons";
 import type {Snapshot} from "./SOCPage";
 import {freshAt} from "./evidence";
@@ -7,7 +8,7 @@ import type { HealthDTO } from "./api";
 
 type Point={At:number;Value:number};
 type Sensor={At:number;Running?:boolean;Drops?:number;Packets?:number;LogBytes?:number;Alerts?:number;Findings?:number;Levels?:Record<string,number>;Error?:string};
-export type Insights={series?:Record<string,Point[]>;days?:Record<string,number>;feed?:{At:number;Text:string}[];ids?:Sensor;index?:Sensor;channels?:string[];waiting?:number;last?:number};
+export type Insights={series?:Record<string,Point[]>;days?:Record<string,number>;feed?:ActivityEvent[];ids?:Sensor;index?:Sensor;channels?:string[];waiting?:number;last?:number};
 export const local=(ts:number|string)=>new Date(typeof ts==="number"?ts*1000:ts).toLocaleString("en-GB");
 const num=(n?:number)=>n==null?"—":n.toLocaleString("en-GB");
 const recent=(at?:number)=>freshAt(at,Date.now()/1000);
@@ -122,7 +123,7 @@ export function History({s,id,fs}:{s:Insights;id:string;fs:HealthDTO[]}){
 }
 export function Activity({s}:{s:Insights}){
  return <div className="soc-grid"><section className="card"><h2>Activity</h2>
- <div className="soc-scroll">{s.feed?.slice(0,40).map((v,i)=><div className="soc-agent" key={i}><small>{local(v.At)}</small>{v.Text}</div>)}{!s.feed?.length&&"No events yet"}</div></section>
+ <IssueFeed rows={s.feed??[]}/></section>
  <section className="card"><h2>Notifications</h2>
  {["ntfy","discord","telegram"].map(k=><div key={k} className="soc-agent"><b>soc-{k}</b>{s.channels?.includes("soc-"+k)?"Configured":"Not configured"}</div>)}
  <p>Use the exact names above when adding destinations under <a href="#/alerts">Alerts</a>. Get notified when agents disconnect, the API fails, Suricata stops, disk usage reaches 80% or 90%, or a service recovers.</p>

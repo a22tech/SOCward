@@ -4,7 +4,7 @@ type Delivery = {
 };
 export type Inbox = {
   partial?: boolean;
-  feed?: { ID?:string; Kind?:string; At: number; Text: string }[] | null;
+  feed?: { Issue?:{ID:string}; ID?:string; Kind?:string; At: number; Text: string }[] | null;
   dns?: Audit[] | null;
   deliveries?: Delivery[] | null;
 };
@@ -50,7 +50,7 @@ export function notices(data: Inbox): Notice[] {
     const config = row.Kind ? row.Kind==="config" : row.Text.includes("configuration changes");
     add("soc/" + (row.ID || row.Text), row.At * 1000, row.Text,
       health ? "Health" : network ? "Network" : config ? "Configuration" : "Monitoring",
-      health ? "#/health" : network ? "#/map" : config ? "#/configs" : "#/security?tab=Activity");
+      row.Issue?.ID ? "#/security?tab=Activity&issue="+encodeURIComponent(row.Issue.ID) : health ? "#/health" : network ? "#/map" : config ? "#/configs" : "#/security?tab=Activity");
   }
   return [...items.values()].sort((a,b) => b.at - a.at).slice(0,100);
 }
