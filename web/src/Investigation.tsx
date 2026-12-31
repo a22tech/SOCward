@@ -1,3 +1,4 @@
+import {usePiSources} from "./PiSecurity";
 import {DNSControl} from "./DNSControl";
 import {useState} from "react";
 import {createPortal} from "react-dom";
@@ -34,6 +35,7 @@ export function Investigate({e,s,devices,demo=false}:{demo?:boolean;e:Incident;s
  const [chosen,set]=useState<Incident>();
  const [manual,typeDomain]=useState("");
  const a=chosen;
+ const piSources=usePiSources(!demo&&!!a);
  const ips=a?[a.Src,a.Dst]:[];
  const assets=a?devices.filter(d=>d.mgmt_ip&&ips.includes(d.mgmt_ip)):[];
  const names=new Set([...ips,...assets.flatMap(d=>[d.name,d.hostname||""])].map(x=>x.toLowerCase()));
@@ -54,6 +56,7 @@ export function Investigate({e,s,devices,demo=false}:{demo?:boolean;e:Incident;s
  <p className="muted small">Packet direction alone does not establish who started the connection.</p>
  {a.Query&&<p>DNS question ({a.QueryType}) <code>{a.Query}</code>. A request alone does not confirm a connection.</p>}
  {!demo&&<p><a href={"#/notes/new?title="+encodeURIComponent(("Incident - "+a.Signature+" - "+a.Time).slice(0,120))}>Create incident note</a></p>}
+ {!demo&&!!piSources?.length&&(a.SNI||a.Query)&&<p><a href={"#/security?tab=DNS%20controls&domain="+encodeURIComponent(a.SNI||a.Query||"")}>Investigate domain in Pi-hole →</a></p>}
  {demo?<PracticeDNS/>:<DNSControl s={s} initial={a.SNI||a.Query||""}/>}
  <h4>TLS evidence</h4>
  <dl>{[["Server name",a.SNI],["Subject",a.Subject],["Issuer",a.Issuer],["TLS version",a.TLS],["Fingerprint",a.Fingerprint]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"Not observed"}</dd></div>)}</dl>

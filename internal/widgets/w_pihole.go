@@ -1,7 +1,7 @@
 // Widget "pihole", ported from gethomepage/homepage v2.9.1 (HOMEPAGE_REF):
 // src/widgets/pihole/widget.js, proxy.js and component.jsx. Homepage is licensed
 // under the GNU GPL v3.0; this is a changed version: rewritten in Go for
-// Rackward's server-side engine; the v6 session is kept between reads.
+// SOCward's server-side engine; the v6 session is kept between reads.
 
 package widgets
 
@@ -55,10 +55,10 @@ func init() {
 			Needs: "Pi-hole's address and an app password (v6). If Pi-hole is a source already, pick *Use the Pi-hole source*.",
 			Steps: []string{"Pi-hole v6: Settings → Web interface / API → Expert → Configure app password; copy it.",
 				"Pi-hole v5: Settings → API → Show API token."},
-			ReadOnly: "Rackward logs in (one POST to /api/auth, the session is kept) and reads the summary with GET. " +
+			ReadOnly: "SOCward logs in (one POST to /api/auth, the session is kept) and reads the summary with GET. " +
 				"Pi-hole's app password could change settings, but nothing else is ever sent.",
 			Failures: []string{"HTTP 401 at /api/auth: wrong app password.",
-				"Pi-hole runs out of API seats: other tools that log in every read use them up; Rackward keeps one session."},
+				"Pi-hole runs out of API seats: other tools that log in every read use them up; SOCward keeps one session."},
 		},
 	})
 }

@@ -10,6 +10,12 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.4.0 - 2026-12-31
+
+- Security → DNS controls now reads Pi-hole v6 query history on demand. Filter by client or domain, compare sampled Suricata alerts and check how recent client requests were handled. Start from an alert or a device address.
+- Home keeps the blocking indicator visible alongside the statistics widget. OpenWrt controls remain independent.
+- Optional Pi-hole exact deny rules require separate server configuration. See PIHOLE.md for permissions, audit history and verification limits.
+
 ## v3.3.0 - 2026-12-30
 
 - Settings shows local HTTPS below the installed version. If an older service cannot bind port 443, the page offers a systemd fix. Confirm HTTPS on the new address within five minutes.

@@ -574,7 +574,7 @@ func (l *Live) systemFacts(i int, id string, hasWidget bool) []Fact {
 			if d.DHCP {
 				leases += len(d.Leases)
 			}
-			if d.Blocking != "" && !hasWidget {
+			if d.Blocking != "" {
 				f := add("blocking", "blocking", d.Blocking, "text", dev)
 				if d.Blocking == "off" {
 					f.Level = LevelWarn

@@ -405,14 +405,14 @@ var guides = map[string]kindInfo{
 			Needs: []string{
 				"Pi-hole v6 (its REST API). Pi-hole 5 isn't supported: update first (pihole -up).",
 				"Its web password, to create an app password.",
-				"The Rackward host must reach its web port (TCP 80 or 443, or yours). Port 53 (TCP) too, for the DNS check.",
+				"The SOCward host must reach its web port (TCP 80 or 443, or yours). Port 53 (TCP) too, for the DNS check.",
 			},
 			Steps: []GuideStep{
 				{Text: "Pi-hole web UI → Settings → Web interface / API (expert mode on) → Configure app password → Enable new app password. Copy it: it's shown only once."},
-				{Text: "In Rackward: the address is http://<pihole-ip> (or https://), and the app password. Add :port if the web UI uses another one, and leave out /admin. A Pi-hole without a password needs none."},
+				{Text: "In SOCward: the address is http://<pihole-ip> (or https://), and the app password. Add :port if the web UI uses another one, and leave out /admin. A Pi-hole without a password needs none."},
 				{Text: stepTest},
 			},
-			Check: "Pi-hole has no read-only login: an app password can change settings. Rackward sends GET requests only, plus the one login request (POST /api/auth), and keeps its session instead of logging in every time.",
+			Check: "Pi-hole has no read-only login: an app password can change settings. SOCward sends GET requests only, plus the one login request (POST /api/auth), and keeps its session instead of logging in every time.",
 			Tips: []string{
 				"\"HTTP 429\" after many tests: Pi-hole limits open sessions. Wait for old ones to expire, delete them under Settings → Web interface / API, or raise webserver.api.max_sessions.",
 				"\"login refused\": the app password was regenerated or mistyped.",

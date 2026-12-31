@@ -1,0 +1,118 @@
+import {useEffect,useState} from "react";
+import type {Incident} from "./Operations";
+import {blocked,matches,top,type Question} from "./piEvidence";
+import "./pi-security.css";
+
+type Audit={At:string;Operation:string;Domain:string;User:string;Result:string};
+type Report={probe:string;source:string;elapsed:number;write:boolean;audit:Audit[]|null;auditError:boolean;
+ data:{Queries:Question[];RecordsFiltered:number;Partial:boolean;Blocking:string;
+ Summary:{Queries:{Total:number;Blocked:number;Percent:number};Clients:{Active:number};Gravity:{Last:number;Domains:number}}}};
+const endpoint="/api/soc/pihole";
+const date=(t:number)=>new Date(t*1000).toLocaleString();
+
+export function usePiSources(enabled=true){
+ const [names,set]=useState<string[]>();
+ useEffect(()=>{
+  if(!enabled)return;
+  const a=new AbortController();
+  fetch(endpoint,{signal:a.signal,cache:"no-store"}).then(r=>r.ok?r.json():[]).then(set).catch(()=>{if(!a.signal.aborted)set([])});
+  return ()=>a.abort();
+ },[enabled]);
+ return names;
+}
+
+function Response({report,domain,refresh}:{report:Report;domain:string;refresh:()=>void}){
+ const [op,choose]=useState("block"),[confirm,type]=useState(""),[busy,wait]=useState(false),[message,show]=useState("");
+ async function apply(){
+  if(!domain||busy||confirm!==domain)return;
+  wait(true);show("");
+  try{
+   const r=await fetch(endpoint+"?source="+encodeURIComponent(report.source),{method:"POST",
+    headers:{"Content-Type":"application/json","X-Lab-Action":"dns"},
+    body:JSON.stringify({Domain:domain,Operation:op,Confirm:confirm})});
+   if(!r.ok)throw Error();
+   show((await r.json()).Result);refresh();
+  }catch{show("Unable to confirm outcome. Check Pi-hole before retrying.")}
+  finally{type("");wait(false)}
+ }
+ return <div>
+ {report.write?<details><summary>Manage exact deny rule · {report.source}</summary>
+ {domain?<><p>Default group only. Removal requires an unchanged SOCward rule. Type <strong>{domain}</strong> to confirm.</p>
+ <div className="pi-tools"><select aria-label="Operation" disabled={busy} value={op} onChange={e=>{choose(e.target.value);type("")}}>
+ <option value="block">Block</option><option value="unblock">Unblock</option></select>
+ <input aria-label="Confirm exact domain" autoComplete="off" disabled={busy} value={confirm} onChange={e=>type(e.target.value)}/>
+ <button disabled={busy||confirm!==domain} onClick={apply}>{busy?"Applying…":"Apply to Pi-hole"}</button></div></>:<p>Search for one domain first.</p>}
+ </details>:<small>Read only · Pi-hole actions require separate server configuration.</small>}
+ <p role="status">{message}</p>
+ </div>;
+}
+
+export function PiSecurity({incidents}:{incidents:Incident[]}){
+ const names=usePiSources();
+ const params=new URLSearchParams(location.hash.split("?")[1]);
+ const [source,pick]=useState(""),[domain,setDomain]=useState(params.get("domain")??""),[client,setClient]=useState(params.get("client")??"");
+ const [hours,windowSize]=useState("24"),[filter,setFilter]=useState({domain,client,hours,offset:0});
+ const [report,set]=useState<Report>(),[error,fail]=useState(false),[reload,retry]=useState(0),[busy,wait]=useState(false);
+ const active=source||names?.[0]||"";
+ useEffect(()=>{
+  if(!active)return;
+  const a=new AbortController();
+  const q=new URLSearchParams({...filter,offset:String(filter.offset),source:active});
+  fail(false);wait(true);
+  fetch(endpoint+"?"+q,{signal:a.signal,cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()})
+   .then(x=>{if(!a.signal.aborted)set(x)}).catch(()=>{if(!a.signal.aborted){fail(true);set(undefined)}})
+   .finally(()=>{if(!a.signal.aborted)wait(false)});
+  return ()=>a.abort();
+ },[active,filter,reload]);
+ if(!names?.length)return names&&(domain||client)?<p>Enable a Pi-hole v6 source in Integrations to view DNS activity.</p>:null;
+ function search(d:string,c:string,offset=0){
+  const normalized=d.trim().toLowerCase().replace(/\.$/,"");
+  setDomain(normalized);setClient(c.trim());set(undefined);setFilter({domain:normalized,client:c.trim(),hours,offset});
+ }
+ const data=report?.data,rows=data?.Queries??[],summary=data?.Summary;
+ const ranks=[top(rows.map(q=>q.Domain)),top(rows.filter(q=>blocked(q.Status)).map(q=>q.Domain)),top(rows.map(q=>q.Client.IP))];
+ const times=rows.map(q=>q.Time).sort((a,b)=>a-b);
+ const since=report?.audit?.find(x=>x.Domain===filter.domain&&x.Result.startsWith("Exact "));
+ const after=since?rows.filter(q=>q.Time>Date.parse(since.At)/1000):[];
+ const bins=Array<number>(24).fill(0);
+ for(const q of rows){const pos=23-Math.floor((Date.now()/1000-q.Time)/(+filter.hours*150));if(pos>=0&&pos<24)bins[pos]=(bins[pos]??0)+1}
+ return <section className="pi-sec">
+ <div className="pi-tools"><h3>DNS investigation</h3>
+ <select aria-label="Pi-hole source" value={active} onChange={e=>{set(undefined);pick(e.target.value);search(domain,client)}}>{names.map(n=><option key={n}>{n}</option>)}</select>
+ <button onClick={()=>retry(x=>x+1)} disabled={busy}>Refresh</button></div>
+ <form className="pi-tools" onSubmit={e=>{e.preventDefault();search(domain,client)}}>
+ <input aria-label="Exact domain" placeholder="Exact domain" value={domain} onChange={e=>setDomain(e.target.value)}/>
+ <input aria-label="Client IP" placeholder="Client IP" value={client} onChange={e=>setClient(e.target.value)}/>
+ <select aria-label="Time range" value={hours} onChange={e=>windowSize(e.target.value)}>{[1,6,24,168,720].map(h=><option key={h} value={h}>{h>24?h/24+" days":h+" hours"}</option>)}</select>
+ <button type="submit">Search</button><button type="button" onClick={()=>search("","")}>Clear filters</button></form>
+ {busy&&<p role="status">Reading Pi-hole…</p>}{error&&<p role="alert">Query log unavailable. Check your filters and source permissions, then refresh.</p>}
+ {report&&data&&summary&&<>
+ <h4>Resolver overview · {data.Blocking||"blocking status unavailable"} · {report.elapsed} ms API fetch</h4>
+ <p>{report.probe}</p>
+ {!data.Partial?<><div className="pi-grid">{[["Queries",summary.Queries.Total],["Blocked",summary.Queries.Blocked],["Blocked %",summary.Queries.Percent.toFixed(1)],["Active clients",summary.Clients.Active],["Gravity",summary.Gravity.Domains]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v?.toLocaleString()}</strong></div>)}</div>
+ <small>Pi-hole summary across all clients · Gravity updated {summary.Gravity.Last?date(summary.Gravity.Last):"unknown"}</small></>:<p>Summary unavailable</p>}
+ <h4>Query log · {data.RecordsFiltered} matches · last {filter.hours} hours</h4>
+ <small>Charts, rankings and evidence cover this page only ({rows.length} queries). Times are local. IP assignments can change.</small>
+ {!!rows.length&&<>
+ <div className="pi-bars" aria-label="Queries per interval, oldest to newest">{bins.map((n,i)=><span key={i} title={n+" queries · "+date(Date.now()/1000-(24-i)*+filter.hours*150)} style={{height:Math.max(2,100*n/Math.max(...bins,1))+"%",opacity:n?1:0.2}}/>)}</div>
+ <div className="pi-grid">{ranks.map((rank,i)=><div key={i}><b>{["Top domains","Top blocked","Top clients"][i]}</b>
+ {rank.map(([name,n])=><button key={name} onClick={()=>i===2?search("",name):search(name,"")}>{name} · {n}</button>)}{!rank.length&&<p>None</p>}</div>)}</div>
+ {filter.domain&&<p>{filter.domain} · {new Set(rows.map(q=>q.Client.IP)).size} clients · {date(times[0]!)} – {date(times[times.length-1]!)}
+ {times.length>1&&filter.client&&" · mean interval "+((times[times.length-1]!-times[0]!)/(times.length-1)).toFixed(1)+" s"}</p>}
+ </>}
+ {since&&<p>After {since.Operation} · {after.length} observed requests, {after.filter(q=>blocked(q.Status)).length} blocked by Pi-hole. {after.length===0?"Client outcome unverified.":"Other rules may contribute."}</p>}
+ <small>Suricata matches require the same client IP and domain within five minutes. A query does not prove a connection.</small>
+ <div className="pi-table"><table><thead><tr>{["Time","Client","Domain","Type","Decision","Reply","Suricata"].map(k=><th key={k}>{k}</th>)}</tr></thead>
+ <tbody>{rows.map((q,i)=><tr key={i}><td>{date(q.Time)}</td><td><button onClick={()=>search(filter.domain,q.Client.IP)}>{q.Client.Name||q.Client.IP}</button>{q.Client.Name&&<small>{q.Client.IP}</small>}</td>
+ <td><button onClick={()=>search(q.Domain,"")}>{q.Domain}</button></td><td>{q.Type}</td><td className={blocked(q.Status)?"pi-warn":""}>{q.Status}</td><td>{q.Reply.Type}</td>
+ <td>{matches(q,incidents).map((e,j)=><div key={j}>{e.Signature} · {e.Time}</div>)}</td></tr>)}</tbody></table></div>
+ {!rows.length&&<p>No queries returned for these filters.</p>}
+ <div className="pi-tools"><button disabled={filter.offset===0} onClick={()=>{set(undefined);setFilter({...filter,offset:filter.offset-100})}}>Previous</button>
+ Page {filter.offset/100+1}<button disabled={filter.offset+100>=data.RecordsFiltered||filter.offset>=100000} onClick={()=>{set(undefined);setFilter({...filter,offset:filter.offset+100})}}>Next</button></div>
+ <Response key={active+filter.domain} report={report} domain={filter.domain} refresh={()=>retry(x=>x+1)}/>
+ {report.auditError&&<p role="alert">Pi-hole history unavailable. Changes disabled.</p>}
+ <details><summary>Pi-hole change history ({report.audit?.length??0})</summary>
+ {report.audit?.map((row,i)=><p key={i}>{new Date(row.At).toLocaleString()} · {row.User} · {row.Operation} <b>{row.Domain}</b> · {row.Result}</p>)}</details>
+ </>}
+ </section>;
+}

@@ -21,6 +21,10 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 		s.notificationCenter(w, r)
 		return
 	}
+	if r.URL.Path == "/api/soc/pihole" {
+		s.piSecurity(w, r)
+		return
+	}
 	if r.URL.Path == "/api/soc/dns" {
 		dnsChange(w, r, s.auth.user(r), fromNearby(r))
 		return
