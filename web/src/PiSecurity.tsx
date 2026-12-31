@@ -74,7 +74,7 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  const since=report?.audit?.find(x=>x.Domain===filter.domain&&x.Result.startsWith("Exact "));
  const after=since?rows.filter(q=>q.Time>Date.parse(since.At)/1000):[];
  const bins=Array<number>(24).fill(0);
- for(const q of rows){const pos=23-Math.floor((Date.now()/1000-q.Time)/(+filter.hours*150));if(pos>=0&&pos<24)bins[pos]++}
+ for(const q of rows){const pos=23-Math.floor((Date.now()/1000-q.Time)/(+filter.hours*150));if(pos>=0&&pos<24)bins[pos]=(bins[pos]??0)+1}
  return <section className="pi-sec">
  <div className="pi-tools"><h3>DNS investigation</h3>
  <select aria-label="Pi-hole source" value={active} onChange={e=>{set(undefined);pick(e.target.value);search(domain,client)}}>{names.map(n=><option key={n}>{n}</option>)}</select>
@@ -87,7 +87,7 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  {busy&&<p role="status">Reading Pi-hole…</p>}{error&&<p role="alert">Query log unavailable. Check your filters and source permissions, then refresh.</p>}
  {report&&data&&summary&&<>
  <h4>Resolver overview · {data.Blocking||"blocking status unavailable"} · {report.elapsed} ms API fetch</h4>
- {!data.Partial?<><div className="pi-grid">{[["Queries",summary.Queries.Total],["Blocked",summary.Queries.Blocked],["Blocked %",summary.Queries.Percent.toFixed(1)],["Active clients",summary.Clients.Active],["Gravity",summary.Gravity.Domains]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v.toLocaleString()}</strong></div>)}</div>
+ {!data.Partial?<><div className="pi-grid">{[["Queries",summary.Queries.Total],["Blocked",summary.Queries.Blocked],["Blocked %",summary.Queries.Percent.toFixed(1)],["Active clients",summary.Clients.Active],["Gravity",summary.Gravity.Domains]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v?.toLocaleString()}</strong></div>)}</div>
  <small>Pi-hole summary across all clients · Gravity updated {summary.Gravity.Last?date(summary.Gravity.Last):"unknown"}</small></>:<p>Summary unavailable</p>}
  <h4>Query log · {data.RecordsFiltered} matches · last {filter.hours} hours</h4>
  <small>Charts, rankings and evidence cover this page only ({rows.length} queries). Times are local. IP assignments can change.</small>
@@ -95,8 +95,8 @@ export function PiSecurity({incidents}:{incidents:Incident[]}){
  <div className="pi-bars" aria-label="Queries per interval, oldest to newest">{bins.map((n,i)=><span key={i} title={n+" queries · "+date(Date.now()/1000-(24-i)*+filter.hours*150)} style={{height:Math.max(2,100*n/Math.max(...bins,1))+"%",opacity:n?1:0.2}}/>)}</div>
  <div className="pi-grid">{ranks.map((rank,i)=><div key={i}><b>{["Top domains","Top blocked","Top clients"][i]}</b>
  {rank.map(([name,n])=><button key={name} onClick={()=>i===2?search("",name):search(name,"")}>{name} · {n}</button>)}{!rank.length&&<p>None</p>}</div>)}</div>
- {filter.domain&&<p>{filter.domain} · {new Set(rows.map(q=>q.Client.IP)).size} clients · {date(times[0])} – {date(times[times.length-1])}
- {times.length>1&&filter.client&&" · mean interval "+((times[times.length-1]-times[0])/(times.length-1)).toFixed(1)+" s"}</p>}
+ {filter.domain&&<p>{filter.domain} · {new Set(rows.map(q=>q.Client.IP)).size} clients · {date(times[0]!)} – {date(times[times.length-1]!)}
+ {times.length>1&&filter.client&&" · mean interval "+((times[times.length-1]!-times[0]!)/(times.length-1)).toFixed(1)+" s"}</p>}
  </>}
  {since&&<p>After {since.Operation} · {after.length} observed requests, {after.filter(q=>blocked(q.Status)).length} blocked by Pi-hole. {after.length===0?"Client outcome unverified.":"Other rules may contribute."}</p>}
  <small>Suricata matches require the same client IP and domain within five minutes. A query does not prove a connection.</small>
