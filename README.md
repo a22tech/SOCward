@@ -50,13 +50,13 @@ See the [v3.6 audit checklist](docs/audit-v3.6.md) for verification steps and re
 
 ## Showcases
 
-These screenshots show the **v3.6.0** demo. It preserves the layout, device relationships and selected measurements of a home lab. Addresses, switch and access point models, firewall rules, event history and DNS queries use example data.
+These screenshots show the **v3.6.0** demo. It preserves the layout, device relationships and selected measurements of a home lab. Device names, addresses, switch and access point models, firewall rules, event history and DNS queries use example data.
 
 ![Dashboard showing four running guests, 99 priority signals and two active Wazuh agents](docs/showcase/dashboard.png)
 
 ### What did Pi-hole and Suricata see?
 
-Open **Security → Detections** and select `training.example.org`. Two Pi-hole queries from `main-pc` match five Suricata alerts by client IP and DNS name or TLS SNI within five minutes. The seven configurable rules check the last hour using up to 1,000 queries from a 24-hour sample. Here, only 1,000 of 26,287 queries were read, so SOCward pauses the newly observed domain check. A match is a lead to investigate. The rules never block traffic automatically. [Connect Pi-hole v6 and review the sampling limits](PIHOLE.md).
+Open **Security → Detections** and select `training.example.org`. Two Pi-hole queries from `atlas-07` match five Suricata alerts by client IP and DNS name or TLS SNI within five minutes. The seven configurable rules check the last hour using up to 1,000 queries from a 24-hour sample. Here, only 1,000 of 26,287 queries were read, so SOCward pauses the newly observed domain check. A match is a lead to investigate. The rules never block traffic automatically. [Connect Pi-hole v6 and review the sampling limits](PIHOLE.md).
 
 ![Pi-hole detections showing two high-severity Suricata correlations, four traffic bursts and a partial sample warning](docs/showcase/detections.png)
 
@@ -64,7 +64,7 @@ Open **Security → Detections** and select `training.example.org`. Two Pi-hole 
 
 Open **Security → Investigate** and choose **Investigate** on *Suspicious certificate pattern*. Compare the client, DNS request and TLS server name, then review the five connections to the same hostname.
 
-![Suricata investigation with TLS evidence, the preceding DNS query and five connections from main-pc](docs/showcase/alert.png)
+![Suricata investigation with TLS evidence, the preceding DNS query and five connections from atlas-07](docs/showcase/alert.png)
 
 ### Did the DNS block take effect?
 
@@ -76,13 +76,13 @@ On a live system, [OpenWrt DNS actions](deploy/DNS.md) require a restricted acco
 
 ### What depends on the switch?
 
-Open **Map** and follow the links from **SW-HOME.home.arpa** to OpenWrt, the access point, `main-pc` and the Proxmox host. Expand the group below the access point to see nine clients. **Network → Wi-Fi** distinguishes inferred links from confirmed associations.
+Open **Map** and follow the links from **fabric-01** to the OpenWrt router, the access point, `atlas-07` and the Proxmox host. Expand the group below the access point to see nine clients. **Network → Wi-Fi** distinguishes inferred links from confirmed associations.
 
-![Network map showing the switch, router, access point, nine grouped clients, main-pc and the Proxmox host](docs/showcase/map.png)
+![Network map showing the switch, router, access point, nine grouped clients, atlas-07 and the Proxmox host](docs/showcase/map.png)
 
 ### Can the Wazuh VM use 12 GiB?
 
-Open **Health → Capacity advisor** and select **wazuh**. Increasing its allocation from 9.78 to 12 GiB requires 2.22 GiB. With 1.62 GiB left after the host reserve, the plan falls short by 0.60 GiB. The simulation leaves Proxmox unchanged.
+Open **Health → Capacity advisor** and select **monitor-01**. Increasing its allocation from 9.78 to 12 GiB requires 2.22 GiB. With 1.62 GiB left after the host reserve, the plan falls short by 0.60 GiB. The simulation leaves Proxmox unchanged.
 
 ![Capacity advisor showing a 0.6 GiB shortfall after increasing the Wazuh allocation to 12 GiB](docs/showcase/planner.png)
 

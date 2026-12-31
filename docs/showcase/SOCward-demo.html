@@ -1394,28 +1394,28 @@ homarr-labs/dashboard-icons (bundled app icons)
    limitations under the License.
 </script><script>(()=>{
 const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)), gib=2**30, now=Math.floor(Date.now()/1000), iso=a=>new Date((now-a)*1000).toISOString();
-const host={Cluster:'proxmox',Node:'pve',Status:'online',At:iso(8),CPU:.029,MaxCPU:8,Mem:15.07*gib,MaxMem:19.38*gib};
-const guests=[['wazuh',9.78,4,129,2.99,90.95],['suricata-ids',3.98,2,75,3.18,71.56],['android',4,2,5,0,0],['socward',1,1,7.78,.15,12.66],['pihole',1,1,7.78,.14,3.66]].map(([Name,m,MaxCPU,d,c,r],i)=>({...host,Name,VMID:100+i,Status:i===2?'stopped':'running',Type:i<3?'qemu':'lxc',CPU:c/100,Mem:m*gib*r/100,MaxCPU,MaxDisk:d*gib,MaxMem:m*gib}));
+const host={Cluster:'proxmox',Node:'hv-01',Status:'online',At:iso(8),CPU:.029,MaxCPU:8,Mem:15.07*gib,MaxMem:19.38*gib};
+const guests=[['monitor-01',9.78,4,129,2.99,90.95],['sensor-01',3.98,2,75,3.18,71.56],['test-01',4,2,5,0,0],['console-01',1,1,7.78,.15,12.66],['dns-01',1,1,7.78,.14,3.66]].map(([Name,m,MaxCPU,d,c,r],i)=>({...host,Name,VMID:100+i,Status:i===2?'stopped':'running',Type:i<3?'qemu':'lxc',CPU:c/100,Mem:m*gib*r/100,MaxCPU,MaxDisk:d*gib,MaxMem:m*gib}));
 const ip=(v,h)=>'198.18.'+v+'.'+h, mac=i=>'02:00:5e:10:00:'+i.toString(16).padStart(2,'0');
-const stations=[['TeliaOTT_SDMC8919',10],['',10],['',10],['',10],['Samsung',20],['iPhone',20],['',20],['iPad',30],['',30]];
+const stations=[['lyra-12',10],['',10],['',10],['',10],['nova-03',20],['vega-08',20],['',20],['luna-09',30],['',30]];
 const nodes=[
- ['gw','OpenWrt','router','Ubiquiti',99,51,16,0,0],
- ['core','SW-HOME.home.arpa','switch','Cisco',99,52,53,520,0],
- ['ap','Cisco AP','ap','Cisco',99,53,1,690,285],
- ['host','pve','server','Proxmox',99,54,1,1120,0],
- ['pc','main-pc','client','',10,55,1,180,285],
+ ['gw','edge-01','router','OpenWrt',99,51,16,0,0],
+ ['core','fabric-01','switch','',99,52,53,520,0],
+ ['ap','radio-01','ap','',99,53,1,690,285],
+ ['host','hv-01','server','Proxmox',99,54,1,1120,0],
+ ['pc','atlas-07','client','',10,55,1,180,285],
  ...stations.map(([name,v],i)=>['w'+i,name||ip(v,61+i),'client','',v,61+i,0,i*310+690,520]),
  ...guests.map(({Name},i)=>['vm'+i,Name,'vm','',i===2?50:40,73+i,0]),
  ...seq(12,i=>['lease'+i,ip(10,110+i),i===11?'other':'client','',10,110+i,0])
-].map(([id,name,kind,vendor,vlan,h,ports,x,y],i)=>({id,name,kind,vendor,mgmt_ip:ip(vlan,h),mac:mac(i+1),ports,position:x==null?undefined:{x,y},status:id==='vm2'?'down':id==='ap'?'unknown':'up',present:id!=='vm2',source:['OpenWrt','Cisco','Cisco','proxmox'][i]||'OpenWrt',sources:[['OpenWrt','Cisco','Cisco','proxmox'][i]||'OpenWrt'],first_seen:iso(500000),last_seen:iso(17),...(id==='host'?{guests:{total:5,running:4}}:{})}));
+].map(([id,name,kind,vendor,vlan,h,ports,x,y],i)=>({id,name,kind,vendor,mgmt_ip:ip(vlan,h),mac:mac(i+1),macs:[mac(i+1)],manual_fields:[],...(id.startsWith('vm')?{parent_id:'host',guest_kind:guests[i-14].Type==='qemu'?'vm':'lxc',guest_id:String(guests[i-14].VMID)}:{}),ports,position:x==null?undefined:{x,y},status:id==='vm2'?'down':id==='ap'?'unknown':'up',present:id!=='vm2',source:['OpenWrt','Network','Network','proxmox'][i]||'edge-01',sources:[['OpenWrt','Network','Network','proxmox'][i]||'edge-01'],first_seen:iso(500000),last_seen:iso(17),...(id==='host'?{guests:{total:5,running:4}}:{})}));
 const end=(device_id,name,label=name)=>({device_id,interface:name,label,speed_mbps:1000});
-const links=[['gw','eth1',1,'TRUNK_TO_USG'],['ap','eth0',7],['host','nic0',9,'PROXMOX_SERVER'],['pc','eth0',3,'PRIMARY_TEST_PC'],...stations.map((_,i)=>['w'+i,'wlan0',i+1])].map(([id,p,n,label],i)=>({id:'link'+i,a:i>=4?end('ap','radio'+n):end('core','Gi1/0/'+n,label),b:end(id,p),source:i>=4||id==='pc'?'fdb':'lldp',status:'up',confidence:i>=4?.6:1,speed_mbps:i>=4?0:1000,first_seen:iso(86400),last_seen:iso(14)}));
-const network=nodes.slice(0,2).map((dev,s)=>({Name:dev.name,Host:dev.mgmt_ip,At:now-5,Ports:seq(dev.ports,i=>({Name:s?'Gi1/0/'+(i+1):i===0?'wan':i===1?'eth1':'vlan'+i,Label:s?({0:'TRUNK_TO_USG',2:'PRIMARY_TEST_PC',8:'PROXMOX_SERVER'}[i]||''):'',Speed:1000,In:i===0?9.72:.25,Out:i===0?.25:9.72,Watts:null,Up:s?[0,2,6,8].includes(i):i<12}))}));
+const links=[['gw','eth1',1,'UPLINK'],['ap','eth0',7],['host','nic0',9,'COMPUTE'],['pc','eth0',3,'DESK'],...stations.map((_,i)=>['w'+i,'wlan0',i+1])].map(([id,p,n,label],i)=>({id:'link'+i,a:i>=4?end('ap','radio'+n):end('core','Gi1/0/'+n,label),b:end(id,p),source:i>=4||id==='pc'?'fdb':'lldp',status:'up',confidence:i>=4?.6:1,speed_mbps:i>=4?0:1000,first_seen:iso(86400),last_seen:iso(14)}));
+const network=nodes.slice(0,2).map((dev,s)=>({Name:dev.name,Host:dev.mgmt_ip,At:now-5,Ports:seq(dev.ports,i=>({Name:s?'Gi1/0/'+(i+1):i===0?'wan':i===1?'eth1':'vlan'+i,Label:s?({0:'UPLINK',2:'DESK',8:'COMPUTE'}[i]||''):'',Speed:1000,In:i===0?9.72:.25,Out:i===0?.25:9.72,Watts:null,Up:s?[0,2,6,8].includes(i):i<12}))}));
 const zones={lan:1,primary:10,guest:20,iot:30,security:40,ad:50,applications:60,management:99,lab:220};
 Object.assign(network[0],{Zones:[...Object.keys(zones),'wan'],ZoneVLAN:Object.fromEntries(Object.entries(zones).map(([z,n])=>[z,[n]])),Rules:['primary','guest','iot'].map(From=>({From,To:'wan',Scope:'example',Limited:true}))});
 const vlans=Object.entries(zones).map(([name,id])=>({name,id,subnets:[ip(id,0)+'/24'],devices:[],ports:1}));
-const subnets=vlans.map(({name,id,subnets:[cidr]})=>{const ips=nodes.filter(d=>d.mgmt_ip.startsWith(ip(id,''))).map(d=>({ip:d.mgmt_ip,mac:d.mac,name:d.name,device_id:d.id,state:'active',sources:['OpenWrt']}));return {name,cidr,role:'lan',vlan:id,gateway:ip(id,1),sources:['OpenWrt'],size:254,used:ips.length,counts:{active:ips.length},ips,free:[ip(id,2)],free_all:254-ips.length}});
-const health=(kind,name,used_pct,detail={},status='ok',summary='Healthy')=>({device_id:'host',device_name:'pve',source:'proxmox',kind,name,used_pct:used_pct??undefined,status,summary,detail:{cluster:'proxmox',node:'pve',active:true,...detail},read_at:iso(15),since:iso(3600),reasons:[]});
+const subnets=vlans.map(({name,id,subnets:[cidr]})=>{const ips=nodes.filter(d=>d.mgmt_ip.startsWith(ip(id,''))).map(d=>({ip:d.mgmt_ip,mac:d.mac,name:d.name,device_id:d.id,state:'active',sources:['edge-01']}));return {name,cidr,role:'lan',vlan:id,gateway:ip(id,1),sources:['edge-01'],size:254,used:ips.length,counts:{active:ips.length},ips,free:[ip(id,2)],free_all:254-ips.length}});
+const health=(kind,name,used_pct,detail={},status='ok',summary='Healthy')=>({device_id:'host',device_name:'hv-01',source:'proxmox',kind,name,used_pct:used_pct??undefined,status,summary,detail:{cluster:'proxmox',node:'hv-01',active:true,...detail},read_at:iso(15),since:iso(3600),reasons:[]});
 const items=[health('storage','local',35,{avail:51.84*gib},'ok','51.84 GiB free'),health('storage','local-lvm',32,{avail:266.29*gib},'ok','266.29 GiB free'),health('backup','vzdump',null,{},'warning','5 guests in this cluster have no reported backup job'),health('cpu','CPU',2.9),health('memory','RAM',77.76),health('temperature','CPU temperature',null,{},'ok','38 °C'),...[[23.36,5.73,.57],[9.1,5.73,.57],[],[9.95],[11.08]].flatMap((a,i)=>a.map((pct,k)=>health('filesystem',['/','/boot','/boot/efi'][k],pct,{vmid:100+i,guest:guests[i].Name},'ok',pct+'% used')))];
 const client=nodes[4].mgmt_ip, domain='training.example.org', second='sync.example.net';
 const rows=[552,82,68,80,218].flatMap((count,k)=>seq(count,i=>({ID:k+'-'+i,Time:now-(k===4?3900+i*10:i<2?25+k*23:26+Math.floor(i/count*260)),Domain:k<2&&i<2?k?second:domain:'cdn'+(i%71)+'.example.com',Client:{Name:nodes[4+k].name,IP:nodes[4+k].mgmt_ip},Reply:{Type:'IP'},Status:i%7===5?'GRAVITY':'FORWARDED',Type:i%2?'AAAA':'A'}))).sort((a,b)=>b.Time-a.Time);
@@ -1424,35 +1424,52 @@ const Incidents=seq(99,i=>{
  return {Time:iso(age),Signature:i<5?'Suspicious certificate pattern':i<7?'DNS request to flagged domain':['Unusual outbound TLS session','Repeated connection attempt','Uncommon DNS response'][i%3],SID:String(900001+(i<5?0:i<7?1:2+i%3)),Flow:String(120054+i),Severity:i===0?1:2,Src,Dst:'203.0.113.'+(8+(i<5?0:i<7?1:i)),SrcPort:String(54001+i),DstPort:i===5||i===6?'53':'443',Proto:i===5||i===6?'UDP':'TCP',Category:i<5?'TLS certificate':'Network activity',DstASN:'AS64496 / Example Network',...(i===5||i===6?{Query:SNI,QueryType:'A'}:{SNI,Subject:'CN='+SNI,Issuer:'Example Training CA',TLS:'TLS 1.3',Fingerprint:'Training certificate'}),DNS:[{Client:Src,Time:iso(age+2),Type:'A'}],TLSCount:5,Clients:[Src],History:seq(5,j=>({Time:iso(age+j*6),Client:Src}))}
 });
 const series={};
-for(const [key,value] of Object.entries({'rx/OpenWrt/wan':9.72,'tx/OpenWrt/wan':.25,pps:315,'drop-rate':.36,'hostcpu/proxmox/pve':2.9,'hostram/proxmox/pve':77.76,'hosttemp/proxmox/pve':38,'ids-log':.53}))series[key]=seq(145,i=>({At:now-(144-i)*600,Value:i===144?value:key.startsWith('hostcpu')&&i===51?19.07:value*(1+(.5*Math.sin(i/7)+.4*Math.cos(i*1.6))*(key.startsWith('host')?.08:.85))}));
+for(const [key,value] of Object.entries({'rx/edge-01/wan':9.72,'tx/edge-01/wan':.25,pps:315,'drop-rate':.36,'hostcpu/proxmox/hv-01':2.9,'hostram/proxmox/hv-01':77.76,'hosttemp/proxmox/hv-01':38,'ids-log':.53}))series[key]=seq(145,i=>({At:now-(144-i)*600,Value:i===144?value:key.startsWith('hostcpu')&&i===51?19.07:value*(1+(.5*Math.sin(i/7)+.4*Math.cos(i*1.6))*(key.startsWith('host')?.08:.85))}));
 series.logs=seq(145,i=>({At:now-(144-i)*600,Value:(1.09-.56*i/144)*gib}));
 const data={version:'3.6.0',enabled:true,last:now,hosts:[host],guests,snapshotDays:14,idleMinutes:60,network,lastTraffic:now-5,series,
- wazuh:{at:now,agents:['main-pc','sensor'].map((name,i)=>({id:'00'+(i+1),name,status:'active',lastKeepAlive:iso(12+i*10)}))},
- index:{At:now,Alerts:0,Findings:4188,LastEvent:now-32,Events:[]},pve:{At:now,HostNode:'pve',HostTemp:38,HostLoad:[.56,.71,.68]},
+ wazuh:{at:now,agents:['atlas-07','agent-02'].map((name,i)=>({id:'00'+(i+1),name,status:'active',lastKeepAlive:iso(12+i*10)}))},
+ index:{At:now,Alerts:0,Findings:4188,LastEvent:now-32,Events:[]},pve:{At:now,HostNode:'hv-01',HostTemp:38,HostLoad:[.56,.71,.68]},
  ids:{At:now,Running:true,RulesLoaded:53327,RulesFailed:0,Packets:134424618,Drops:489340,LogBytes:.53*gib,Incidents},
  dnsEnabled:true,dnsLocal:true,dnsAudit:[{At:iso(72),Domain:'ads.example.net',Operation:'block',User:'demo',Result:'added_ready'}],
- feed:seq(96,i=>({Text:['OpenWrt · firewall configuration changed','pve · storage check recovered','Suricata IDS · sensor reporting','Pi-hole · DNS check completed','Wazuh · agent connected'][i%5],Kind:['config','disk','ids','dns','agent'][i%5],At:now-120-i*365}))};
+ feed:seq(96,i=>({Text:['edge-01 · firewall configuration changed','hv-01 · storage check recovered','Suricata IDS · sensor reporting','Pi-hole · DNS check completed','Wazuh · agent connected'][i%5],Kind:['config','disk','ids','dns','agent'][i%5],At:now-120-i*365}))};
 
-const tiles=['Pi-hole','Proxmox VE','Wazuh','SOCward'].map((name,i)=>({name,key:'app-'+i,kind:'link',device_name:['pihole','pve','wazuh','socward'][i],device_id:['vm4','host','vm0','vm3'][i],description:['26,674 queries · 3,808 blocked · 14% · 85,361 domains','v9.2.2 · 2/3 VMs · 2/2 LXC · 78% RAM','2 active agents','v3.6.0'][i],category:['Network','Infrastructure','Security','Security'][i],url:['#/security?tab=DNS%20controls','#/health/capacity','#/security','#/soc'][i],status:'up',uptime_24h:100,latency_ms:[61,4,12,3][i],hidden:false,pinned:false,position:i,widgets:[]}));
-const configs=['Firewall','DHCP','DNS','Interfaces','Switch ports','VLANs','Backup schedule'].map((name,i)=>({name,key:'cfg'+i,device_name:i>=4?'SW-HOME.home.arpa':'OpenWrt',device_id:i>=4?'core':'gw',source:'Example',format:'text',ext:'txt',hash:'demo0002',masked:0,size:28,since:iso(120),checked:iso(30),latest:iso(30),last_seen:iso(30),versions:2,changes:1}));
+const tiles=['Pi-hole','Proxmox VE','Wazuh','SOCward'].map((name,i)=>({name,key:'app-'+i,kind:'link',device_name:['dns-01','hv-01','monitor-01','console-01'][i],device_id:['vm4','host','vm0','vm3'][i],description:['26,674 queries · 3,808 blocked · 14% · 85,361 domains','v9.2.2 · 2/3 VMs · 2/2 LXC · 78% RAM','2 active agents','v3.6.0'][i],category:['Network','Infrastructure','Security','Security'][i],url:['#/security?tab=DNS%20controls','#/health/capacity','#/security','#/soc'][i],status:'up',uptime_24h:100,latency_ms:[61,4,12,3][i],hidden:false,pinned:false,position:i,widgets:[]}));
+const configs=['Firewall','DHCP','DNS','Interfaces','Switch ports','VLANs','Backup schedule'].map((name,i)=>({name,key:'cfg'+i,device_name:i>=4?'fabric-01':'edge-01',device_id:i>=4?'core':'gw',source:'Example',format:'text',ext:'txt',hash:'demo0002',masked:0,size:28,since:iso(120),checked:iso(30),latest:iso(30),last_seen:iso(30),versions:2,changes:1}));
 const endpoints={
+ routers:{routers:[]},dns:{servers:[]},actions:{actions:[]},routes:{routes:[]},
  'home/backdrop':{look:{}},tokens:{tokens:[],scopes:[]},'logs/summary':{total:0,categories:{},severities:{},failures:0,failed_logins:[],buckets:[],bucket_s:60},'notes/targets':{notes:[],devices:nodes,services:[]},
  media:{apps:[],edges:[],requests:[],stages:[]},'media/library':{apps:[],settings:{},intervals:[],items:[]},
  exposure:{items:[],upnp:[],off:[],counts:{danger:0,warning:0,ok:0},have:{routers:1,proxies:0}},bmcs:{bmcs:[]},gear:{items:[],gear:[]},faceplates:{devices:[],catalog:{types:0,commit:'',commit_date:''}},
  power:{lab:{},ups:[],meters:[],devices:[],racks:[],no_ups:[],history:[],price_per_kwh:0,currency:'SEK',kwh_30d:0,hours_30d:0,avg_w_30d:0,kwh_month:0,cost_month:0},
 session:{authenticated:true,user:'demo',mode:'password'},settings:{internet_services:[],default_page:'soc',nav:null,lab_name:'Home lab'},sources:{sources:['pihole','proxmox','openwrt','snmp','wazuh'].map(kind=>({kind,name:kind,enabled:true,from:'config',fields:{},secrets:{},last_run:{ok:true,started:iso(20),finished:iso(16)}})),kinds:['openwrt','proxmox','pihole','snmp','wazuh'].map(kind=>({kind,category:kind==='proxmox'?'servers':'network',label:kind,fields:[],guide:{needs:[],steps:[],doc:''},help:'Read-only demo',adds:''})),categories:[{id:'network',label:'Network',help:''},{id:'servers',label:'Servers',help:''}]},version:{version:'v3.6.0'},about:{version:'v3.6.0',release:true,changelog:[],schema:64},
 soc:data,'soc/status':{...data,dns:data.dnsAudit},'soc/plan':{},summary:{v:1,generated_at:iso(0),devices:{total:31,up:30,down:1,unknown:0},guests:{total:5,running:4},services:{total:4,up:4,down:0,unknown:0,paused:0},alerts:{open:0,recovering:0},updates:{available:0,vulnerable:0},exposures:{fix:0,check:0},backups:{failing:0,missing:4},certificates:{expiring:0,expired:0},scan:{last:iso(12),sources:5,failed:0,failed_names:[]},missing:[]},
-home:{tiles,categories:[],groups:[],info:[],default_page:'soc',identify:true,widgets:true,summary:{up:4,down:0,unknown:0,hidden:0},attention:[{key:'backup',level:'warning',category:'backup',title:'pve · Backup vzdump',text:'5 guests in this cluster have no reported backup job',where:'proxmox',since:iso(3600),href:'#/backups'}],bookmarks:[],look:{}},
+home:{tiles,categories:[],groups:[],info:[],default_page:'soc',identify:true,widgets:true,summary:{up:4,down:0,unknown:0,hidden:0},attention:[{key:'backup',level:'warning',category:'backup',title:'hv-01 · Backup vzdump',text:'5 guests in this cluster have no reported backup job',where:'proxmox',since:iso(3600),href:'#/backups'}],bookmarks:[],look:{}},
 health:{items,counts:{status:'warning',ok:13,warning:1,degraded:0,unknown:0}},
 devices:{devices:nodes},topology:{nodes:nodes.slice(0,14),links,wireless:[],wifi_more:0,last_cycle:iso(12),wifi_groups:[]},
 ipam:{vlans,subnets,conflicts:[],outside:[],switches:[],have:{routers:1,dhcp:1,port_vlans:1}},
 configs:{configs,recent:[]},backups:{items:guests.map(({Name,VMID},i)=>({key:Name,target:'vm/'+VMID,name:Name,covered:false,status:i?'missing':'stale',reasons:[i?'No backup reported':'Last backup 8 days ago'],copies:[],flagged:true})),others:[],jobs:[],stores:[],missing:[],counts:{missing:4,stale:1},max_age:'7d',have:{}},
 updates:{items:[],updates:[],recent:[],errors:[],summary:{outdated:0,current:0,unknown:0,vulnerable:0}},events:{events:[]},suggestions:{suggestions:[]},'media/suggestions':{suggestions:[]},'media/apps':{apps:[]},alerts:{targets:[{name:'Demo',kind:'webhook'}],rules:[],chosen:true,alerts:[],open:0,incidents:[],tests:[],recent:[]},'home/layouts':{layouts:[]},logs:{entries:[]},racks:{racks:[],devices:nodes},floors:{floors:[],devices:nodes},notes:{notes:[]},services:{now:iso(0),window:'24h',summary:{up:4,down:0,unknown:0,paused:0},services:tiles.map((t,i)=>({...t,id:i+1,target:t.url,source:'Home lab',kind:'http',last_check:iso(12),history:[],device_present:true,first_seen:iso(80000),last_seen:iso(18),bars:[],uptime:{'24h':100,'7d':100,'30d':100},p95_ms:t.latency_ms,check:{kind:'http',target:t.url,interval_s:60,timeout_s:5,enabled:true,status:'up',fails:0,since:iso(86400),last_ts:iso(14),last_ok:true,last_latency_ms:t.latency_ms}})),checks:[],items:[]},assets:{assets:[],items:[]},domains:{domains:[]},bookmarks:{bookmarks:[]}};
+for(const s of endpoints.services.services)endpoints['services/'+s.id]={...s,window:'24h',results:seq(24,j=>({ts:iso(15+j*3600),ok:true,latency_ms:s.latency_ms}))};
 for(const dev of nodes){
  const sw=dev.id==='core',rows=sw?2:1,ports=(network.find(n=>n.Name===dev.name)?.Ports||[]).map(({Name:name,Label,Up},i)=>({name,display:Label||name,kind:'ethernet',physical:true,port_index:i+1,slot:i+1,oper_up:Up,source:dev.source,speed_mbps:1000,links:[]}));
  const slots=ports.map(({name},i)=>({slot:i+1,index:i+1,number:i+1,row:i%rows,col:Math.floor(i/rows),label:sw?String(i+1):name,kind:'rj45',interface:name}));
  endpoints['devices/'+dev.id+'/ports']={device_id:dev.id,name:dev.name,kind:dev.kind,ports,faceplate:{source:'rule',match:null,approximate:true,height_u:1,look:sw?'silver':'silver desk',groups:[{type:'rj45',rows,cols:Math.ceil(dev.ports/rows),ports:slots}],extra:[],layout:null},unattached:[]};
- endpoints['devices/'+dev.id]=dev;
+ const neighbors=links.filter(l=>l.a.device_id===dev.id||l.b.device_id===dev.id).map(l=>{
+ const local=l.a.device_id===dev.id?l.a:l.b,remote=local===l.a?l.b:l.a;
+ return {...l,local,remote,remote_name:nodes.find(n=>n.id===remote.device_id).name}
+});
+const panel=endpoints['devices/'+dev.id+'/ports'];
+if(!ports.length)panel.faceplate=null;
+for(const link of neighbors){
+ const port=ports.find(p=>p.name===link.local.interface);
+ if(port)port.links.push(link);else panel.unattached.push(link);
+}
+endpoints['devices/'+dev.id+'/versions']={items:[],history:[]};
+const interfaces=ports.length?ports:neighbors.map(({local})=>({name:local.interface,display:local.label,oper_up:true,source:dev.source}));
+endpoints['devices/'+dev.id]={...dev,wireless:[],interfaces,addresses:[{ip:dev.mgmt_ip,prefix_len:24}],links:neighbors,events:[],
+ services:endpoints.services.services.filter(s=>s.device_id===dev.id),
+ guests:nodes.filter(n=>n.parent_id===dev.id),parent_name:nodes.find(n=>n.id===dev.parent_id)?.name,
+ health:items.filter(i=>i.detail.vmid!=null?String(i.detail.vmid)===dev.guest_id:i.device_id===dev.id)};
 }
 window.EventSource=class extends EventTarget{constructor(){super();this.readyState=1;queueMicrotask(()=>{this.onopen?.({});this.dispatchEvent(new Event('open'))})}close(){this.readyState=2}};
 const answer=(x,status=200)=>{const shift=Math.floor(Date.now()/1000)-now;return new Response(JSON.stringify(x,(key,v)=>typeof v==='string'&&/^20\d\d-\d\d-\d\dT/.test(v)?new Date(Date.parse(v)+shift*1000).toISOString():typeof v==='number'&&v>=now-90000&&v<=now?v+shift:v),{status,headers:{'Content-Type':'application/json'}})};
@@ -1467,8 +1484,10 @@ if(k==='configs/text')return new Response(line(q.get('hash')==='demo0001'?1:2));
 if(k==='configs/diff')return answer({from:'demo0001',to:'demo0002',added:1,removed:1,sections:[config.name],rows:[{kind:'changed',left:{n:1,text:line(1)},right:{n:1,text:line(2)}}]});
 }
 if(k==='impact'){
-const id=q.get('id')||q.get('device')||q.get('device_id'),d=nodes.find(d=>d.id===id);
-return answer({subject:id,name:d?.name||'',devices:nodes.slice(0,14).filter(n=>n.id!==id&&(id==='core'||id==='ap'&&n.id.startsWith('w'))),degraded:[],services:[],apps:id==='host'||id==='core'?tiles.map(t=>t.name):[],domains:[]})
+const subject=q.get('subject')||q.get('device')||'',id=subject.replace(/^device:/,''),d=nodes.find(n=>n.id===id);
+const devices=nodes.filter(n=>n.id!==id&&(id==='core'&&(n.parent_id==='host'||links.some(l=>[l.a.device_id,l.b.device_id].includes(n.id)))||id==='ap'&&n.id.startsWith('w')||id==='host'&&n.parent_id==='host')).map(n=>({...n,via:d.name,via_id:id,reason:n.parent_id?'runs_on':'cut_off'}));
+const services=endpoints.services.services.filter(s=>s.device_id===id||devices.some(n=>n.id===s.device_id));
+return answer({subject,name:d?.name||'',devices,degraded:[],services,apps:services.map(t=>t.name),domains:[]})
 }
 if(k==='soc/pihole'){
  if(!q.has('source'))return answer(['pihole']);
