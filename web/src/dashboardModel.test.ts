@@ -1,5 +1,5 @@
 import {it,expect} from "vitest";
-import {groupedSignals,nearest,timeline,parseBoard,reorder} from "./dashboardModel";
+import {healthSummary,groupedSignals,nearest,timeline,parseBoard,reorder} from "./dashboardModel";
 import type {Signal} from "./triage";
 
 it("returns real samples across uneven intervals and sharp peaks",()=>{
@@ -22,4 +22,10 @@ it("retains a missing VM and adds new panels without losing local order",()=>{
  expect(parseBoard("{").order).toEqual([]);
  expect(parseBoard('{"order":["app","app"],"hidden":[],"widths":{"app":6}}').order).toEqual(["app"]);
  expect(parseBoard('{"order":["app"],"hidden":[],"widths":{"app":-8}}').order).toEqual([]);
+});
+
+it("pauses scoring when a failing sensor stops reporting",()=>{
+ expect(healthSummary([true,true,true,false]).score).toBe(75);
+ expect(healthSummary([true,true,true,null])).toEqual({passing:3,measured:3,expected:4,score:null});
+ expect(timeline([{At:1,Value:3},{At:1,Value:8}],1,1)).toEqual([{At:1,Value:8}]);
 });

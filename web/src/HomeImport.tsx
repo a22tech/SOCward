@@ -3,7 +3,7 @@
 // (cards matched to the ones SOCward found by host and port), give the
 // {{HOMEPAGE_VAR_*}} values it needs, choose which existing choices it may
 // replace, then import. Keys go into the widgets, sealed, and never come back.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, HttpError, type ImportFiles, type ImportPlan, type ImportResult, type ImportWidget } from "./api";
 import { Icon } from "./Icons";
 import { takeFiles } from "./files";
@@ -46,34 +46,66 @@ export function HomeImport({ onClose, onDone }: { onClose: () => void; onDone: (
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
+  const revision = useRef(0);
+  const [verified, verify] = useState(false);
+  const invalidate = () => {
+    revision.current++;
+    verify(false);
+    setOver(new Set());
+    setHideOthers(false);
+    setResult(null);
+    setErr("");
+  };
   const load = async (list: File[]) => {
     if (list.length === 0) return;
-    const next = { ...files };
-    for (const f of list) {
-      const k = fileNames.find((n) => f.name.toLowerCase().startsWith(n.key))?.key;
-      if (!k) {
-        setErr(`${f.name}: name it services, bookmarks, widgets or settings (.yaml)`);
-        continue;
-      }
-      next[k] = await f.text();
-    }
-    setFiles(next);
+    invalidate();
     setPlan(null);
+    const token = revision.current;
+    if (list.some(f => f.size > 1048576) || list.reduce((n,f) => n + f.size, 0) > 5 * 1048576) {
+      setErr("Choose files up to 1 MiB each and 5 MiB in total.");
+      return;
+    }
+    const next = { ...files };
+    setBusy(true);
+    try {
+      for (const f of list) {
+        const k = fileNames.find(n => f.name.toLowerCase().startsWith(n.key))?.key;
+        if (!k) { setErr("Choose services, bookmarks, widgets or settings YAML."); return; }
+        next[k] = await f.text();
+        if (token !== revision.current) return;
+      }
+      setFiles(next);
+    } catch {
+      if (token === revision.current) setErr("Could not read the selected files.");
+    } finally {
+      if (token === revision.current) setBusy(false);
+    }
   };
   const preview = async () => {
     setBusy(true);
     setErr("");
     setResult(null);
+    const token = ++revision.current;
+    verify(false);
     try {
+      const data = new TextEncoder();
+      if (Object.values(files).some(f => data.encode(f).length > 1048576) ||
+          data.encode(JSON.stringify({files,vars})).length > 5 * 1048576) {
+        setErr("Import is too large. Limit each file to 1 MiB and the request to 5 MiB.");
+        return;
+      }
       const p = await api.previewImport(files, vars);
+      if (token !== revision.current) return;
       setPlan(p);
+      verify(p.problems.length === 0);
     } catch (x) {
-      setErr(errText(x, "Could not read the files."));
+      if (token === revision.current) setErr(errText(x, "Could not read the files."));
     } finally {
       setBusy(false);
     }
   };
   const apply = async () => {
+    if (!verified || busy) return;
     setBusy(true);
     setErr("");
     try {
@@ -111,7 +143,7 @@ export function HomeImport({ onClose, onDone }: { onClose: () => void; onDone: (
       </p>
       <label className="hi-upload">
         <Icon name="download" size={15} /> Upload files
-        <input type="file" multiple accept=".yaml,.yml,text/yaml" onChange={(e) => void load(takeFiles(e.target))} />
+        <input disabled={busy} type="file" multiple accept=".yaml,.yml,text/yaml" onChange={(e) => void load(takeFiles(e.target))} />
       </label>
       <div className="hi-files">
         {fileNames.map((f) => (
@@ -119,7 +151,7 @@ export function HomeImport({ onClose, onDone }: { onClose: () => void; onDone: (
             <span>
               <code>{f.name}</code> <span className="muted small">{f.about}</span>
             </span>
-            <textarea value={files[f.key]} onChange={(e) => (setFiles({ ...files, [f.key]: e.target.value }), setPlan(null))}
+            <textarea disabled={busy} value={files[f.key]} onChange={(e) => (invalidate(), setFiles({ ...files, [f.key]: e.target.value }), setPlan(null))}
               rows={5} spellCheck={false} placeholder={f.key === "services" ? "- Media:\n    - Sonarr:\n        href: http://10.0.0.20:8989" : ""} />
           </label>
         ))}
@@ -131,10 +163,10 @@ export function HomeImport({ onClose, onDone }: { onClose: () => void; onDone: (
             <label key={v.name}>
               <code>{v.name}</code>
               {v.file ? (
-                <textarea rows={2} value={vars[v.name] ?? ""} onChange={(e) => setVars({ ...vars, [v.name]: e.target.value })}
+                <textarea rows={2} value={vars[v.name] ?? ""} disabled={busy} onChange={(e) => { invalidate(); setVars({ ...vars, [v.name]: e.target.value }); }}
                   placeholder="paste the file's contents" autoComplete="off" spellCheck={false} />
               ) : (
-                <input type="password" value={vars[v.name] ?? ""} onChange={(e) => setVars({ ...vars, [v.name]: e.target.value })}
+                <input type="password" value={vars[v.name] ?? ""} disabled={busy} onChange={(e) => { invalidate(); setVars({ ...vars, [v.name]: e.target.value }); }}
                   autoComplete="off" placeholder={v.set ? "given" : "its value"} />
               )}
             </label>
@@ -143,11 +175,12 @@ export function HomeImport({ onClose, onDone }: { onClose: () => void; onDone: (
         </fieldset>
       )}
       <div className="tile-editor-actions">
-        <button type="button" className={plan ? "" : "primary"} onClick={preview} disabled={busy || empty}>
+        <button type="button" className={verified ? "" : "primary"} onClick={preview} disabled={busy || empty}>
           Preview
         </button>
+        {plan && !verified && <p role="status">Resolve any problems and preview the current values before importing.</p>}
         {plan && (
-          <button type="button" className="primary" onClick={apply} disabled={busy}>
+          <button type="button" className="primary" onClick={apply} disabled={busy || !verified}>
             Import
           </button>
         )}

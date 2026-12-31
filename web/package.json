@@ -1,12 +1,14 @@
 {
-  "name": "rackward-web",
+  "name": "socward-web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit -p .",
-    "build": "tsc --noEmit -p . && vite build && touch dist/.gitkeep",
+    "build": "tsc --noEmit -p . && vite build && node -e \"require('node:fs').closeSync(require('node:fs').openSync('dist/.gitkeep','a'))\"",
+    "lint": "tsc --noEmit -p . && node checks.mjs",
+    "format:check": "node checks.mjs",
     "test": "vitest run"
   },
   "dependencies": {

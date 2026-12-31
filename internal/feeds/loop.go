@@ -14,8 +14,8 @@ import (
 	"github.com/Bestbow35/rackward/internal/updates"
 )
 
-// RackwardKey is the cache key of Rackward's own newest release.
-const RackwardKey = "rackward:release"
+// RackwardKey is the cache key of SOCward's own newest release.
+const RackwardKey = "socward:release"
 
 // Store is what the loop reads and writes.
 type Store interface {
@@ -61,7 +61,7 @@ func (s *Settings) Online(ctx context.Context) bool {
 	return s.get(ctx, SettingOnline, s.OnlineDefault)
 }
 
-// Rackward reports whether Rackward's own release check is on.
+// Rackward reports whether SOCward's own release check is on.
 func (s *Settings) Rackward(ctx context.Context) bool {
 	return s.get(ctx, SettingRackward, s.RackwardDefault)
 }
@@ -291,7 +291,7 @@ func (l *Loop) Round(ctx context.Context, force bool) {
 	}
 }
 
-// announce says that a newer Rackward is out: once per start in the server's
+// announce says that a newer SOCward is out: once per start in the server's
 // log, and once per release to the alert targets. With no target, or none
 // reached, the next round tries again.
 func (l *Loop) announce(ctx context.Context, cache map[string]store.Cached) {
@@ -305,7 +305,7 @@ func (l *Loop) announce(ctx context.Context, cache map[string]store.Cached) {
 	}
 	if l.logged != r.Version {
 		l.logged = r.Version
-		l.Log.Warn("a newer Rackward is available", "running", l.Version, "newest", r.Version, "notes", r.URL)
+		l.Log.Warn("a newer SOCward is available", "running", l.Version, "newest", r.Version, "notes", r.URL)
 	}
 	if l.Announce == nil || !l.Settings.ReleaseAlerts(ctx) {
 		return

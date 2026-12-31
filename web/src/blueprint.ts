@@ -66,7 +66,7 @@ export function records(l:Lab,plans:Planned[]){
  function table(title:string,columns:string[],rows:(string|number|undefined)[][]){
   lines.push("## "+title,"",columns.join(" | "),columns.map(()=>"---").join(" | "),...rows.map(row=>row.map(x=>String(x??"").replaceAll("|","/").replace(/[<>\r\n]/g," ")).join(" | ")),"");
  }
- lines.push("# Home lab inventory","",new Date().toISOString(),"",l.missing.length?"Unavailable: "+l.missing.join(", "):"Snapshot of reporting sources",""); 
+ lines.push("# Home lab inventory","",new Date().toISOString(),"",l.missing.length?"Unavailable: "+l.missing.join(", "):"Snapshot of reporting sources","");
  table("Inventory",["Name","Type","Management IP","VLAN","State","Source"],l.devices.map(d=>[d.name,d.guest_kind||d.kind,d.mgmt_ip,member(l.ip,d.id),d.status,d.source]));
  table("VLAN and IP plan",["VLAN","Name","Network","Gateway","DHCP"],(l.ip?.subnets??[]).map(n=>[n.vlan,n.name,n.cidr,n.gateway,n.pools?.map(p=>p.start+" - "+p.end).join(", ")]));
  table("Addresses",["IP","Assignment","Device","Last seen"],[...(l.ip?.subnets??[]).flatMap(n=>n.ips??[]),...(l.ip?.outside??[])].map(i=>[i.ip,i.use,i.devices?.map(d=>d.name).join(", ")||i.lease?.hostname,i.last_seen]));

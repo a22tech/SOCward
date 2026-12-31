@@ -1,10 +1,10 @@
 // Package homeimport reads a Homepage (gethomepage/homepage) configuration
-// into Rackward's Home, and writes Home back out in Homepage's format (M36,
+// into SOCward's Home, and writes Home back out in Homepage's format (M36,
 // decisions 0065, 0072). It knows Homepage's four files: services.yaml,
 // bookmarks.yaml, widgets.yaml (the info strip) and settings.yaml.
 //
 // Plan reads the files and says what an import would do: the groups, the
-// cards (matched to the cards Rackward discovered by host and port), their
+// cards (matched to the cards SOCward discovered by host and port), their
 // widgets, the bookmarks, the info strip and the page's look, plus every
 // option it doesn't know, every {{HOMEPAGE_VAR_*}} it needs a value for, and
 // every change that would replace a choice already made (a Conflict). Apply
@@ -48,7 +48,7 @@ type Var struct {
 	Set  bool   `json:"set"`
 }
 
-// Tile is a card Rackward has now, for matching and conflicts.
+// Tile is a card SOCward has now, for matching and conflicts.
 type Tile struct {
 	home.Tile
 	// Stored is the user's stored choices for it (nil = none).
@@ -108,7 +108,7 @@ type Group struct {
 	Layout *Layout `json:"layout,omitempty"`
 	Cards  []Card  `json:"cards"`
 	// Parent is the group it's nested in (decision 0082); a group nested
-	// deeper goes in its top group, as Rackward's sections are one level.
+	// deeper goes in its top group, as SOCward's sections are one level.
 	Parent string `json:"parent,omitempty"`
 }
 
@@ -129,7 +129,7 @@ type Card struct {
 	Href        string `json:"href,omitempty"`
 	Description string `json:"description,omitempty"`
 	Icon        string `json:"icon,omitempty"` // a bundled icon's name
-	// Action: "update" (a card Rackward found: Match), "link" (a new link)
+	// Action: "update" (a card SOCward found: Match), "link" (a new link)
 	// or "skip" (Why).
 	Action    string   `json:"action"`
 	Match     string   `json:"match,omitempty"`
@@ -206,6 +206,10 @@ func Make(f Files, vals map[string]string, ex Existing) *Plan {
 			continue
 		}
 		substitute(n, vals, seen)
+		if err := uniqueKeys(n); err != nil {
+			p.Problems = append(p.Problems, file.name+": "+err.Error())
+			continue
+		}
 		docs[file.name] = n
 	}
 	for name, file := range seen {
@@ -374,7 +378,7 @@ func (p *Plan) services(n *yaml.Node, layouts map[string]*Layout, ex Existing, p
 	}
 }
 
-// card reads one service, and matches it to a card Rackward has.
+// card reads one service, and matches it to a card SOCward has.
 func (p *Plan) card(groupName, name string, v *yaml.Node, ex Existing, used map[string]bool, providers map[string]string) Card {
 	c := Card{Name: name, Group: groupName, Widgets: []Widget{}}
 	where := "services.yaml: " + groupName + " / " + name
@@ -392,7 +396,7 @@ func (p *Plan) card(groupName, name string, v *yaml.Node, ex Existing, used map[
 			if ic, ok := bundledIcon(text(e.v)); ok {
 				c.Icon = ic
 			} else if text(e.v) != "" {
-				p.unknown("%s: icon %q isn't a bundled icon (pick or upload one in Rackward)", where, text(e.v))
+				p.unknown("%s: icon %q isn't a bundled icon (pick or upload one in SOCward)", where, text(e.v))
 			}
 		case "widget":
 			wnodes = append(wnodes, e.v)
@@ -400,11 +404,11 @@ func (p *Plan) card(groupName, name string, v *yaml.Node, ex Existing, used map[
 			wnodes = append(wnodes, items(e.v)...)
 		case "ping", "siteMonitor":
 			urls = append(urls, text(e.v))
-			p.unknown("%s: %s (Rackward checks every app it finds itself)", where, e.k)
+			p.unknown("%s: %s (SOCward checks every app it finds itself)", where, e.k)
 		case "container":
 			container = text(e.v)
 		case "server":
-			p.unknown("%s: server (Rackward reads Docker hosts as sources)", where)
+			p.unknown("%s: server (SOCward reads Docker hosts as sources)", where)
 		case "weight", "id":
 		default:
 			p.unknown("%s: %s", where, e.k)
@@ -440,7 +444,7 @@ func (p *Plan) card(groupName, name string, v *yaml.Node, ex Existing, used map[
 		case unresolved(href):
 			c.Action, c.Why = "skip", "its address uses a placeholder: give its value"
 		case !webURL(href):
-			c.Action, c.Why = "skip", "no card Rackward found matches it, and it has no http(s) address for a link"
+			c.Action, c.Why = "skip", "no card SOCward found matches it, and it has no http(s) address for a link"
 		default:
 			c.Action, c.Href = "link", href
 		}
@@ -630,13 +634,13 @@ func (p *Plan) settings(n *yaml.Node, ex Existing, layoutOrder []string, layouts
 			setKey("title")
 		case "background":
 			if e.v.Kind == yaml.ScalarNode {
-				p.unknown("settings.yaml: background image: upload it in Home's page settings (Rackward doesn't fetch it)")
+				p.unknown("settings.yaml: background image: upload it in Home's page settings (SOCward doesn't fetch it)")
 				continue
 			}
 			for _, b := range pairs(e.v) {
 				switch b.k {
 				case "image":
-					p.unknown("settings.yaml: background image: upload it in Home's page settings (Rackward doesn't fetch it)")
+					p.unknown("settings.yaml: background image: upload it in Home's page settings (SOCward doesn't fetch it)")
 				case "blur":
 					if px, ok := blurPX[text(b.v)]; ok {
 						l.BgBlur = px
@@ -717,7 +721,7 @@ func (p *Plan) settings(n *yaml.Node, ex Existing, layoutOrder []string, layouts
 				p.unknown("settings.yaml: quicklaunch: %s (Home's quick launch filters cards and bookmarks)", q.k)
 			}
 		case "theme", "color":
-			p.unknown("settings.yaml: %s (Rackward's own themes stay)", e.k)
+			p.unknown("settings.yaml: %s (SOCward's own themes stay)", e.k)
 		default:
 			p.unknown("settings.yaml: %s", e.k)
 		}

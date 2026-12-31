@@ -245,6 +245,16 @@ func TestHomeImportAPI(t *testing.T) {
 		t.Errorf("Home after the import: %s", body)
 	}
 
+	// Reject an ambiguous file even when another file can be imported.
+	resp, _ = do(t, l.c, "POST", l.url+"/api/home/import", `{"files":{"settings":"title: changed","services":"a: 1\na: 2"}}`)
+	if resp.StatusCode != 400 {
+		t.Fatalf("invalid import: %d", resp.StatusCode)
+	}
+	_, body = do(t, l.c, "GET", l.url+"/api/home", "")
+	if !strings.Contains(body, `"title":"Lab home"`) {
+		t.Fatal("failed import changed Home")
+	}
+
 	// The export: four files in a zip, no keys.
 	resp, body = do(t, l.c, "GET", l.url+"/api/home/export", "")
 	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "application/zip" {
@@ -302,5 +312,24 @@ func TestHomeImportAPI(t *testing.T) {
 		if g.Name == "Lab" && g.Parent != "Infrastructure" {
 			t.Errorf("Homepage's nested group isn't inside its group: %+v", g)
 		}
+	}
+}
+
+// Without a widget manager the link write succeeds but widget creation fails.
+// Exercise the same recovery path as a real failure after a partial import.
+func TestHomeImportAPIRestoresFailedWrite(t *testing.T) {
+	l := newTokenLab(t, nil)
+	const service = "- Media:\n    - Restore probe:\n        href: http://192.0.2.77:8989\n        widget:\n          type: sonarr\n          url: http://192.0.2.77:8989\n          key: fixture\n"
+	raw, err := json.Marshal(map[string]any{"files": map[string]string{"services": service}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, body := do(t, l.c, "POST", l.url+"/api/home/import", string(raw))
+	if resp.StatusCode != 409 || !strings.Contains(body, `"rolled_back":true`) {
+		t.Fatalf("expected recovery: %d %s", resp.StatusCode, body)
+	}
+	resp, body = do(t, l.c, "GET", l.url+"/api/home", "")
+	if resp.StatusCode != 200 || strings.Contains(body, "Restore probe") {
+		t.Fatal("failed import left its link behind")
 	}
 }

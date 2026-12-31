@@ -86,8 +86,14 @@ func (s *server) piSecurity(w http.ResponseWriter, r *http.Request) {
 	offset, _ := strconv.Atoi(q.Get("offset"))
 	domain := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(q.Get("domain"))), ".")
 	start := time.Now()
-	data, e := p.Activity(ctx, domain, q.Get("client"), hours, offset)
-	if e != nil {
+	var data pidns.PiActivity
+	var activityErr error
+	if q.Get("sample") == "detections" {
+		data, activityErr = p.DetectionSample(ctx)
+	} else {
+		data, activityErr = p.Activity(ctx, domain, q.Get("client"), hours, offset)
+	}
+	if activityErr != nil {
 		writeError(w, 502, "Check filters and Pi-hole permissions, or retry after inventory collection")
 		return
 	}

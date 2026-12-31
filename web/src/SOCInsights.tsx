@@ -2,7 +2,7 @@ import {IssueFeed,type ActivityEvent} from "./IssueFeed";
 import {Icon} from "./Icons";
 import type {Snapshot} from "./SOCPage";
 import {freshAt} from "./evidence";
-import {nearest,timeline} from "./dashboardModel";
+import {healthSummary,nearest,timeline} from "./dashboardModel";
 import { useId, useState } from "react";
 import type { HealthDTO } from "./api";
 
@@ -16,13 +16,16 @@ const diskKey=(d:HealthDTO)=>"disk/"+d.device_id+"/"+d.name;
 
 export function OperationalScore({s,guests,agents,disks,manager}:{s:Insights;guests:boolean[];agents:boolean[];disks:HealthDTO[];manager:boolean}){
  const ids=recent(s.ids?.At)?s.ids:undefined;
- const fs=disks.filter(d=>d.used_pct!=null && Date.now()-Date.parse(d.read_at)<2100000);
- const tests=[...guests,...agents,manager,...fs.map(d=>d.used_pct!<80),...(ids?.Running==null?[]:[ids.Running])];
- const score=Math.round(100*tests.filter(Boolean).length/tests.length);
+ const fs=disks.map(d=>d.used_pct!=null&&freshAt(Date.parse(d.read_at)/1000,Date.now()/1000,2100)?d.used_pct<80:null);
+ const {score,passing,measured,expected}=healthSummary([...guests,...agents,manager,...fs,ids?.Running??null]);
  return <section className="sw-score"><small><Icon name="clock" size={14}/>SOC health</small>
- <strong style={{color:score===100?"#38bfaf":"#efbd59"}}>{score} / 100</strong>
- <details><summary>{tests.filter(Boolean).length} of {tests.length} checks passed</summary>
- Checks running guests, connected agents, the Wazuh API, file systems below 80% usage and Suricata when available. Missing disk and sensor readings are excluded. This score measures availability, not security.</details>
+ <strong style={{color:score===100?"#38bfaf":"#efbd59"}}>{score===null?"Partial":score+" / 100"}</strong>
+ <div>Coverage · {measured} of {expected} checks</div>
+ {ids?.Running==null&&<p role="status">Suricata unavailable or stale</p>}
+ {fs.includes(null)&&<p role="status">Missing disk readings · {fs.filter(x=>x===null).length}</p>}
+ <details><summary>{passing} of {measured} measured checks passed</summary>
+ Includes listed guests, agents, the Wazuh API, listed file systems below 80% usage and Suricata.
+ Coverage is based on the current inventory. A missing sensor or stale disk pauses the score.</details>
  {!recent(s.last)&&<p role="alert">The background check is missing or out of date.</p>}
  </section>
 }
@@ -62,7 +65,8 @@ export function Plot({points,label,hours,temperature=false}:{points:Point[];labe
  const [chosen,set]=useState<{at:number;hours:number;locked:boolean}>();
  const end=Date.now()/1000,span=hours*3600,start=end-span;
  const p=timeline(points,end,hours);
- if(p.length<2)return <small className="sw-collecting">{label} · collecting samples</small>;
+ if(p.length===1)return <small>{label} · {p[0]!.Value}{temperature?" °C":"%"} · {local(p[0]!.At)} · one sample</small>;
+ if(!p.length)return <small className="sw-collecting">{label} · collecting samples</small>;
  const peak=p.reduce((best,v)=>v.Value>best.Value?v:best);
  const low=temperature?Math.min(0,...p.map(x=>x.Value)):0;
  const high=Math.max(100,peak.Value);

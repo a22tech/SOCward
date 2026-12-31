@@ -45,7 +45,13 @@ def network_owner(ip):
 def recent_alerts(path, warnings=None):
     from datetime import datetime
     def stamp(r):
-        return datetime.fromisoformat(r['timestamp']).timestamp()
+        value=r['timestamp']
+        if not isinstance(value,str) or len(value)>40 or value[10:11]!='T':
+            raise ValueError('invalid EVE timestamp')
+        parsed=datetime.fromisoformat(value.replace('Z','+00:00'))
+        if parsed.tzinfo is None:
+            raise ValueError('missing EVE time zone')
+        return parsed.timestamp()
     def name(v):
         return v.lower().rstrip('.')[:253] if isinstance(v,str) else ''
     def flow(r):
@@ -68,6 +74,7 @@ def recent_alerts(path, warnings=None):
                 if not isinstance(kind,str) or not kind:
                     raise ValueError('missing event type')
                 if kind=='alert' and len(alerts)<20:
+                    stamp(r)  # Reject bad records before they consume a slot.
                     a=r['alert']
                     alerts.append((r,dict(Time=str(r['timestamp'])[:40],Src=str(r['src_ip'])[:48],
                       Dst=str(r['dest_ip'])[:48],Category=str(a.get('category',''))[:72],
@@ -120,7 +127,8 @@ def recent_alerts(path, warnings=None):
                 e['DNS']=[dict(Time=t,Client=ip,Type=qt) for d,ip,ts,t,qt in queries
                           if d==pivot and ip in (e['Src'],e['Dst']) and 0<=when-ts<=300][:4]
         except (ValueError,TypeError,KeyError,AttributeError,OverflowError,OSError):
-            pass
+            if warnings is not None and 'Incomplete alert context' not in warnings:
+                warnings.append('Incomplete alert context')
         events.append(e)
     return events
 

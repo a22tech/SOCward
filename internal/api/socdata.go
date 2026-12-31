@@ -302,14 +302,15 @@ func socRead(path string, v any) bool {
 // Keep only observed EVE alerts. A quiet sample should not clear the queue.
 func recentIncidents(current, previous []Incident, now int64) []Incident {
 	var out []Incident
-	seen := make(map[[6]string]bool)
+	seen := make(map[[13]string]bool)
 	for _, batch := range [][]Incident{current, previous} {
 		for _, e := range batch {
 			t, err := time.Parse(time.RFC3339Nano, e.Time)
 			if err != nil {
 				t, err = time.Parse("2006-01-02T15:04:05-0700", e.Time)
 			}
-			key := [6]string{e.Time, e.Flow, e.SID, e.Signature, e.Src, e.Dst}
+			key := [13]string{e.Time, e.Flow, e.SID, e.Signature, e.Src, e.Dst,
+				e.Query, e.QueryType, e.SNI, e.SrcPort, e.DstPort, e.Proto, e.Action}
 			if err != nil || t.Unix() < now-86400 || t.Unix() > now+60 || seen[key] {
 				continue
 			}

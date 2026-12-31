@@ -72,6 +72,16 @@ func Apply(ctx context.Context, p *Plan, ex Existing, o Options, t Target) Resul
 		tiles[ex.Tiles[i].Key] = &ex.Tiles[i]
 	}
 
+	// Never clear a working strip when a replacement is incomplete.
+	if len(ex.Info) > 0 && over["info"] {
+		for _, in := range p.Info {
+			if in.Problem != "" || (in.Kind == "widget" && len(in.Widget.Missing) > 0) {
+				r.Problems = append(r.Problems, "Resolve unsupported items or missing keys before replacing the info strip.")
+				return r
+			}
+		}
+	}
+
 	// Groups' layouts.
 	for _, g := range p.Groups {
 		if (g.Layout == nil && g.Parent == "") || !may("group:"+g.Name) {

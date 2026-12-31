@@ -140,6 +140,7 @@ type server struct {
 	build         BuildInfo
 	runner        ActionRunner
 	loops         *LoopStats
+	homeWrites    sync.Mutex
 	actionBusy    sync.Map // subject → true while an action on it runs
 	checksOff     bool
 	discoverOff   bool
@@ -198,6 +199,11 @@ func build(d Deps) (http.Handler, []string) {
 			if s.data == nil {
 				writeError(w, http.StatusServiceUnavailable, "no inventory store")
 				return
+			}
+			// A compensating restore must never undo a concurrent Home edit.
+			if r.Method != http.MethodGet && strings.Contains(pattern, " /api/home") {
+				s.homeWrites.Lock()
+				defer s.homeWrites.Unlock()
 			}
 			h(w, r)
 		})

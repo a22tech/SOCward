@@ -24,13 +24,17 @@ The last 500 Pi-hole actions and active ownership markers are stored in /var/lib
 
 ## DNS detections
 
-Open Security → Detections and choose an enabled Pi-hole v6 source. Opening the view or selecting Run again reads up to ten pages of 100 queries each. Processing runs in the browser. There is no background notification service or automatic blocking for these findings.
+Open Security → Detections and choose an enabled Pi-hole v6 source. Opening the view or selecting Run again requests up to 1,000 queries in one fixed 24-hour window. Processing runs in the browser. There is no background notification service or automatic blocking for these findings.
 
-The rules examine the last hour. The preceding 23 hours in the sample are the comparison period for newly observed names. Pi-hole retention, privacy settings and active traffic can affect coverage. The view reports the sample size. If the read is truncated, the count changes during paging or there are no earlier records, the new-domain rule skips evaluation. Missing findings do not rule out suspicious activity.
+The rules examine the last hour. The preceding 23 hours in the sample are the comparison period for newly observed names. Pi-hole retention, privacy settings and active traffic can affect coverage. The view reports the sample size. If the read is truncated, the returned count differs from the total, duplicate IDs or invalid records were removed or there are no earlier records, the new-domain rule skips evaluation. Missing findings do not rule out suspicious activity.
 
 - Periodic DNS looks for at least 10 separate seconds of activity for the same client and domain. At least 85% of intervals must fall within 10% of the median, which must be between 10 and 900 seconds. Scheduled updates can produce this pattern.
 - Retries use the most recent confirmed SOCward exact block or removal in the available Pi-hole audit log. A repeated query is not proof of a connection.
 - Suricata correlation requires a matching source IP and exact DNS name or TLS SNI within five minutes. Shared domain findings indicate multiple clients looked up a name correlated with at least one alert.
 - Volume and NXDOMAIN checks use rolling five-minute windows per client. The NXDOMAIN rule excludes recognized Pi-hole blocks and special-domain responses.
 
-Use Rules to change thresholds, disable individual rules or exclude an exact name or IP. Preferences are stored in the browser for this site and apply across the selected sources. They do not change Pi-hole. Select Reset defaults and Apply rules to restore the initial configuration.
+Use Rules to change thresholds, disable individual rules or exclude an exact name or IP. Preferences are stored per signed-in user and browser origin across sources. Sessions without a username use temporary rules. Earlier shared preferences are ignored. Reapply your exclusions after upgrading. They do not change Pi-hole. Select Reset defaults and Apply rules to restore the initial configuration.
+
+### Understanding coverage
+
+The on-demand sample is bounded. A busy resolver may return less than one hour of activity. Each enabled rule then describes only the observed rows. Newly observed names require an untruncated response and at least one earlier query. A complete response only describes what Pi-hole retained and exposed. Query IDs are used to reject duplicate deliveries where present. Without IDs, identical lookups remain separate because clients can repeat them legitimately. Confirm unusual results against the resolver before taking action.

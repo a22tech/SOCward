@@ -1,3 +1,4 @@
+import {checkedRows} from "./dnsSample";
 import type {Incident} from "./Operations";
 import {blocked,matches,type Question} from "./piEvidence";
 
@@ -40,7 +41,9 @@ function peak(rows:Question[]){
 export function evaluateDNS(input:Question[],alerts:Incident[],audit:AuditRow[],now:number,policy:Policy,complete=true){
  const limit=policy.limits,out:Finding[]=[];
  const excluded=new Set(policy.excluded.map(cleanName));
- const eligible=input.filter(q=>q.Client.IP&&q.Domain&&q.Time<=now&&q.Time>=now-86400&&!excluded.has(cleanName(q.Domain))&&!excluded.has(q.Client.IP))
+ const clean=checkedRows(input);
+ complete=complete&&!clean.rejected&&!clean.duplicates;
+ const eligible=clean.rows.filter(q=>q.Client.IP&&q.Domain&&q.Time<now+1&&q.Time>=now-86400&&!excluded.has(cleanName(q.Domain))&&!excluded.has(q.Client.IP))
  .map(q=>({...q,Domain:cleanName(q.Domain)})).sort((a,b)=>a.Time-b.Time);
  const recent=eligible.filter(q=>q.Time>=now-3600);
  const old=eligible.filter(q=>q.Time<now-3600);

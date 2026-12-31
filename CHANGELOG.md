@@ -10,6 +10,21 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.6.0 - 2026-12-31
+
+### Monitoring and evidence
+
+- Security → Detections reads up to 1,000 queries in one request. It reports incomplete coverage, ignores repeated query IDs and separates user preferences. Review your exclusions after upgrading.
+- Missing resolver links require a new selection. DNS history includes interval tables, stable time boundaries and invalid-row counts.
+- Refresh the Suricata sender to skip malformed timestamps before the 20-alert limit. The investigation queue distinguishes queries, TLS names, ports, protocols and actions.
+- Missing Suricata or stale listed disk readings pause SOC health scoring. History shows single readings and resolves identical times to the latest supplied value.
+
+### Dashboard and updates
+
+- Home import rejects duplicate keys and extra YAML documents. Edits invalidate the preview. Failed writes trigger an automatic restore attempt from Home version history.
+- Map movement and Wi-Fi grouping use indexed lookups. The optional GitHub release feed now targets SOCward. Server upgrades still use the verified Actions package.
+- The server stays on database schema 64. Existing OpenWrt helpers remain compatible.
+
 ## v3.5.0 - 2026-12-31
 
 - Open Security → Detections with a Pi-hole source to review periodic DNS queries, retries after a confirmed block, Suricata matches, shared flagged domains, newly observed domains, volume spikes and excessive NXDOMAIN replies.

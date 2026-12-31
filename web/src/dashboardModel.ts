@@ -2,8 +2,9 @@ import type {Signal} from "./triage";
 
 export type Reading = {At:number; Value:number};
 export function timeline(points:Reading[], end:number, hours:number) {
-  return points.filter(p=>Number.isFinite(p.At)&&Number.isFinite(p.Value)&&p.At>=end-hours*3600&&p.At<=end)
-    .sort((a,b)=>a.At-b.At);
+  // Later readings supersede earlier values at the same instant.
+  return Array.from(new Map(points.filter(p=>Number.isFinite(p.At)&&Number.isFinite(p.Value)&&p.At>=end-hours*3600&&p.At<=end)
+    .map(p=>[p.At,p] as const)).values()).sort((a,b)=>a.At-b.At);
 }
 export function nearest(a:Reading[],time:number){
   if(!a.length)return -1;
@@ -46,4 +47,11 @@ export function reorder(order:string[],available:string[],from:string,to:string)
   ids.splice(ids.indexOf(from),1);
   ids.splice(dst,0,from);
   return ids;
+}
+
+export function healthSummary(tests:(boolean|null)[]){
+  const passing=tests.filter(x=>x===true).length;
+  const measured=tests.filter(x=>x!==null).length;
+  return {passing,measured,expected:tests.length,
+    score:measured===tests.length&&measured>0?Math.round(100*passing/measured):null};
 }
