@@ -98,12 +98,12 @@ type socMemory struct {
 
 // Normalize lab.4 messages from existing sensors and persisted queues.
 var socEnglish = strings.NewReplacer(
-	"K�r sudo socward-metrics setup p� Wazuh", "Run sudo socward-metrics setup on Wazuh",
+	"Kör sudo socward-metrics setup på Wazuh", "Run sudo socward-metrics setup on Wazuh",
 	"Ingen aktuell kernel_drops i stats.log", "No recent kernel_drops sample in stats.log",
 	"Fynd: ", "Findings: ", "Larm: ", "Alerts: ",
-	"Leverans misslyckades � ", "Delivery failed � ",
-	" � �terst�lld", " � recovered", " � stoppad", " � stopped",
-	"kritisk �90 %", "critical �90%", "varning �80 %", "warning �80%",
+	"Leverans misslyckades · ", "Delivery failed · ",
+	" · återställd", " · recovered", " · stoppad", " · stopped",
+	"kritisk ≥90 %", "critical ≥90%", "varning ≥80 %", "warning ≥80%",
 )
 
 func (m *socMemory) init() {
@@ -144,9 +144,9 @@ func (m *socMemory) state(now int64, k, value, label string, notify bool) {
 	if !known && (value == "OK" || !notify) {
 		return
 	}
-	msg := label + " � " + value
+	msg := label + " · " + value
 	if value == "OK" {
-		msg = label + " � recovered"
+		msg = label + " · recovered"
 	}
 	kind, _, _ := strings.Cut(k, "/")
 	m.record(now, kind, msg)
@@ -190,7 +190,7 @@ func (m *socMemory) deliver(ctx context.Context, now int64, active map[string]bo
 			if p.Attempts < 4 {
 				retries = append(retries, p)
 			} else {
-				m.record(now, "delivery", "Delivery failed � "+p.Target)
+				m.record(now, "delivery", "Delivery failed · "+p.Target)
 			}
 		}
 	}
@@ -209,10 +209,10 @@ func (m *socMemory) sample(k string, t int64, v float64) {
 }
 func socDiskLevel(v float64) string {
 	if v >= 90 {
-		return "critical �90%"
+		return "critical ≥90%"
 	}
 	if v >= 80 {
-		return "warning �80%"
+		return "warning ≥80%"
 	}
 	return "OK"
 }
@@ -448,7 +448,7 @@ func (m *socMemory) observeIssue(now int64, key, name, status, reason string, no
 	if status == "OK" {
 		label = "recovered"
 	}
-	msg := name + " � " + label
+	msg := name + " · " + label
 	m.record(now, "monitoring", msg)
 	if issue.ID == "" {
 		issue.ID = m.Feed[0].ID

@@ -170,7 +170,7 @@ func pending(s *homeimport.Suggestion, c HomeTileDTO) *homeimport.Suggestion {
 	return s
 }
 
-// PUT /api/home/look {.}: Home's layout and appearance, all of it.
+// PUT /api/home/look {…}: Home's layout and appearance, all of it.
 func (s *server) putHomeLook(w http.ResponseWriter, r *http.Request) {
 	hd, ok := s.homeData(w)
 	if !ok {

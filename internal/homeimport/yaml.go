@@ -53,7 +53,7 @@ func deref(n *yaml.Node) *yaml.Node {
 }
 
 // substitute replaces placeholders inside every scalar of n with vals, and
-// records each placeholder it meets in seen (name  file). Values go into
+// records each placeholder it meets in seen (name → file). Values go into
 // scalars after parsing, so a value can't change the YAML's structure.
 func substitute(n *yaml.Node, vals map[string]string, seen map[string]bool) {
 	if n == nil {

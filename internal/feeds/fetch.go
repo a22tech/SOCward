@@ -155,8 +155,8 @@ func (f *Fetcher) github(ctx context.Context, repo string) (updates.Release, err
 	return updates.Release{Version: tagVersion(r.Tag), URL: r.URL, Published: r.Published}, nil
 }
 
-// tagVersion is a release tag as a version: "v1.2.3"  "1.2.3",
-// "release-5.0.1"  "5.0.1".
+// tagVersion is a release tag as a version: "v1.2.3" → "1.2.3",
+// "release-5.0.1" → "5.0.1".
 func tagVersion(tag string) string {
 	tag = strings.TrimSpace(tag)
 	for i, r := range tag {

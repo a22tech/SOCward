@@ -314,3 +314,22 @@ func TestHomeImportAPI(t *testing.T) {
 		}
 	}
 }
+
+// Without a widget manager the link write succeeds but widget creation fails.
+// Exercise the same recovery path as a real failure after a partial import.
+func TestHomeImportAPIRestoresFailedWrite(t *testing.T) {
+	l := newTokenLab(t, nil)
+	const service = "- Media:\n    - Restore probe:\n        href: http://192.0.2.77:8989\n        widget:\n          type: sonarr\n          url: http://192.0.2.77:8989\n          key: fixture\n"
+	raw, err := json.Marshal(map[string]any{"files": map[string]string{"services": service}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, body := do(t, l.c, "POST", l.url+"/api/home/import", string(raw))
+	if resp.StatusCode != 409 || !strings.Contains(body, `"rolled_back":true`) {
+		t.Fatalf("expected recovery: %d %s", resp.StatusCode, body)
+	}
+	resp, body = do(t, l.c, "GET", l.url+"/api/home", "")
+	if resp.StatusCode != 200 || strings.Contains(body, "Restore probe") {
+		t.Fatal("failed import left its link behind")
+	}
+}

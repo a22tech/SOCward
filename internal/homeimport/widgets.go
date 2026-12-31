@@ -142,7 +142,7 @@ func (w *Widget) finish(d *widgets.Def, ex Existing) {
 		}
 	}
 	if d.Internet && !ex.Internet && w.cfg.Borrow == nil {
-		w.Problem = "it calls an internet service: turn on Settings  Home  Widgets that call internet services first"
+		w.Problem = "it calls an internet service: turn on Settings → Home → Widgets that call internet services first"
 	}
 	if w.Problem == "" && !d.NoURL && !d.Local && w.cfg.URL == "" && w.cfg.Borrow == nil {
 		w.Problem = "no url"

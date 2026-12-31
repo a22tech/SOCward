@@ -141,7 +141,7 @@ type server struct {
 	runner        ActionRunner
 	loops         *LoopStats
 	homeWrites    sync.Mutex
-	actionBusy    sync.Map // subject  true while an action on it runs
+	actionBusy    sync.Map // subject → true while an action on it runs
 	checksOff     bool
 	discoverOff   bool
 	web           fs.FS // the UI, for the words it says itself (showcase)
