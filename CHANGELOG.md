@@ -10,6 +10,10 @@ and the new result, and include a concrete example when useful. Call out limits 
 any required sensor, configuration or database steps. Use ### headings and bullets
 so the same notes work in Settings and What's new. -->
 
+## v3.4.1 - 2026-12-31
+
+- Security → DNS controls now displays the Pi-hole blocked percentage, Gravity size and last update correctly. Query history remains available when the summary is missing or incomplete.
+
 ## v3.4.0 - 2026-12-31
 
 - Security → DNS controls now reads Pi-hole v6 query history on demand. Filter by client or domain, compare sampled Suricata alerts and check how recent client requests were handled. Start from an alert or a device address.
