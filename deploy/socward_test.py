@@ -4,6 +4,18 @@ import lab
 sensor=runpy.run_path(str(Path(__file__).with_name("soc-sensor.py")))
 
 class TestTelemetry(unittest.TestCase):
+    def test_bad_timestamps_do_not_displace_alerts(self):
+        import json, tempfile
+        from unittest.mock import patch
+        row=dict(timestamp="2026-01-01T10:00:00.123456+0000",event_type="alert",
+                 src_ip="192.0.2.1",dest_ip="192.0.2.2",alert=dict(signature="sample",severity=1))
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sensor['recent_alerts'].__globals__,network_owner=lambda ip: ''):
+            p=Path(tmp)/'eve.json'
+            p.write_text('\n'.join(json.dumps(x) for x in [row]+[dict(row,timestamp='bad')]*20))
+            warnings=[]
+            self.assertEqual([x['Time'] for x in sensor["recent_alerts"](p,warnings)],[row['timestamp']])
+            self.assertEqual(warnings,['Incomplete EVE sample (20 unreadable records)'])
+
     def test_https_anchor_requires_valid_proof_for_this_packet(self):
         import base64, hmac
         key, packet, root = bytes(range(32)), b'sample', b'public root'

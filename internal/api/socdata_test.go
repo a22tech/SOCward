@@ -44,6 +44,14 @@ func TestSOCSensor(t *testing.T) {
 
 func TestRecentIncidents(t *testing.T) {
 	e := Incident{Time: "2026-01-01T00:00:00.123456+0000", SID: "7"}
+	variants := []Incident{e, e, e, e, e}
+	variants[1].Query = "one.test"
+	variants[2].SNI = "one.test"
+	variants[3].DstPort = "443"
+	variants[4].Proto = "UDP"
+	if got := recentIncidents(variants, variants, 1767225601); len(got) != len(variants) {
+		t.Fatal(got)
+	}
 	batch := []Incident{e, e, {Time: "bad"}, {Time: "2025-12-30T00:00:00Z"}}
 	if got := recentIncidents(nil, batch, 1767225601); len(got) != 1 || got[0].SID != "7" {
 		t.Fatal(got)
