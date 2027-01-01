@@ -42,7 +42,7 @@ See the [v3.6 audit checklist](docs/audit-v3.6.md) for verification steps and re
 
 ## Live demo
 
-[Open SOCward v3.6.0](https://a22te.ch/socward) and start in **Command center**. Why is the health score 94/100? All 17 checks reported, but only four of the five guests are running. Open **Health → Guests** to find the stopped VM, or jump straight to [Pi-hole detections](https://a22te.ch/socward#/security?tab=Detections).
+[Open SOCward v3.6.0](https://a22te.ch/socward) and open **Command center** from the dashboard. Why is the health score 94/100? All 17 checks reported, but only four of the five guests are running. Open **Health → Guests** to find the stopped VM, or jump straight to [Pi-hole detections](https://a22te.ch/socward#/security?tab=Detections).
 
 ## Offline demo
 
@@ -50,9 +50,9 @@ See the [v3.6 audit checklist](docs/audit-v3.6.md) for verification steps and re
 
 ## Showcases
 
-These screenshots show the **v3.6.0** demo. It preserves the layout, device relationships and selected measurements of a home lab. Device names, addresses, switch and access point models, firewall rules, event history and DNS queries use example data.
+These screenshots show the **v3.6.0** demo. It preserves the layout, device relationships and selected measurements of a home lab. Client names, addresses, switch and access point models, firewall rules, event history and DNS queries use example data.
 
-![Dashboard showing four running guests, 99 priority signals and two active Wazuh agents](docs/showcase/dashboard.png)
+![Dashboard showing four running guests, 98 priority signals and two active Wazuh agents](docs/showcase/dashboard.png)
 
 ### What did Pi-hole and Suricata see?
 
@@ -82,7 +82,7 @@ Open **Map** and follow the links from **fabric-01** to the OpenWrt router, the 
 
 ### Can the Wazuh VM use 12 GiB?
 
-Open **Health → Capacity advisor** and select **monitor-01**. Increasing its allocation from 9.78 to 12 GiB requires 2.22 GiB. With 1.62 GiB left after the host reserve, the plan falls short by 0.60 GiB. The simulation leaves Proxmox unchanged.
+Open **Health → Capacity advisor** and select **Wazuh**. Increasing its allocation from 9.78 to 12 GiB requires 2.22 GiB. With 1.62 GiB left after the host reserve, the plan falls short by 0.60 GiB. The simulation leaves Proxmox unchanged.
 
 ![Capacity advisor showing a 0.6 GiB shortfall after increasing the Wazuh allocation to 12 GiB](docs/showcase/planner.png)
 
